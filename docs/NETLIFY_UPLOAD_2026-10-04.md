@@ -1,6 +1,6 @@
 # TEDxAmman upload — 4 October 2026
 
-The enhancements are saved in the existing `tedx_amman` project. No production deployment was performed. Supabase migrations 27–31 were applied and verified on 3 October through the authenticated project MCP connection. The requested 60 interview slots were added to the existing database and verified separately; see the [Supabase audit](SUPABASE_AUDIT_2026-10-03.md). The site returned Netlify `usage_exceeded` during the audit; upload after your quota resets.
+The enhancements are saved in the existing `tedx_amman` project. No production deployment was performed. Supabase migrations 27–31 were applied and verified on 3 October through the authenticated project MCP connection. The requested 63 interview slots (including Saturday 11:00–14:00) were added to the existing database and verified separately; see the [Supabase audit](SUPABASE_AUDIT_2026-10-03.md). The site returned Netlify `usage_exceeded` during the audit; upload after your quota resets.
 
 ## 1. Verify the five installed database migrations
 

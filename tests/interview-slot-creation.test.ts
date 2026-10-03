@@ -43,20 +43,31 @@ async function fixture() {
   return { db, admin, round, create, count };
 }
 
-test('four 7–9:30 PM Amman windows create 60 adjacent 10-minute slots with one audit', async () => {
+test('three evening windows and Saturday 11 AM–2 PM create 63 adjacent 10-minute slots with one audit', async () => {
   const f = await fixture();
   try {
-    const slots = ['05', '06', '07', '10'].flatMap(day => Array.from({ length: 15 }, (_, i) =>
-      slot(new Date(Date.parse(`2099-10-${day}T19:00:00+03:00`) + i * 600_000).toISOString()),
+    const windows = [
+      { day: '05', start: '19:00', count: 15, end: '21:30' },
+      { day: '06', start: '19:00', count: 15, end: '21:30' },
+      { day: '07', start: '19:00', count: 15, end: '21:30' },
+      { day: '10', start: '11:00', count: 18, end: '14:00' },
+    ];
+    const slots = windows.flatMap(({ day, start, count }) => Array.from({ length: count }, (_, i) =>
+      slot(new Date(Date.parse(`2099-10-${day}T${start}:00+03:00`) + i * 600_000).toISOString()),
     ));
     const result = (await f.create(slots)).rows[0].result;
-    assert.equal(result.count, 60);
-    assert.equal(await f.count('interview_slots'), 60);
+    assert.equal(result.count, 63);
+    assert.equal(await f.count('interview_slots'), 63);
     assert.equal(await f.count('audit_logs'), 1);
-    const last = await f.db.query<{ last: string }>("SELECT to_char(max(datetime) AT TIME ZONE 'Asia/Amman', 'HH24:MI') AS last FROM interview_slots");
-    assert.equal(last.rows[0].last, '21:20');
+    const daily = await f.db.query<{ day: string; count: number; start: string; end: string }>(`
+      SELECT to_char(datetime AT TIME ZONE 'Asia/Amman', 'DD') AS day, count(*)::int AS count,
+        to_char(min(datetime) AT TIME ZONE 'Asia/Amman', 'HH24:MI') AS start,
+        to_char(max(datetime + make_interval(mins => duration_minutes)) AT TIME ZONE 'Asia/Amman', 'HH24:MI') AS end
+      FROM interview_slots GROUP BY day ORDER BY day
+    `);
+    assert.deepEqual(daily.rows, windows);
     await assert.rejects(f.create(slots), { code: '23P01' });
-    assert.equal(await f.count('interview_slots'), 60);
+    assert.equal(await f.count('interview_slots'), 63);
     assert.equal(await f.count('audit_logs'), 1);
   } finally { await f.db.close(); }
 });
