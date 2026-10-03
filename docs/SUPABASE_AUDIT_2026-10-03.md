@@ -22,20 +22,41 @@ Before insertion, the upcoming date range was empty and there was one active rou
 - Some other endpoints returned empty anonymous results. Empty results do **not** establish safe write permissions or prove secrets could never be exposed after records are added. Phase 27 explicitly closes the identified webhook and schedule permission gaps.
 - Checked all 68 interview slots: 60 available and eight booked. No non-cancelled overlaps in the same round, missing round IDs, or missing booked-candidate email/timestamp/Calendar/meeting-link details were found.
 - Checked order/ticket references, quantities, payment-status consistency, admission/payment consistency and negative totals. No mismatches were found in the current small dataset.
-- Confirmed the expected phase 25 interview columns exist. The six server routines from phases 27–28 and their new settings columns were absent in the live REST schema.
+- Confirmed the expected phase 25 interview columns exist. Phases 27–28 were initially missing; they have now been installed and their server-only routine grants verified.
 
 These are current data and REST-access checks. No production candidate data, secrets or meeting links are included in this report.
 
-## Enhancement prepared
+## Enhancements installed
 
-`setup_db_phase29_interview_slot_creation.sql` adds atomic admin slot creation with an audit record. It checks administrator role/status, active round, future times, allowed durations, HTTPS meeting links and batch size. Creation requests lock their round; an overlap trigger applies to insertion, edits and reopening. Overlapping batches are rejected without partial rows, while adjacent slots and reuse of cancelled availability are allowed. Separate rounds may intentionally run in parallel.
+`setup_db_phase29_interview_slot_creation.sql` adds atomic admin slot creation with an audit record. It checks administrator role/status, active round, future times, allowed durations, HTTPS meeting links and batch size. Creation requests keep their round active and serialize intervals with an advisory lock; an overlap trigger applies to insertion, edits and reopening. Overlapping batches are rejected without partial rows, while adjacent slots and reuse of cancelled availability are allowed. Separate rounds may intentionally run in parallel.
 
-The updated `interview-slots` function uses the new routine for single and batch creation and returns a useful conflict response. Four PostgreSQL-backed local tests cover 60-slot generation, repeated requests, booked overlaps, edits/reopening, cancelled-slot reuse, invalid input, browser execution grants and full rollback after an audit failure. PGlite executes the actual migration SQL; these tests do not simulate independent live database connections.
+The updated `interview-slots` function uses the new routine for single and batch creation and returns a useful conflict response. Four PostgreSQL-backed local interview tests cover 60-slot generation, repeated requests, booked overlaps, edits/reopening, cancelled-slot reuse, invalid input, browser execution grants and full rollback after an audit failure. PGlite executes the actual migration SQL; these tests do not simulate independent live database connections.
+
+## Direct database audit and remediation
+
+The project-scoped Supabase MCP connection was authenticated successfully. Catalog inspection confirmed PostgreSQL 17 and RLS enabled on all 34 public tables. Migrations **27, 28, 29, 30 and 31** were applied in order and are recorded in the migration history.
+
+Phase 30 fixes the security-definer payment statistics view, which included client IP addresses and had browser read grants. It now uses `security_invoker=true`, denies anonymous/authenticated access and preserves service-role access. Four legacy functions now have fixed search paths, and the internal RLS event-trigger function is no longer publicly executable. Service-only policies now target `service_role` explicitly. Browser write access to the event schedule and browser access to webhook secrets are revoked.
+
+Public speaker RLS now requires an active, revealed speaker. The matching application change redacts an unrevealed speaker's identity, image, biography and talk details while preserving its teaser card. **That server response change requires tomorrow's Netlify deployment**; the database currently contains no speaker rows. Two additional local tests cover public teaser privacy and actual SQL role/policy/view/index behavior, including rerunning phase 30 without data loss.
+
+The 32 missing foreign-key indexes reported by Supabase were added, and one redundant newsletter email index was removed. Records were not removed. Existing unused-index notices were retained for workload-based review; a small project with recently created indexes should not remove useful indexes merely because usage statistics are zero.
+
+After the migrations, both security and performance advisors returned **zero ERROR and zero WARN findings**. Remaining INFO findings:
+
+- 13 tables have RLS with no browser policies. These include intentional server-only tables; browser access should remain denied. [Supabase explanation](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy).
+- 54 indexes have no recorded usage in the current statistics window, including newly added indexes. This is not evidence that all are redundant. [Supabase explanation](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index).
+
+Verified all seven new business routines deny execution to anonymous/authenticated identities and allow `service_role`. The overlap trigger is enabled. Phase 31 keeps interval locks separate from invitation queue locks and skips redundant checks for ordinary available-to-booked transitions. A live duplicate-creation check was rejected without adding slots or audits. The public ticket availability routine returned normal data with sales still closed. Business counts stayed unchanged: 68 slots, eight bookings, 12 candidates, nine registrations, one ticket, one order and two schedule rows. The new availability remains 60 slots.
+
+## Code validation
+
+The final code checks cover 76 passing security/workflow tests, including six new PostgreSQL/privacy checks. Lint has zero errors and the existing 423 warnings. Production type-check/build and the initial-JavaScript performance budget are checked before publishing the source changes. GitHub CI also runs the 112 responsive route checks and 14 browser workflows.
 
 ## Remaining deployment work
 
-**Phases 27, 28 and 29 are prepared but were not applied to the live database.** Apply them in order through the existing project's SQL Editor before deploying the matching code. Follow [the upload checklist](NETLIFY_UPLOAD_2026-10-04.md).
+Deploy the matching source and Netlify Functions after the quota reset. The five migrations are already installed in this project; use the [upload checklist](NETLIFY_UPLOAD_2026-10-04.md) to verify them and complete controlled integration checks.
 
-REST access and the authorized slot insertion succeeded. The saved Supabase management token returned `401`; the saved database pooler connection returned “tenant/user not found” after TLS certificate and hostname verification were correctly enabled. The dashboard was still awaiting sign-in. Schema changes were therefore left unapplied.
+The earlier saved SQL-management credentials were stale; OAuth-authenticated MCP resolved that limitation. No credentials were added to repository files. No candidate notifications or production deployment were performed.
 
-Without a working SQL-management connection, live PostgreSQL index definitions, all RLS policies, function grants, triggers, backups and query plans could not be fully verified. Do not treat this audit as certification that every database feature or external integration works. Verify the deployed booking/Calendar flow with a test account after Netlify is available. Editing an already-booked interview's time also needs a deliberate Calendar/candidate rescheduling workflow; the overlap protection alone does not provide it.
+Local tests and a clean advisor report do not certify every external integration. Verify booking/Calendar, actual email delivery, payment-provider behavior and event devices after deployment. Editing an already-booked interview's time still needs a deliberate Calendar/candidate rescheduling workflow; overlap protection alone does not provide it. Backups and disaster recovery were not exercised in this audit.

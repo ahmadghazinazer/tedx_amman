@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 
 const migration = readFileSync(new URL('../setup_db_phase29_interview_slot_creation.sql', import.meta.url), 'utf8');
+const lockingMigration = readFileSync(new URL('../setup_db_phase31_interview_locking.sql', import.meta.url), 'utf8');
 type SlotInput = { datetime: string; duration_minutes: number; meet_link: string; label?: string | null };
 const slot = (datetime = '2099-10-05T19:00:00+03:00', duration = 10): SlotInput => ({
   datetime, duration_minutes: duration, meet_link: 'https://meet.google.com/new', label: null,
@@ -29,6 +30,8 @@ async function fixture() {
   `);
   await db.exec(migration);
   await db.exec(migration); // Reapplying must preserve records and work.
+  await db.exec(lockingMigration);
+  await db.exec(lockingMigration);
   const admin = randomUUID(), round = randomUUID();
   await db.query("INSERT INTO admin_users VALUES($1,'active','Super Admin')", [admin]);
   await db.query("INSERT INTO interview_rounds VALUES($1,'active')", [round]);
