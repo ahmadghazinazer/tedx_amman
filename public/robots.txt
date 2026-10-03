@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+
+# Block admin, invitation, and scanner pages from crawling
+Disallow: /admin
+Disallow: /invite
+Disallow: /org-invite
+Disallow: /interview
+Disallow: /coming-soon
+Disallow: /happynewyear
+
+Sitemap: https://TEDxAmman.org/sitemap.xml

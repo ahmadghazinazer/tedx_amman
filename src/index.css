@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ted-red: #e62b1e;
+  --ted-black: #1a1a1a;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;          /* prevent horizontal scroll from decorative elements */
+    -webkit-text-size-adjust: 100%; /* prevent iOS auto font-size on orientation change */
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply font-helvetica antialiased;
+    background-color: #0a0a0a;
+    color: white;
+    overflow-x: hidden;                      /* belt-and-suspenders with html */
+    -webkit-tap-highlight-color: transparent; /* remove iOS blue tap flash */
+    touch-action: manipulation;              /* remove 300ms tap delay on iOS */
+    min-width: 320px;
+  }
+
+  img, video, canvas, svg {
+    max-width: 100%;
+  }
+
+  /* Prevent iOS Safari from zooming in on input focus */
+  input, select, textarea {
+    font-size: max(16px, 1em);
+  }
+
+  button, a, input, select, textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  .container-padding {
+    @apply px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto;
+  }
+
+  .btn-primary {
+    @apply bg-ted-red text-white px-6 py-3 rounded-md font-bold hover:bg-opacity-90 transition-all duration-300;
+  }
+
+  .section-title {
+    @apply text-3xl sm:text-4xl lg:text-5xl font-bold mb-8;
+  }
+}
+
+@layer utilities {
+  .animate-shimmer {
+    animation: shimmer 3s infinite linear;
+    background-size: 200% auto;
+  }
+
+  .animate-marquee {
+    animation: marquee 40s linear infinite;
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: -200% center;
+    }
+
+    100% {
+      background-position: 200% center;
+    }
+  }
+
+  @keyframes marquee {
+    0% {
+      transform: translateX(0);
+    }
+
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+.parallax {
+  overflow: hidden;
+  letter-spacing: -2px;
+  line-height: 0.9;
+  margin: 0;
+  white-space: nowrap;
+  display: flex;
+  flex-wrap: nowrap;
+}
+/* Respect system motion preferences, including decorative CSS animations. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Keep fixed controls clear of the home indicator on modern iPhones. */
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}

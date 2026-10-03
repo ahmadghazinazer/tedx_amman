@@ -1,0 +1,112 @@
+[build.environment]
+  NODE_VERSION = "22"
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # External modules that have native/binary dependencies
+  external_node_modules = ["pdfkit"]
+  included_files = ["netlify/functions/email-assets/tedxamman-qr-wordmark.png"]
+
+# Increase timeout for functions that do PDF generation + email sending
+[functions."organizer-registration"]
+  timeout = 26
+
+[functions."admin-issue-ticket"]
+  included_files = [
+    "src/assets/tedxamman_54968990630_o.jpg",
+    "src/assets/audience.jpg",
+    "src/assets/tedxamman-conference_54984123942_o.jpg",
+    "src/assets/stage_speaker.jpg",
+    "src/assets/tedxamman_54968944189_o.jpg",
+    "src/assets/tedxamman_logo.png",
+    "src/assets/hero_venue.jpg",
+    "netlify/functions/email-assets/tedxamman-qr-wordmark.png"
+  ]
+  timeout = 26
+
+[functions."invitation-response"]
+  timeout = 26
+
+[functions."purchase-ticket"]
+  included_files = [
+    "src/assets/tedxamman_54968990630_o.jpg",
+    "src/assets/audience.jpg",
+    "src/assets/tedxamman-conference_54984123942_o.jpg",
+    "src/assets/stage_speaker.jpg",
+    "src/assets/tedxamman_54968944189_o.jpg",
+    "src/assets/tedxamman_logo.png",
+    "src/assets/hero_venue.jpg",
+    "netlify/functions/email-assets/tedxamman-qr-wordmark.png"
+  ]
+  timeout = 26
+
+[functions."admin-api"]
+  timeout = 26
+
+# Security & CSP Headers
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Resource-Policy = "same-origin"
+    # CSP: Allow Bank al Etihad payment SDK, Facebook Pixel, Google Analytics, WASM & WebWorkers
+    # The hash permits only Vite's fixed React Refresh bootstrap during Netlify
+    # Dev. It does not permit arbitrary inline scripts in production.
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk=' https://*.bankaletihad.com https://*.baelab.net https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co https://*.bankaletihad.com https://*.baelab.net https://www.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net; frame-src 'self' https://*.bankaletihad.com https://*.baelab.net https://www.openstreetmap.org https://www.google.com https://www.youtube.com https://www.youtube-nocookie.com; child-src 'self' blob: https://*.bankaletihad.com https://*.baelab.net https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;"
+
+[[headers]]
+  for = "/admin*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/email/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+    Cross-Origin-Resource-Policy = "cross-origin"
+
+[[headers]]
+  for = "/imgly-data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Email photography is excluded from unrelated API functions to reduce packages.
+[functions."sponsor-outreach"]
+  included_files = ["netlify/functions/email-assets/*"]
+
+[functions."invitation-management"]
+  included_files = ["src/assets/tedxamman_54968990630_o.jpg"]
+
+[functions."interview-bulk-invite"]
+  timeout = 26
+
+[functions."interview-decisions"]
+  timeout = 26
+
+[functions."interview-booking"]
+  timeout = 26
+
+[functions."interview-slots"]
+  included_files = ["src/assets/tedxamman_54968990630_o.jpg"]
+  timeout = 26

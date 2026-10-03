@@ -1,0 +1,63 @@
+# Ignore macos resource fork files
+._*
+.DS_Store
+node_modules
+*.mp4
+!src/assets/tedxamman_highlight.mp4
+!src/assets/tedxamman_highlight_mobile.mp4
+
+# Generated build and local runtime folders
+dist/
+.venv/
+venv/
+__pycache__/
+*.pyc
+tmp/
+outputs/
+*.log
+*.tsbuildinfo
+
+# Environment variables (CRITICAL - contains secrets)
+.env
+.env.local
+.env.production
+.env.staging
+.env.development
+.env.*
+!.env.example
+
+# Security keys
+*.pem
+*.key
+*.p12
+
+# Local Netlify folder
+.netlify
+.vscode/
+deno.lock
+
+# Local agent/runtime metadata
+.agents/
+supabase/.temp/
+skills-lock.json
+.codex/
+
+# One-off database and credential-bearing maintenance scripts
+check_test_data.sql
+cleanup_interview_test_tokens.sql
+cleanup_test_data.sql
+execute_sql.mjs
+final_cleanup.sql
+fix_organizer_rpc.sql
+run_sql.mjs
+scratch.ts
+test_db.sql
+verify_and_cleanup_test_data.sql
+
+# Private working documents and recipient-specific maintenance scripts
+assets/*.xlsx
+assets/*.docx
+scripts/dispatch-speaker-nomination-replies.mjs
+scripts/reply-tasneem-srour.mjs
+scripts/send-apology-to-rejected.mjs
+scripts/send-social-media-meeting-invites.mjs

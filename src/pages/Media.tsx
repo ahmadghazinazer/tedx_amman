@@ -1,0 +1,254 @@
+import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { FiPlay, FiImage, FiVideo, FiAward } from 'react-icons/fi';
+import { SEO } from '../components/SEO';
+
+// Videos
+import highlightVideo from '../assets/tedxamman_highlight.mp4';
+
+// Gallery Images
+import slide1 from '../assets/slideshow/slide1.jpg?optimized';
+import slide2 from '../assets/slideshow/slide2.jpg?optimized';
+import slide3 from '../assets/slideshow/slide3.jpg?optimized';
+import slide4 from '../assets/slideshow/slide4.jpg?optimized';
+import slide5 from '../assets/slideshow/slide5.jpg?optimized';
+import slide6 from '../assets/slideshow/slide6.jpg?optimized';
+import slide7 from '../assets/slideshow/slide7.jpg?optimized';
+import slide8 from '../assets/slideshow/slide8.jpg?optimized';
+import slide9 from '../assets/slideshow/slide9.jpg?optimized';
+import slide10 from '../assets/slideshow/slide10.jpg?optimized';
+
+const galleryModules = import.meta.glob('../assets/gallery/*.{jpg,JPG,jpeg,JPEG,png,PNG}', { eager: true, import: 'default' });
+const newGalleryImages = Object.values(galleryModules) as string[];
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.15, delayChildren: 0.2 }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 30 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.7, ease: [0.4, 0, 0.2, 1] }
+  }
+};
+
+const galleryImages = [
+  ...newGalleryImages,
+  slide1, slide2, slide3, slide4, slide5,
+  slide6, slide7, slide8, slide9, slide10
+];
+
+export default function Media() {
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+
+  return (
+    <>
+      <SEO
+        title="Media & Gallery - TEDxAmman 2025 Legacy"
+        description="View photos and videos from TEDxAmman 2025: The Power of Why? See moments from the Roman Theatre, Global Idea Search, and more."
+      />
+      <div className="bg-[#030303] min-h-screen font-sans text-white pb-24 pt-24 overflow-x-hidden">
+
+        {/* ═══════════════════════════════════════════════════════════════
+            HERO
+        ═══════════════════════════════════════════════════════════════ */}
+        <section className="relative py-16 px-6">
+          <div className="max-w-4xl mx-auto text-center">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6 }}
+              className="inline-flex items-center gap-2.5 px-6 py-2 rounded-full bg-white/5 backdrop-blur-md border border-white/10 text-gray-300 text-sm font-medium tracking-wide mb-8"
+            >
+              <FiImage className="w-4 h-4 text-ted-red" />
+              2025 Legacy Media
+            </motion.div>
+
+            <motion.h1
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.1 }}
+              className="text-5xl md:text-6xl font-bold mb-6 tracking-tight"
+            >
+              Moments from <span className="text-ted-red">2025</span>
+            </motion.h1>
+
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.3, duration: 1 }}
+              className="text-lg md:text-xl text-gray-400 font-light max-w-2xl mx-auto leading-relaxed"
+            >
+              Explore the photo galleries and highlight videos from TEDxAmman 2025: "The Power of Why?"
+            </motion.p>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            GLOBAL IDEA SEARCH VIDEO
+        ═══════════════════════════════════════════════════════════════ */}
+        <motion.section
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          variants={containerVariants}
+          className="py-16 px-6"
+        >
+          <div className="max-w-5xl mx-auto text-center">
+            <motion.div variants={itemVariants} className="mb-10">
+              <span className="text-ted-red text-xs font-bold tracking-[0.3em] uppercase mb-4 block">TED Global Idea Search 2025</span>
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                Amman to the <span className="text-ted-red">World</span>
+              </h2>
+            </motion.div>
+
+            <motion.div variants={itemVariants} className="relative aspect-video rounded-2xl overflow-hidden shadow-[0_0_40px_rgba(230,43,30,0.15)] border border-white/10 mb-8 bg-black group">
+              <img src={slide4} alt="Global Idea Search" className="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:scale-105 transition-transform duration-700" />
+              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                <a
+                  href="https://www.youtube.com/watch?v=zj1gx0yrz8o"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-20 h-20 rounded-full bg-ted-red flex items-center justify-center hover:scale-110 transition-transform shadow-[0_0_30px_rgba(230,43,30,0.6)] cursor-pointer"
+                >
+                  <FiPlay className="w-8 h-8 text-white ml-1" />
+                </a>
+              </div>
+            </motion.div>
+          </div>
+        </motion.section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            HIGHLIGHT VIDEO
+        ═══════════════════════════════════════════════════════════════ */}
+        <motion.section
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          variants={containerVariants}
+          className="py-16 px-6 bg-[#0a0a0a]"
+        >
+          <div className="max-w-5xl mx-auto text-center">
+            <motion.div variants={itemVariants} className="mb-10">
+              <span className="text-ted-red text-xs font-bold tracking-[0.3em] uppercase mb-4 block">The Experience</span>
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                2025 <span className="text-ted-red">Highlight Reel</span>
+              </h2>
+            </motion.div>
+
+            <motion.div variants={itemVariants} className="relative aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/10 mx-auto">
+              <video
+                src={highlightVideo}
+                className="w-full h-full object-cover bg-black"
+                controls
+                playsInline
+                preload="metadata"
+              />
+            </motion.div>
+          </div>
+        </motion.section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            PHOTO GALLERY
+        ═══════════════════════════════════════════════════════════════ */}
+        <motion.section
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          variants={containerVariants}
+          className="py-20 px-6"
+        >
+          <div className="max-w-6xl mx-auto">
+            <motion.div variants={itemVariants} className="text-center mb-12">
+              <span className="text-ted-red text-xs font-bold tracking-[0.3em] uppercase mb-4 block">Photo Gallery</span>
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                Captured <span className="text-ted-red">Memories</span>
+              </h2>
+            </motion.div>
+
+            <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
+              {galleryImages.map((img, i) => (
+                <motion.div
+                  key={i}
+                  variants={itemVariants}
+                  className="relative rounded-xl overflow-hidden cursor-pointer group break-inside-avoid"
+                  onClick={() => setSelectedImage(img)}
+                >
+                  <img src={img} alt={`TEDxAmman 2025 Moment ${i + 1}`} loading="lazy" className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-300" />
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </motion.section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            FORWARD CTA
+        ═══════════════════════════════════════════════════════════════ */}
+        <section className="py-20 px-6 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+          >
+            <h2 className="text-3xl font-bold mb-8">
+              Explore More of <span className="text-ted-red">TEDxAmman</span>
+            </h2>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link
+                to="/past-talks"
+                className="px-8 py-3.5 bg-white/5 backdrop-blur-sm text-white rounded-full font-semibold border border-white/15 hover:bg-white/10 transition-all duration-300 inline-flex items-center gap-2"
+              >
+                <FiVideo className="w-4 h-4 text-ted-red" />
+                Watch 2025 Talks
+              </Link>
+              <Link
+                to="/legacy"
+                className="px-8 py-3.5 bg-white/5 backdrop-blur-sm text-white rounded-full font-semibold border border-white/15 hover:bg-white/10 transition-all duration-300"
+              >
+                2025 Legacy Overview
+              </Link>
+              <Link
+                to="/"
+                className="px-8 py-3.5 bg-ted-red hover:bg-red-700 text-white rounded-full font-semibold transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.3)]"
+              >
+                Go to Home
+              </Link>
+            </div>
+          </motion.div>
+        </section>
+
+        {/* Lightbox */}
+        {selectedImage && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 cursor-pointer backdrop-blur-sm"
+            onClick={() => setSelectedImage(null)}
+          >
+            <button
+              className="absolute top-6 right-6 text-white/70 hover:text-white transition-colors"
+              onClick={() => setSelectedImage(null)}
+            >
+              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            <img
+              src={selectedImage}
+              alt="Expanded view"
+              className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
