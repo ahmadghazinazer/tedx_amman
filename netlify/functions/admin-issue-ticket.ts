@@ -604,7 +604,7 @@ export const handler = async (event: any) => {
 
   let adminUser;
   try {
-    adminUser = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Ticketing Manager']);
+    adminUser = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Ticketing Manager'], { pages: ['/admin/issue-ticket'] });
     if (adminUser.role === 'Read-only Viewer' || adminUser.role === 'Check-in Scanner') {
       return { statusCode: 403, headers, body: JSON.stringify({ error: 'Forbidden. Insufficient permissions.' }) };
     }

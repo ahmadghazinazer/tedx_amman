@@ -377,7 +377,7 @@ export const handler: Handler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed' });
 
   try {
-    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Ticketing Manager']);
+    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Ticketing Manager'], { pages: ['/admin/interview-slots'] });
     const body = JSON.parse(event.body || '{}') as Record<string, unknown>;
     const fileBase64 = String(body.fileBase64 || '');
     const roundId = String(body.roundId || '');

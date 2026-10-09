@@ -201,18 +201,6 @@ export default function OrganizerInvitation() {
     }))
     , []);
 
-  // Floating particles for token screen
-  const particles = useMemo(() =>
-    Array.from({ length: 18 }, (_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      size: 2 + Math.random() * 4,
-      delay: Math.random() * 8,
-      duration: 8 + Math.random() * 12,
-      opacity: 0.2 + Math.random() * 0.4,
-    }))
-    , []);
-
   /* ─────────── Secure invitation access ─────────── */
   const handleCodeChange = (value: string) => {
     setAccessCode(value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 14));
@@ -423,21 +411,6 @@ export default function OrganizerInvitation() {
               <div className="absolute inset-0 bg-gradient-to-b from-black/90 via-black/85 to-black/95" />
             </div>
 
-            {/* Floating Particles */}
-            {particles.map(p => (
-              <div
-                key={p.id}
-                className="absolute rounded-full bg-ted-red"
-                style={{
-                  left: `${p.x}%`,
-                  width: p.size,
-                  height: p.size,
-                  opacity: 0,
-                  animation: `org-float ${p.duration}s ${p.delay}s infinite ease-out`,
-                }}
-              />
-            ))}
-
             {/* Content */}
             <div className="relative z-10 flex flex-col items-center px-6 max-w-lg w-full">
               {/* TEDx Branding */}
@@ -461,9 +434,9 @@ export default function OrganizerInvitation() {
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.4, duration: 0.5 }}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/5 backdrop-blur-md border border-white/10 mb-10"
+                className="inline-flex items-center gap-2 mb-10"
               >
-                <span className="w-2 h-2 rounded-full bg-ted-red animate-pulse" />
+
                 <span className="text-xs md:text-sm font-semibold tracking-wider uppercase text-gray-300">
                   Organizing Team · Private Access
                 </span>
@@ -631,7 +604,7 @@ export default function OrganizerInvitation() {
                 transition={{ delay: 2.5, duration: 0.8 }}
                 className="flex flex-col items-center gap-4 mt-2"
               >
-                <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-sm">
+                <div className="inline-flex items-center gap-2">
                   <span className="text-xs md:text-sm text-gray-400 font-medium tracking-wider uppercase">
                     The Largest TEDx Event in the MENA Region
                   </span>
@@ -699,9 +672,9 @@ export default function OrganizerInvitation() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 }}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-ted-red/10 border border-ted-red/20 backdrop-blur-sm mb-8"
+                  className="inline-flex items-center gap-2 mb-8"
                 >
-                  <span className="w-2 h-2 rounded-full bg-ted-red animate-pulse" />
+
                   <span className="text-sm font-semibold tracking-wider uppercase text-ted-red">
                     Organizing Team Registration
                   </span>
@@ -764,7 +737,7 @@ export default function OrganizerInvitation() {
                   viewport={{ once: true }}
                   className="text-center mb-16"
                 >
-                  <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 mb-6">
+                  <div className="inline-flex items-center gap-2 mb-6">
                     <span className="text-xs font-semibold tracking-widest uppercase text-gray-400">Exclusive Privileges</span>
                   </div>
                   <h2 className="text-3xl md:text-5xl font-black mb-4">
@@ -800,7 +773,7 @@ export default function OrganizerInvitation() {
                               {benefit.title}
                             </h3>
                             {benefit.applicable && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-medium text-gray-500 tracking-wider uppercase whitespace-nowrap">
+                              <span className="inline-flex items-center text-[10px] font-medium text-gray-500 uppercase whitespace-nowrap">
                                 where applicable
                               </span>
                             )}
@@ -1644,7 +1617,7 @@ export default function OrganizerInvitation() {
                   You'll receive everything via email very soon.
                 </p>
                 <div className="mt-4 flex items-center justify-center gap-2 text-ted-red text-sm font-semibold">
-                  <span className="w-2 h-2 rounded-full bg-ted-red animate-pulse" />
+
                   We are thrilled to have you on the team!
                 </div>
               </motion.div>

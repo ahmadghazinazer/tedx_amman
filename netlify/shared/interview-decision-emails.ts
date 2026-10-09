@@ -1,3 +1,4 @@
+import { eventDetailsEmail } from './event-details-email';
 import { organizerCommunityPanel, prepareEmailPresentation } from './email-presentation';
 
 const escapeHtml = (value: unknown) => String(value || '')
@@ -18,7 +19,7 @@ function shell(options: { name: string; eyebrow: string; title: string; intro: s
   <tr><td style="height:6px;background:#e62b1e;font-size:0;line-height:0;">&nbsp;</td></tr>
   <tr><td class="mail-pad" style="padding:28px 38px 24px;background:#080808;border-bottom:1px solid #242424;">
     <a href="https://tedxamman.org/" style="text-decoration:none;font-size:31px;font-weight:900;letter-spacing:-1.7px;"><span style="color:#e62b1e;">TEDx</span><span style="color:#fff;">Amman</span></a>
-    <div style="margin-top:7px;color:#696969;font-size:9px;letter-spacing:2px;text-transform:uppercase;">Ideas worth sharing · Amman, Jordan</div>
+    <div style="margin-top:7px;color:#696969;font-size:9px;letter-spacing:2px;text-transform:uppercase;">Ideas worth sharing &middot; Amman, Jordan</div>
   </td></tr>
   <tr><td><a href="https://tedxamman.org/media" style="display:block;"><img src="https://tedxamman.org/email/announcement-hero.jpg" width="640" alt="TEDxAmman at the Roman Theater" style="display:block;width:100%;height:auto;border:0;"></a></td></tr>
   <tr><td class="mail-pad" style="padding:38px 42px 18px;">
@@ -38,28 +39,39 @@ function shell(options: { name: string; eyebrow: string; title: string; intro: s
   return prepareEmailPresentation(html,subject).html;
 }
 
-export function buildInterviewAcceptanceEmail(name: string) {
+/** Compact event details panel — embedded in the acceptance email body. */
+const eventDetailsPanel = eventDetailsEmail(true);
+
+export function buildInterviewAcceptanceEmail(name: string, formattedCode?: string) {
   const firstName = name.trim().split(/\s+/)[0] || 'Team Member';
   return shell({
     name,
-    eyebrow:'Official Team Acceptance',
-    title:`Welcome to the TEDxAmman team, ${firstName}.`,
-    intro:'We are delighted to officially welcome you to the TEDxAmman organizing team. Your interview showed the energy, commitment, and collaborative spirit we look for.',
-    body:`<div style="color:#fff;font-size:17px;font-weight:800;margin-bottom:13px;">Your next chapter starts here.</div>
-      <div style="margin-bottom:10px;">Our management team will contact you with your onboarding details, team assignment, and next meeting information.</div>
-      <div style="color:#9b9b9b;">TEDxAmman is built by people who care deeply about ideas and community. We are excited to see what you will bring to the team.</div>`,
-    ctaLabel:'Explore TEDxAmman',ctaUrl:'https://tedxamman.org/',tone:'accepted',
+    eyebrow: 'Official Team Acceptance · TEDxAmman 2027',
+    title: `Welcome to the TEDxAmman team, ${firstName}.`,
+    intro: 'We are delighted to officially welcome you to the TEDxAmman 2027 organizing team. Your interview showed the energy, commitment, and collaborative spirit we look for in every team member.',
+    body: `<div style="color:#fff;font-size:16px;font-weight:800;margin-bottom:11px;">Your journey starts now &mdash; Beyond Why.</div>
+      <div style="margin-bottom:10px;">You are now part of the team building one of the most anticipated events in the MENA region. Our management team will reach out shortly with your onboarding details, team assignment, and first meeting schedule.</div>
+      <div style="color:#9b9b9b;margin-bottom:6px;">Please complete your organizer registration using the button below. It helps us assign your role, review your NDA, and finalize the team roster.</div>
+      ${formattedCode ? `<div style="padding:18px;background:#090909;text-align:center;color:#fff;">Your private organizer code<br><strong style="font:700 24px/40px monospace;color:#e62b1e;">${escapeHtml(formattedCode)}</strong><br><span style="font-size:12px;color:#999;">Use this code only at tedxamman.org/org-invite. Do not share it.</span></div>` : '<div style="color:#bbb;font-size:13px;">Use the organizer code from your original invitation email. Your existing code has not changed. If you cannot find that email, reply to our management team for help.</div>'}
+      <div style="color:#9b9b9b;"></div>
+      ${eventDetailsPanel}
+      <div style="color:#9b9b9b;font-size:13px;margin-top:4px;">TEDxAmman is built by people who care deeply about ideas, community, and impact. We are genuinely excited to see what you bring.</div>`,
+    ctaLabel: 'Complete My Team Registration',
+    ctaUrl: 'https://tedxamman.org/org-invite',
+    tone: 'accepted',
   });
 }
 
 export function buildInterviewRefusalEmail(name: string) {
   return shell({
     name,
-    eyebrow:'Application Update',
-    title:'Thank you for the time, care, and ideas you shared with us.',
-    intro:'After careful consideration, we are sorry to let you know that your application has not been selected for the TEDxAmman team at this time.',
-    body:`<div style="margin-bottom:12px;">We sincerely appreciate the time you invested in the application and interview process. This decision reflects the needs and available roles in this recruitment round and does not diminish the value of your experience.</div>
-      <div style="color:#9b9b9b;">We hope you will stay connected with TEDxAmman and consider future opportunities. We wish you every success in what comes next.</div>`,
-    ctaLabel:'Stay Connected',ctaUrl:'https://tedxamman.org/media',tone:'refused',
+    eyebrow: 'Application Update',
+    title: 'Thank you for the time, care, and ideas you shared with us.',
+    intro: 'After careful consideration, we are sorry to let you know that your application has not been selected for the TEDxAmman 2027 team at this time.',
+    body: `<div style="margin-bottom:12px;">We sincerely appreciate the time you invested in the application and interview process. This decision reflects the specific needs and available roles in this recruitment round — it does not diminish the value of your experience or capabilities.</div>
+      <div style="color:#9b9b9b;">We hope you will stay connected with TEDxAmman. Consider joining us as an audience member at <strong style="color:#c0c0c0;">TEDxAmman 2027</strong> planned for <strong style="color:#c0c0c0;">10 July 2027</strong>, Amman, Jordan &mdash; themed <em>Beyond Why</em>. We wish you every success in what comes next.</div>`,
+    ctaLabel: 'Stay Connected',
+    ctaUrl: 'https://tedxamman.org/media',
+    tone: 'refused',
   });
 }

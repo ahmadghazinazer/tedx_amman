@@ -255,13 +255,13 @@ export default function InterviewInvitation() {
           <motion.div key="iv-token" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.6 }}
             className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden overflow-y-auto py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
             {/* BG */}
-            <div className="absolute inset-0">
+            <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
               <img src={heroVenue} alt="TEDxAmman" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-b from-black/92 via-black/87 to-black/96" />
             </div>
             {/* Particles */}
             {particles.map(p => (
-              <div key={p.id} className="absolute rounded-full bg-ted-red"
+              <div key={p.id} aria-hidden="true" className="absolute rounded-full bg-ted-red pointer-events-none"
                 style={{ left: `${p.x}%`, width: p.size, height: p.size, opacity: 0, animation: `iv-float ${p.duration}s ${p.delay}s infinite ease-out` }} />
             ))}
             {/* Content */}
@@ -275,7 +275,7 @@ export default function InterviewInvitation() {
 
               <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, duration: 0.5 }}
                 className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-white/5 backdrop-blur-md border border-white/10 mb-7 sm:mb-10 text-center">
-                <span className="w-2 h-2 rounded-full bg-ted-red animate-pulse" />
+
                 <span className="text-xs md:text-sm font-semibold tracking-wider uppercase text-gray-300">Interview Invitation · Phase 2</span>
               </motion.div>
 
@@ -333,9 +333,10 @@ export default function InterviewInvitation() {
         {phase === 'reveal' && (
           <motion.div key="iv-reveal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }}
             className="min-h-[100svh] flex flex-col items-center justify-center relative overflow-hidden px-4 sm:px-6 py-10">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(230,43,30,0.1),transparent_60%)]" />
+            {/* Decorations must never intercept the scheduler button after its animation finishes. */}
+            <div aria-hidden="true" className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_50%_40%,rgba(230,43,30,0.1),transparent_60%)]" />
             <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.2, duration: 1.2, ease: 'easeInOut' }}
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80vw] max-w-2xl h-[1px] bg-gradient-to-r from-transparent via-ted-red/60 to-transparent" />
+              aria-hidden="true" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80vw] max-w-2xl h-[1px] pointer-events-none bg-gradient-to-r from-transparent via-ted-red/60 to-transparent" />
 
             {namedInvitee && (
               <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.8 }}
@@ -388,8 +389,8 @@ export default function InterviewInvitation() {
                 <div className="text-3xl sm:text-4xl font-black tracking-tight mb-2">
                   <span className="text-ted-red">TEDx</span><span className="text-white">Amman</span>
                 </div>
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 mb-6">
-                  <span className="w-1.5 h-1.5 rounded-full bg-ted-red animate-pulse" />
+                <div className="inline-flex items-center gap-2 mb-6">
+
                   <span className="text-xs font-semibold tracking-wider uppercase text-gray-400">Schedule Your Interview</span>
                 </div>
                 <h1 className="text-2xl md:text-3xl font-bold text-white mb-3">Choose Your Interview Time</h1>
@@ -564,7 +565,7 @@ export default function InterviewInvitation() {
                 </div>
               </div>
 
-              <div className="mb-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-green-500/10 border border-green-500/20">
+              <div className="mb-3 inline-flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
                 <span className="text-green-400 text-xs font-bold tracking-wider uppercase">Interview Confirmed</span>
               </div>

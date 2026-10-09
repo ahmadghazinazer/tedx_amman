@@ -191,7 +191,7 @@ export const handler: Handler = async (event) => {
     const authorization = event.headers.authorization || event.headers.Authorization;
     if (authorization) {
       try {
-        await verifyAdminRequest(authorization, supabase, ['Super Admin', 'Content Manager']);
+        await verifyAdminRequest(authorization, supabase, ['Super Admin', 'Content Manager'], { pages: ['/admin/site-settings'] });
         includePrivateDate = true;
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unable to authorize settings request';
@@ -226,7 +226,7 @@ export const handler: Handler = async (event) => {
 
   if (event.httpMethod === 'PATCH') {
     try {
-      const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Content Manager']);
+      const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Content Manager'], { pages: ['/admin/site-settings'] });
       const body = adminRecord(parseAdminBody(event.body, event.isBase64Encoded));
       const keys = Object.keys(body);
       const patch: Record<string, unknown> = {};
@@ -257,7 +257,7 @@ export const handler: Handler = async (event) => {
   }
 
   try {
-    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Content Manager']);
+    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Content Manager'], { pages: ['/admin/site-settings'] });
     const body = adminRecord(parseAdminBody(event.body, event.isBase64Encoded)) as Record<string, any>;
     const conferenceDate = new Date(body.conferenceDate);
 

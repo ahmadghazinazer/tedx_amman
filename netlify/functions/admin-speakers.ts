@@ -1,4 +1,5 @@
 import type { Handler, HandlerEvent } from '@netlify/functions';
+import { publicSpeaker } from '../shared/public-speakers';
 import { createClient } from '@supabase/supabase-js';
 import { Buffer } from 'buffer';
 import { randomUUID } from 'node:crypto';
@@ -93,7 +94,7 @@ export const handler: Handler = async (event) => {
       let isAdmin = false;
       if (authHeader) {
         try {
-          await verifyAdminRequest(authHeader, supabase, ['Super Admin', 'Content Manager', 'Read-only Viewer']);
+          await verifyAdminRequest(authHeader, supabase, ['Super Admin', 'Content Manager', 'Read-only Viewer'], { pages: ['/admin/speakers'] });
           isAdmin = true;
         } catch {
           isAdmin = false;
@@ -116,18 +117,18 @@ export const handler: Handler = async (event) => {
         query = query.eq('status', 'active');
       }
 
-      const { data, error } = await query;
+      const { data, error } = await query.overrideTypes<Record<string, unknown>[], { merge: false }>();
       if (error) {
         // Table might not exist yet or empty — return empty list gracefully
         console.warn('[admin-speakers] GET query error:', error.message);
         return respond(200, { speakers: [] }, headers);
       }
 
-      return respond(200, { speakers: data || [], isAdmin }, headers);
+      return respond(200, { speakers: isAdmin ? data || [] : (data || []).map(publicSpeaker), isAdmin }, headers);
     }
 
     // ─── ADMIN-ONLY OPERATIONS (POST, PUT, DELETE) ───────────────────────────
-    const admin = await verifyAdminRequest(authHeader, supabase, ['Super Admin', 'Content Manager']);
+    const admin = await verifyAdminRequest(authHeader, supabase, ['Super Admin', 'Content Manager'], { pages: ['/admin/speakers'] });
     const body = parseBody(event);
 
     // ─── 2. POST (Create Speaker) ────────────────────────────────────────────
