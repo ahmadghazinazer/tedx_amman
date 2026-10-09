@@ -1,3 +1,4 @@
+import { CONFERENCE_2027_DRAFT, CONFERENCE_2027_PILLARS } from '../content/conference2027';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 // ─── TEDxAmman 2027 Pillar Type ──────────────────────────────────────────────
@@ -9,33 +10,10 @@ export interface PillarItem {
   description: string;
 }
 
-/** Default Beyond Why pillar content from the confirmed 2027 conference spec. */
-export const DEFAULT_2027_PILLARS: PillarItem[] = [
-  {
-    id: 'tech',
-    title: 'BEYOND TECH',
-    editorialWord: 'BUILD',
-    question: 'What will we build?',
-    description:
-      'AI, agentic AI, emerging technologies, autonomous systems and the ideas reshaping how we work, create and live. Beyond what technology can do, toward what it changes.',
-  },
-  {
-    id: 'yps',
-    title: 'BEYOND YPS',
-    editorialWord: 'SHAPE',
-    question: 'What will we shape together?',
-    description:
-      'Youth, Peace and Security: moving beyond having a voice toward meaningful participation, influence, leadership, peacebuilding and stronger communities.',
-  },
-  {
-    id: 'self',
-    title: 'BEYOND SELF',
-    editorialWord: 'BECOME',
-    question: 'Who will we become?',
-    description:
-      'The human experience: identity, psychology, health, resilience, creativity, purpose and human potential. Beyond who we are, toward who we can become.',
-  },
-];
+/** Editorial defaults; dates and venues remain planned until confirmed. */
+export const DEFAULT_2027_PILLARS: PillarItem[] = CONFERENCE_2027_PILLARS;
+
+export const localConferencePreview = import.meta.env.DEV && import.meta.env.VITE_CONFERENCE_2027_PREVIEW === 'true';
 
 export interface SiteSettings {
   comingSoonMode: boolean;
@@ -101,7 +79,7 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
   dateSurpriseText: '2027 · The Countdown Begins',
   venueName: 'Roman Theatre, Downtown Amman',
   venueUrl: 'https://maps.google.com/?q=Roman+Theatre+Amman+Jordan',
-  contactEmail: 'info@tedxamman.org',
+  contactEmail: 'contact@tedxamman.org',
   livestreamEnabled: false,
   livestreamUrl: '',
   socialInstagram: 'https://www.instagram.com/tedx_amman/',
@@ -139,6 +117,10 @@ export const SiteSettingsContext = createContext<SiteSettingsContextValue | unde
 const normalizeSettings = (value: Partial<SiteSettings> | null | undefined): SiteSettings => ({
   ...DEFAULT_SITE_SETTINGS,
   ...(value || {}),
+  // Replace the retired general-inquiries address and local QA placeholder.
+  // Keep other addresses configurable through the admin site settings.
+  contactEmail: !value?.contactEmail || ['info@tedxamman.org', 'info@example.test'].includes(value.contactEmail.trim().toLowerCase())
+    ? DEFAULT_SITE_SETTINGS.contactEmail : value.contactEmail,
   comingSoonMode: Boolean(value?.comingSoonMode),
   dateSurpriseMode: value?.dateSurpriseMode !== undefined ? Boolean(value.dateSurpriseMode) : true,
   livestreamEnabled: Boolean(value?.livestreamEnabled),
@@ -162,6 +144,7 @@ const normalizeSettings = (value: Partial<SiteSettings> | null | undefined): Sit
   pillarsJson: Array.isArray(value?.pillarsJson)
     ? (value!.pillarsJson as PillarItem[])
     : null,
+  ...(localConferencePreview ? CONFERENCE_2027_DRAFT : {}),
 });
 
 const readCachedSettings = (): { settings: SiteSettings; pageControls: PageControl[] } => {
@@ -178,7 +161,7 @@ const readCachedSettings = (): { settings: SiteSettings; pageControls: PageContr
   } catch (_e) {
     // Ignore cache parse failures and fallback to defaults
   }
-  return { settings: DEFAULT_SITE_SETTINGS, pageControls: [] };
+  return { settings: normalizeSettings(DEFAULT_SITE_SETTINGS), pageControls: [] };
 };
 
 export const SiteSettingsProvider = ({ children }: { children: ReactNode }) => {
@@ -209,7 +192,7 @@ export const SiteSettingsProvider = ({ children }: { children: ReactNode }) => {
       setSettings(previous => JSON.stringify(previous) === JSON.stringify(nextSettings) ? previous : nextSettings);
       setPageControls(previous => JSON.stringify(previous) === JSON.stringify(nextControls) ? previous : nextControls);
       try {
-        localStorage.setItem('tedx_site_settings_cache', JSON.stringify({ settings: nextSettings, pageControls: nextControls, cachedAt: Date.now() }));
+        localStorage.setItem('tedx_site_settings_cache', JSON.stringify({ settings: payload.settings, pageControls: nextControls, cachedAt: Date.now() }));
       } catch (_storageErr) {
         // Storage quotas or private browsing mode might prevent caching
       }
@@ -283,6 +266,9 @@ export const getActivePillars = (settings: SiteSettings) =>
     ? settings.pillarsJson
     : DEFAULT_2027_PILLARS;
 
+export const isPlanned2027Conference = (settings: SiteSettings) =>
+  settings.activeEdition === '2027' && settings.themeName.trim().toUpperCase() === 'BEYOND WHY';
+
 export const formatConferenceDate = (
   settings: SiteSettings,
   options: Intl.DateTimeFormatOptions = {
@@ -296,8 +282,9 @@ export const formatConferenceDate = (
   if (settings.dateSurpriseMode && !forceExact) {
     return settings.dateSurpriseText || '2027 · The Countdown Begins';
   }
-  return new Intl.DateTimeFormat('en-US', {
+  const formatted = new Intl.DateTimeFormat('en-US', {
     ...options,
     timeZone: settings.conferenceTimezone,
   }).format(new Date(settings.conferenceDate));
+  return isPlanned2027Conference(settings) && !forceExact ? `Planned: ${formatted}` : formatted;
 };

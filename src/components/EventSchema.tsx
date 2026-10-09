@@ -1,11 +1,12 @@
 import { Helmet } from 'react-helmet-async';
-import { getConferenceYear, isPublishedSetting, isThemeAnnounced, useSiteSettings } from '../context/SiteSettingsContext';
+import { getConferenceYear, isPlanned2027Conference, isPublishedSetting, isThemeAnnounced, useSiteSettings } from '../context/SiteSettingsContext';
 
 export const EventSchema = () => {
   const { settings } = useSiteSettings();
   const conferenceYear = getConferenceYear(settings);
   const startDate = new Date(settings.conferenceDate);
-  const endDate = new Date(startDate.getTime() + 12 * 60 * 60 * 1000);
+  // A proposed date and venue must not be advertised to search engines as confirmed.
+  if (isPlanned2027Conference(settings)) return null;
   const venuePublished = isPublishedSetting(settings.venueName);
   const themeRevealed = isThemeAnnounced(settings);
   const eventDescription = themeRevealed
@@ -47,7 +48,7 @@ export const EventSchema = () => {
   // The date-surprise toggle must not leak the unpublished date through SEO metadata.
   if (!settings.dateSurpriseMode && Number.isFinite(startDate.getTime())) {
     schema.startDate = startDate.toISOString();
-    schema.endDate = endDate.toISOString();
+
   }
 
   return (
