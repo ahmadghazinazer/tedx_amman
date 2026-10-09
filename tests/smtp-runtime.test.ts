@@ -158,3 +158,34 @@ test('SMTP configuration failures are recorded before returning a failed send re
     assert.deepEqual(states,['SENDING','FAILED']);
   } finally { globalThis.fetch=originalFetch;invalidateSmtpRuntime(); }
 });
+
+test('an authorized SMTP override keeps delivery logging and leaves saved profiles untouched', async () => {
+  const { sendSecureEmail } = await import('../netlify/shared/email-utils');
+  const originalFetch = globalThis.fetch, originalTransport = nodemailer.createTransport;
+  const states: string[] = [];
+  let sent = 0, closed = 0;
+  globalThis.fetch = (async (input, init) => {
+    assert.ok(String(input).includes('/email_logs'), 'Operational sends must not change or read saved SMTP profiles');
+    const body = String(init?.body);
+    assert.ok(!body.includes('override-password'));
+    states.push(JSON.parse(body).delivery_status);
+    return new Response(JSON.stringify(init?.method === 'POST' ? {id:'override-log'} : null),{headers:{'Content-Type':'application/json'}});
+  }) as typeof fetch;
+  nodemailer.createTransport = ((config: any) => {
+    assert.deepEqual(config.auth,{user:'authorized@example.org',pass:'override-password'});
+    return {use:()=>{},close:()=>{closed++;},sendMail:async (mail: any)=>{
+      sent++;
+      assert.match(mail.from, /authorized@example.org/);
+      assert.equal(mail.to,'candidate@example.org');
+      assert.ok(mail.bcc.includes('TEDxAmmanarchive@gmail.com'));
+      return {accepted:['candidate@example.org'],rejected:[]};
+    }};
+  }) as unknown as typeof originalTransport;
+  try {
+    const result = await sendSecureEmail({to:'candidate@example.org',subject:'Reminder',html:'<p>Reminder</p>',emailType:'INTERVIEW_SCHEDULING_REMINDER',
+      smtpConfig:{profileName:'Authorized operation',host:'smtp.gmail.com',port:465,secure:true,username:'authorized@example.org',password:'override-password',fromName:'TEDxAmman',source:'environment'}});
+    assert.equal(result.success,true);
+    assert.deepEqual(states,['SENDING','SENT']);
+    assert.equal(sent,1); assert.equal(closed,1);
+  } finally { globalThis.fetch=originalFetch;nodemailer.createTransport=originalTransport;invalidateSmtpRuntime(); }
+});

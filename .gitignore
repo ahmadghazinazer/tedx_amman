@@ -5,6 +5,7 @@ node_modules
 *.mp4
 !src/assets/tedxamman_highlight.mp4
 !src/assets/tedxamman_highlight_mobile.mp4
+!src/assets/ambient/*.mp4
 
 # Generated build and local runtime folders
 dist/
@@ -61,3 +62,11 @@ scripts/dispatch-speaker-nomination-replies.mjs
 scripts/reply-tasneem-srour.mjs
 scripts/send-apology-to-rejected.mjs
 scripts/send-social-media-meeting-invites.mjs
+
+# Generated design sources and private review captures (selected runtime assets live in src/assets)
+/output/imagegen/
+/output/venue-originals/
+/docs/admin-audit/
+# Recipient-specific campaign artifacts; retain migration receipts and reusable source
+/docs/operations/2026-10-05-*
+/scripts/interview-reminder-2026-10-05.ts

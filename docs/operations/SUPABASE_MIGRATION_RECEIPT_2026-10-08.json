@@ -1,0 +1,330 @@
+{
+  "projectRef": "gdxqtmdgotbokzhrvfnn",
+  "verifiedDateAmman": "2026-10-08",
+  "migrations": [
+    {
+      "version": "20261008062555",
+      "name": "phase32_admin_dashboard_controls",
+      "sourceFile": "setup_db_phase32_admin_dashboard_controls.sql",
+      "sha256": "1cf2de235c29dcc0b3bf7f4b759e9a15546654e8673f41215ca4f2a923fc5853"
+    },
+    {
+      "version": "20261008062615",
+      "name": "phase33_team_onboarding",
+      "sourceFile": "setup_db_phase33_team_onboarding.sql",
+      "sha256": "7ce39692732d23a794ebd695632e25ea828d1a699b370bf6edcc9f69459b7a24"
+    },
+    {
+      "version": "20261008062708",
+      "name": "phase34_conference_operations",
+      "sourceFile": "setup_db_phase34_conference_operations.sql",
+      "sha256": "fb78fb8f3ba8b5ed78b2254691deaa42021c2b3d48cf24ef1558089d9d435522"
+    }
+  ],
+  "businessCountsAfter": {
+    "slots": 95,
+    "admins": 2,
+    "tokens": 130,
+    "emailJobs": 150,
+    "candidates": 88,
+    "bookedSlots": 72,
+    "emailBatches": 20,
+    "organizerRegistrations": 17
+  },
+  "emailStatesAfter": {
+    "SENT": 143,
+    "FAILED": 5,
+    "SKIPPED": 2
+  },
+  "newTablePermissions": [
+    {
+      "rls": true,
+      "name": "admin_account_requests",
+      "anonSelect": false,
+      "serviceSelect": true,
+      "authenticatedSelect": false
+    },
+    {
+      "rls": true,
+      "name": "team_communication_contacts",
+      "anonSelect": false,
+      "serviceSelect": true,
+      "authenticatedSelect": false
+    },
+    {
+      "rls": true,
+      "name": "team_onboarding",
+      "anonSelect": false,
+      "serviceSelect": true,
+      "authenticatedSelect": false
+    },
+    {
+      "rls": true,
+      "name": "team_onboarding_followups",
+      "anonSelect": false,
+      "serviceSelect": true,
+      "authenticatedSelect": false
+    },
+    {
+      "rls": true,
+      "name": "team_onboarding_requests",
+      "anonSelect": false,
+      "serviceSelect": true,
+      "authenticatedSelect": false
+    },
+    {
+      "rls": true,
+      "name": "team_reminder_rules",
+      "anonSelect": false,
+      "serviceSelect": true,
+      "authenticatedSelect": false
+    }
+  ],
+  "functionPermissionChecks": [
+    {
+      "name": "admin_apply_team_onboarding(uuid,uuid,uuid,text,uuid,text,boolean,jsonb)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_contact_status(uuid,uuid,text,text)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_create_interview_round(uuid,text)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_delete_sponsor_deal(uuid,uuid)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_email_queue_action(uuid,uuid,text)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_export_team_communication(uuid,text,text,jsonb)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_manage_account(uuid,uuid,text,uuid,text,integer,jsonb)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_queue_team_communication(uuid,uuid,text,uuid,text,text,text,timestamp with time zone,jsonb,uuid)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_review_organizer_file(uuid,uuid,timestamp with time zone,text,text,text,text)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_role_pages(text)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_save_team_reminder_rule(uuid,uuid,timestamp with time zone,jsonb)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_team_communication_report(uuid)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_team_onboarding_followup(uuid,uuid,timestamp with time zone,text,text,date,text)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_team_onboarding_prepare(uuid,uuid[])",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "admin_team_onboarding_report(uuid,uuid)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "claim_team_reminder_rules()",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "clear_team_onboarding_secret()",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "finish_team_reminder_rule(uuid,uuid,jsonb)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "purge_team_onboarding_secrets()",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "team_communication_eligible(uuid)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "team_communication_matches(jsonb,text)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "team_communication_rows()",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "team_onboarding_token(text)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=\"\""
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "team_reminder_daily_count(uuid)",
+      "anonExecute": false,
+      "configuredPath": [
+        "search_path=public, pg_temp"
+      ],
+      "serviceExecute": true,
+      "authenticatedExecute": false
+    }
+  ],
+  "onboardingReportRows": 21,
+  "teamDirectoryRows": 27,
+  "unknownJobEligible": false,
+  "enabledReminderRules": 0,
+  "existingAdminsWithChangedPageAccess": 0,
+  "advisors": {
+    "security": [
+      {
+        "name": "rls_enabled_no_policy",
+        "level": "INFO",
+        "count": 19,
+        "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy"
+      }
+    ],
+    "performance": [
+      {
+        "name": "unused_index",
+        "level": "INFO",
+        "count": 56,
+        "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index"
+      }
+    ]
+  },
+  "localMigrationTests": {
+    "passed": 35,
+    "failed": 0
+  },
+  "netlifyChanged": false,
+  "emailsSentOrQueuedByThisWork": 0
+}
