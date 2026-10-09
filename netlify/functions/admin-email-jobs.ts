@@ -1,3 +1,4 @@
+import { canAccessAdminRoute } from '../../src/utils/admin-permissions';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import { AdminAuthorizationError, verifyAdminRequest, getCorsHeaders } from '../shared/admin-security';
@@ -10,10 +11,16 @@ export const handler: Handler = async event => {
   if (!['GET','POST'].includes(event.httpMethod)) return json(405,{ error:'Method not allowed' });
   const db = createClient(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '',process.env.SUPABASE_SERVICE_ROLE_KEY || '');
   try {
-    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization,db,['Super Admin','Communications Lead']);
+    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization,db,['Super Admin','Communications Lead','Ticketing Manager'], {pages: event.queryStringParameters?.scope==='onboarding' ? ['/admin/team-onboarding'] : event.queryStringParameters?.scope==='team' ? ['/admin/team-communications'] : event.queryStringParameters?.scope==='interviews' ? ['/admin/interview-slots'] : ['/admin/broadcast','/admin/sponsor-outreach','/admin/team-communications','/admin/interview-slots','/admin/team-onboarding']});
+    const interviewTypes = ['INTERVIEW_PHASE2_BULK','INTERVIEW_DECISION','INTERVIEW_REMINDER','INTERVIEW_SCHEDULING_REMINDER','TEAM_ONBOARDING','ORGANIZER_ONBOARDING_REMINDER'];
+    const onboardingTypes = ['TEAM_ONBOARDING','ORGANIZER_ONBOARDING_REMINDER'];
+    const interviewsOnly = admin.role === 'Ticketing Manager' || event.queryStringParameters?.scope === 'interviews';
     if (event.httpMethod === 'GET') {
       let query = db.from('email_delivery_batches').select('id,subject,email_type,created_at,requested_by').order('created_at',{ascending:false}).limit(20);
       if (admin.role !== 'Super Admin') query = query.eq('requested_by',admin.id);
+      if (event.queryStringParameters?.scope === 'team') query=query.in('email_type',['TEAM_ANNOUNCEMENT','TEAM_REQUIREMENT_REMINDER','ORGANIZER_ONBOARDING_REMINDER']);
+      else if (event.queryStringParameters?.scope === 'onboarding') query = query.in('email_type',onboardingTypes);
+      else if (interviewsOnly) query = query.in('email_type',canAccessAdminRoute(admin.role,'/admin/interview-slots',admin.pageAccess) ? interviewTypes : onboardingTypes);
       const { data,error } = await query;
       if (error) throw new Error('Queue storage is unavailable');
       const batches = await Promise.all((data || []).map(async batch => {
@@ -27,16 +34,18 @@ export const handler: Handler = async event => {
     }
     const body = parsePublicBody(event);
     if (typeof body.batchId !== 'string' || !/^[a-f0-9-]{36}$/i.test(body.batchId) || !['retry','cancel'].includes(String(body.action))) throw new PublicRequestError('Invalid queue action');
-    const {data:batch,error} = await db.from('email_delivery_batches').select('id,requested_by,payload,created_at').eq('id',body.batchId).single();
-    if (error || !batch || (admin.role !== 'Super Admin' && batch.requested_by !== admin.id)) return json(404,{error:'Batch not found'});
-    if (body.action === 'retry' && (!batch.payload || Date.parse(batch.created_at) < Date.now()-7*86400_000)) throw new PublicRequestError('This batch has expired. Compose a new message.');
-    const {error:auditError} = await db.from('audit_logs').insert({admin_id:admin.id,action:body.action === 'retry' ? 'EMAIL_QUEUE_RETRY' : 'EMAIL_QUEUE_CANCEL',entity_type:'SYSTEM',entity_id:batch.id,reason:'Administrator requested email queue action'});
-    if (auditError) throw new Error('Unable to record queue action');
-    const update = body.action === 'retry' ? {status:'QUEUED',attempts:0,next_attempt_at:new Date().toISOString(),last_error:null} : {status:'CANCELLED'};
-    // REVIEW records deliberately require provider reconciliation, never bulk retry.
-    const {error:updateError} = await db.from('email_delivery_jobs').update(update).eq('batch_id',batch.id).eq('status',body.action === 'retry' ? 'FAILED' : 'QUEUED');
-    if (updateError) throw new Error('Unable to update queue');
-    return json(200,{success:true});
+    const batch=await db.from('email_delivery_batches').select('email_type').eq('id',body.batchId).maybeSingle();
+    if(batch.error || !batch.data)return json(404,{error:'Email batch not found.'});
+    const requiredPages=['TEAM_ANNOUNCEMENT','TEAM_REQUIREMENT_REMINDER'].includes(batch.data.email_type) ? ['/admin/team-communications'] : ['TEAM_ONBOARDING','ORGANIZER_ONBOARDING_REMINDER'].includes(batch.data.email_type) ? ['/admin/team-onboarding','/admin/team-communications'] : interviewTypes.includes(batch.data.email_type) ? ['/admin/interview-slots'] : ['/admin/broadcast','/admin/sponsor-outreach'];
+    if(!requiredPages.some(page=>canAccessAdminRoute(admin.role,page,admin.pageAccess)))return json(403,{error:'This email campaign page is not assigned to your account.'});
+    const {data,error} = await db.rpc('admin_email_queue_action',{p_batch:body.batchId,p_admin:admin.id,p_action:body.action});
+    if (error) {
+      if (error.code === 'P0002') return json(404,{error:'Batch not found'});
+      if (error.code === '42501') return json(403,{error:'Not authorized to manage email delivery'});
+      if (error.code === '22023') throw new PublicRequestError(error.message);
+      throw new Error('Unable to update email queue');
+    }
+    return json(200,data);
   } catch (error) {
     const statusCode = error instanceof AdminAuthorizationError || error instanceof PublicRequestError ? error.statusCode : 503;
     return json(statusCode,{error:statusCode === 503 ? 'Email queue is unavailable. Verify the migration and configuration.' : (error as Error).message});

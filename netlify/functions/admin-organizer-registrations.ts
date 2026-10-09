@@ -1,10 +1,10 @@
+import { readAllPages } from '../shared/paginated-read';
 import type { Handler } from '@netlify/functions';
 import { createHash, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { AdminAuthorizationError, getCorsHeaders, verifyAdminRequest } from '../shared/admin-security';
 import { classifySmtpError } from '../shared/email-utils';
 import { encryptEmailPayload } from '../shared/email-jobs';
-import { TEAM_MEMBER_CC } from '../shared/email-presentation';
 import { renderOrganizerCorrectionEmail } from '../shared/organizer-email-templates';
 import { createInvitationCode, formatInvitationCode, hashInvitationCode } from '../shared/invitation-security';
 import { verifyRuntimeSmtp } from '../shared/smtp-runtime';
@@ -38,8 +38,7 @@ export const handler: Handler = async event => {
     const admin = await verifyAdminRequest(
       event.headers.authorization || event.headers.Authorization,
       db,
-      ['Super Admin'],
-    );
+      ['Super Admin'], { pages: ['/admin/organizer-registrations'] });
     if (!['GET', 'PATCH'].includes(event.httpMethod)) return json(405, { error: 'Method not allowed' });
 
     if (event.httpMethod === 'GET') {
@@ -57,7 +56,7 @@ export const handler: Handler = async event => {
           download: clean(metadata.name, 180) || true,
         });
         if (signError || !data?.signedUrl) return json(500, { error: 'Unable to prepare the secure download.' });
-        await db.from('audit_logs').insert({
+        const {error:auditError}=await db.from('audit_logs').insert({
           admin_id: admin.id,
           action: 'ORGANIZER_DOCUMENT_ACCESSED',
           entity_type: 'ORGANIZER_REGISTRATION',
@@ -65,17 +64,26 @@ export const handler: Handler = async event => {
           new_value_json: { document: documentKey },
           reason: `Private organizer document accessed by ${admin.username}`,
         });
+        if(auditError) return json(503,{error:'Required document-access audit failed. No download link was released.'});
         return json(200, { url: data.signedUrl, expiresIn: 300, name: metadata.name });
       }
 
-      let query = db.from('organizer_registrations').select('*').order('submitted_at', { ascending: false }).limit(1000);
+      let query = db.from('organizer_registrations').select('*').order('submitted_at', { ascending: false }).order('id');
       if (id) {
         if (!UUID.test(id)) return json(400, { error: 'Invalid organizer registration.' });
         query = query.eq('id', id);
       }
-      const { data, error } = await query;
+      const { data, error } = await readAllPages((from,to)=>query.range(from,to));
       if (error) return json(503, { error: migrationMessage });
-      const registrations = data || [];
+      const exportKind=event.queryStringParameters?.export;
+      const search=String(event.queryStringParameters?.search || '').trim().toLowerCase(),status=String(event.queryStringParameters?.status || 'all');
+      if(search.length>200 || (status!=='all' && !REVIEW_STATUSES.has(status)))return json(400,{error:'Invalid export filters.'});
+      const registrations=(data || []).filter(row=>(status==='all' || row.review_status===status) && (!search || `${row.first_name} ${row.last_name} ${row.email} ${row.phone} ${row.preferred_position}`.toLowerCase().includes(search)));
+      if(exportKind) {
+        if(!['csv','excel'].includes(exportKind))return json(400,{error:'Invalid export format.'});
+        const {error:auditError}=await db.from('audit_logs').insert({admin_id:admin.id,action:'ORGANIZER_FILES_EXPORTED',entity_type:'ORGANIZER_REGISTRATION',new_value_json:{count:registrations.length,format:exportKind,status},reason:'Private organizer records exported by authorized Super Admin'});
+        if(auditError)return json(503,{error:'Required export audit failed. No export was released.'});
+      }
 
       if (event.queryStringParameters?.export === 'csv') {
         const columns = [
@@ -169,7 +177,7 @@ export const handler: Handler = async event => {
         ndaArabicStatus: arabicStatus,
         expiresAtLabel: expiresAt.toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Amman' }),
       });
-      const payload = { subject, html, audience: 'ORGANIZER_CORRECTION', cc: [...TEAM_MEMBER_CC] };
+      const payload = { subject, html, audience: 'ORGANIZER_CORRECTION' };
       let encryptedPayload;
       try { encryptedPayload = encryptEmailPayload(payload, batchId); }
       catch { return json(503, { error: 'Encrypted email delivery is not configured. No review changes were made.' }); }
@@ -199,25 +207,8 @@ export const handler: Handler = async event => {
       if (reloadError || !registration) return json(503, { error: 'The correction was queued, but the updated record could not be reloaded. Refresh the page before retrying.' });
       return json(202, { registration, correctionQueued: true, correction });
     }
-    const { data, error } = await db.from('organizer_registrations').update({
-      review_status: reviewStatus,
-      nda_english_status: englishStatus,
-      nda_arabic_status: arabicStatus,
-      review_notes: reviewNotes || null,
-      reviewed_by_admin_id: admin.id,
-      reviewed_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    }).eq('id', id).is('correction_token_id', null).select('*').maybeSingle();
-    if (error) return json(503, { error: migrationMessage });
-    if (!data) return json(409, { error: 'This record is awaiting a replacement submission and can no longer be changed.' });
-    await db.from('audit_logs').insert({
-      admin_id: admin.id,
-      action: 'ORGANIZER_REGISTRATION_REVIEWED',
-      entity_type: 'ORGANIZER_REGISTRATION',
-      entity_id: id,
-      new_value_json: { reviewStatus, englishStatus, arabicStatus },
-      reason: reviewNotes || `Organizer registration reviewed by ${admin.username}`,
-    });
+    const {data,error}=await db.rpc('admin_review_organizer_file',{p_admin:admin.id,p_id:id,p_previous:body.previousUpdatedAt || null,p_status:reviewStatus,p_english:englishStatus,p_arabic:arabicStatus,p_notes:reviewNotes});
+    if(error)return json(409,{error:'Review was not committed. Refresh to check conflicting edits, required files or an active correction request.'});
     return json(200, { registration: data });
   } catch (error) {
     if (error instanceof AdminAuthorizationError) return json(error.statusCode, { error: error.message });

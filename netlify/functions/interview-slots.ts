@@ -525,8 +525,7 @@ export const handler: Handler = async (event) => {
         await verifyAdminRequest(
           event.headers.authorization || event.headers.Authorization,
           supabase,
-          ['Super Admin', 'Ticketing Manager'],
-        );
+          ['Super Admin', 'Ticketing Manager'], { pages: ['/admin/interview-slots'] });
         const roundId = event.queryStringParameters?.roundId || '';
         if (roundId && !UUID_PATTERN.test(roundId)) return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid interview round.' }) };
         let query = supabase.from('interview_slots').select('*');
@@ -556,8 +555,7 @@ export const handler: Handler = async (event) => {
     const admin = await verifyAdminRequest(
       event.headers.authorization || event.headers.Authorization,
       supabase,
-      ['Super Admin', 'Ticketing Manager'],
-    );
+      ['Super Admin', 'Ticketing Manager'], { pages: ['/admin/interview-slots'] });
 
     if (event.httpMethod !== 'POST') {
       return { statusCode: 405, headers: HEADERS, body: JSON.stringify({ error: 'Method not allowed' }) };
@@ -590,29 +588,13 @@ export const handler: Handler = async (event) => {
       }
       if (!UUID_PATTERN.test(roundId)) return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Select an interview round.' }) };
 
-      const { data: slot, error } = await supabase.from('interview_slots').insert({
-        datetime,
-        duration_minutes: durationMinutes,
-        meet_link: meetLink,
-        label,
-        status: 'available',
-        interview_round_id: roundId,
-        created_by_admin_id: admin.id,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }).select('*').single();
-      if (error) throw error;
-
-      await supabase.from('audit_logs').insert({
-        admin_id: admin.id,
-        action: 'CREATE_INTERVIEW_SLOT',
-        entity_type: 'INTERVIEW_SLOT',
-        entity_id: slot.id,
-        new_value_json: { datetime, duration_minutes: durationMinutes, label },
-        reason: 'Interview slot created from admin panel',
+      const { data, error } = await supabase.rpc('admin_create_interview_slots', {
+        p_round_id: roundId,
+        p_admin_id: admin.id,
+        p_slots: [{ datetime, duration_minutes: durationMinutes, meet_link: meetLink, label }],
       });
-
-      return { statusCode: 201, headers: HEADERS, body: JSON.stringify({ slot }) };
+      if (error) throw error;
+      return { statusCode: 201, headers: HEADERS, body: JSON.stringify({ slot: data.slots[0] }) };
     }
 
     // ── POST action: create-batch (Time Window Generator) ────────────
@@ -686,32 +668,15 @@ export const handler: Handler = async (event) => {
         return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Maximum 100 slots per window. Please shorten the time range.' }) };
       }
 
-      const { data: createdSlots, error } = await supabase
-        .from('interview_slots')
-        .insert(slotsToInsert)
-        .select('*');
-
-      if (error) throw error;
-
-      await supabase.from('audit_logs').insert({
-        admin_id: admin.id,
-        action: 'CREATE_BATCH_INTERVIEW_SLOTS',
-        entity_type: 'INTERVIEW_SLOT',
-        new_value_json: {
-          count: createdSlots?.length,
-          date: dateStr,
-          from: startTimeStr,
-          to: endTimeStr,
-          duration: durationMinutes,
-        },
-        reason: `Generated ${createdSlots?.length} interview slots for ${dateStr} (${startTimeStr} - ${endTimeStr})`,
+      const { data, error } = await supabase.rpc('admin_create_interview_slots', {
+        p_round_id: roundId,
+        p_admin_id: admin.id,
+        p_slots: slotsToInsert.map(({ datetime, duration_minutes, meet_link, label }) => ({
+          datetime, duration_minutes, meet_link, label,
+        })),
       });
-
-      return {
-        statusCode: 201,
-        headers: HEADERS,
-        body: JSON.stringify({ count: createdSlots?.length, slots: createdSlots }),
-      };
+      if (error) throw error;
+      return { statusCode: 201, headers: HEADERS, body: JSON.stringify(data) };
     }
 
     // ── POST action: delete ──────────────────────────────────────────
@@ -1296,8 +1261,12 @@ export const handler: Handler = async (event) => {
 
     // ── POST action: cancel-date ──────────────────────────────────────────
     if (action === 'cancel-date') {
+      const roundId = String(body.roundId || '');
+      if (!UUID_PATTERN.test(roundId)) {
+        return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Select a recruitment round before cancelling a date.' }) };
+      }
       const dateStr = String(body.date || '').trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || !Number.isFinite(Date.parse(`${dateStr}T00:00:00Z`)) || new Date(`${dateStr}T00:00:00Z`).toISOString().slice(0,10) !== dateStr) {
         return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Valid date in YYYY-MM-DD format is required.' }) };
       }
 
@@ -1311,10 +1280,11 @@ export const handler: Handler = async (event) => {
       const startDayAmman = new Date(`${dateStr}T00:00:00+03:00`).toISOString();
       const endDayAmman = new Date(`${dateStr}T23:59:59.999+03:00`).toISOString();
 
-      // Fetch all slots on this date
+      // Never cancel another recruitment round sharing this date.
       const { data: slotsOnDate, error: fetchErr } = await supabase
         .from('interview_slots')
         .select('*')
+        .eq('interview_round_id', roundId)
         .gte('datetime', startDayAmman)
         .lte('datetime', endDayAmman)
         .order('datetime', { ascending: true });
@@ -1347,6 +1317,7 @@ export const handler: Handler = async (event) => {
       const { data: allFutureAvail } = await supabase
         .from('interview_slots')
         .select('datetime, duration_minutes, label')
+        .eq('interview_round_id', roundId)
         .eq('status', 'available')
         .gt('datetime', new Date().toISOString())
         .order('datetime', { ascending: true })
@@ -2065,8 +2036,20 @@ export const handler: Handler = async (event) => {
 
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid action.' }) };
   } catch (error) {
-    const statusCode = error instanceof AdminAuthorizationError ? error.statusCode : 500;
-    const message = error instanceof AdminAuthorizationError ? error.message : 'Unable to manage interview slots.';
+    const databaseCode = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+    const statusCode = error instanceof AdminAuthorizationError ? error.statusCode
+      : databaseCode === '23P01' ? 409
+        : databaseCode === '22023' ? 400
+          : databaseCode === 'P0002' ? 404
+            : databaseCode === '42501' ? 403
+              : databaseCode === 'PGRST202' ? 503 : 500;
+    const message = error instanceof AdminAuthorizationError ? error.message
+      : databaseCode === '23P01' ? 'This time overlaps an existing interview slot. Choose a different time window.'
+        : databaseCode === '22023' ? 'The interview round must be active and slot details must be valid.'
+          : databaseCode === 'P0002' ? 'Interview round not found.'
+            : databaseCode === '42501' ? 'An active interview administrator is required.'
+              : databaseCode === 'PGRST202' ? 'Interview slot creation is unavailable until the database migration is installed.'
+                : 'Unable to manage interview slots.';
     console.error('Interview slots management failed:', error instanceof Error ? error.message : 'unknown error');
     return { statusCode, headers: HEADERS, body: JSON.stringify({ error: message }) };
   }

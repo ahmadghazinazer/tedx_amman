@@ -1,17 +1,26 @@
-import React, { useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { FiGlobe, FiUsers, FiClock, FiMapPin, FiNavigation } from 'react-icons/fi';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { FiGlobe, FiUsers, FiClock, FiMapPin, FiNavigation, FiPlus, FiMail, FiMessageCircle } from 'react-icons/fi';
 
-import heroBg from '../assets/woow_stage.jpg?optimized';
+import venueVideo from '../assets/ambient/venue-desktop.mp4';
+import venueMobileVideo from '../assets/ambient/venue-mobile.mp4';
+import venuePoster from '../assets/ambient/venue-desktop-poster.webp';
+import venueMobilePoster from '../assets/ambient/venue-mobile-poster.webp';
+import { AmbientVideo } from '../components/AmbientVideo';
 import romanTheaterImage from '../assets/RomanTheater.jpg?optimized';
 import { SEO } from '../components/SEO';
-import { getConferenceYear, isPublishedSetting, useSiteSettings } from '../context/SiteSettingsContext';
+import { getConferenceYear, isPlanned2027Conference, isPublishedSetting, useSiteSettings } from '../context/SiteSettingsContext';
+import { EVENT_2027 } from '../content/event2027';
+import './Location.css';
 
 export default function Location() {
   const { settings } = useSiteSettings();
+  const reducedMotion = useReducedMotion();
   const conferenceYear = getConferenceYear(settings);
   const venuePublished = isPublishedSetting(settings.venueName);
   const isRomanTheatre = venuePublished && /roman\s+theat(?:re|er)/i.test(settings.venueName);
+
+  const planned2027 = isPlanned2027Conference(settings);
 
   if (!isRomanTheatre) {
     const venueHeading = venuePublished ? settings.venueName : 'To Be Announced';
@@ -23,7 +32,7 @@ export default function Location() {
             ? `Official venue information for TEDxAmman ${conferenceYear}: ${settings.venueName}.`
             : `The official TEDxAmman ${conferenceYear} conference venue will be announced soon.`}
         />
-        <main className="min-h-screen bg-[#050505] text-white overflow-hidden">
+        <div className="min-h-screen bg-[#050505] text-white overflow-hidden">
           <section className="relative min-h-[88dvh] flex items-center justify-center px-6 pt-20">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(230,43,30,0.2),transparent_38%)]" />
             <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.08) 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
@@ -33,7 +42,7 @@ export default function Location() {
               transition={{ duration: 0.75 }}
               className="relative z-10 max-w-4xl mx-auto text-center"
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-ted-red/40 bg-ted-red/10 px-5 py-2 text-xs font-black uppercase tracking-[0.22em] text-red-200">
+              <div className="inline-flex items-center gap-2 text-xs font-black uppercase text-red-200">
                 <FiMapPin className="text-ted-red" /> TEDxAmman {conferenceYear} Venue
               </div>
               <h1 className="mt-8 text-5xl sm:text-7xl lg:text-8xl font-black tracking-tight">
@@ -61,40 +70,46 @@ export default function Location() {
               Updates are controlled from the secure TEDxAmman admin panel and are reflected across the website. Follow the official social channels for the announcement.
             </p>
           </section>
-        </main>
+        </div>
       </>
     );
   }
 
   return (
     <>
-      <SEO title="Venue & Location - Roman Theater, Amman" description={`TEDxAmman ${conferenceYear} takes place at the historic Roman Theater in Downtown Amman, Jordan. View directions, parking info, and venue details.`} />
-      <div className="bg-white min-h-screen font-sans text-gray-900 pb-24 overflow-x-hidden">
+      <SEO title={`Venue & Location — TEDxAmman ${conferenceYear}`} description={planned2027
+        ? `Explore the planned TEDxAmman ${conferenceYear} venues: ${settings.venueName}. Date and venues remain subject to confirmation.`
+        : `TEDxAmman ${conferenceYear} takes place at the historic Roman Theater in Downtown Amman, Jordan. View directions, parking info, and venue details.`} />
+      <div className="venue-page">
 
         {/* ─── 1. Venue Hero ─── */}
-        <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
+        <section className="venue-hero relative min-h-[100dvh] flex items-center justify-center overflow-hidden py-24">
           <div className="absolute inset-0 z-0">
-            <img
-              src={heroBg}
-              alt="Roman Theatre Amman"
-              className="w-full h-full object-cover"
+            <AmbientVideo
+              src={venueVideo}
+              mobileSrc={venueMobileVideo}
+              poster={venuePoster}
+              mobilePoster={venueMobilePoster}
+              description="A moving aerial view of the Roman Theatre, illuminated TEDxAmman stage and audience at the 2025 edition"
+              priority
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/50 to-black/90" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/25 to-black/65" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(0,0,0,0.3),transparent_70%)]" />
           </div>
 
-          <div className="relative z-10 text-center px-6 max-w-4xl mx-auto flex flex-col items-center mt-20">
+          <div className="venue-hero-content relative z-10 text-center px-6 max-w-4xl mx-auto flex flex-col items-center">
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.6 }}
-              className="inline-flex flex-row items-center gap-2 px-6 py-2 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white text-sm md:text-base font-semibold tracking-wide mb-6 shadow-2xl"
+              className="inline-flex flex-row items-center gap-2 text-white text-sm md:text-base font-semibold mb-6"
             >
               <FiMapPin className="text-ted-red w-4 h-4" />
               Downtown Amman, Jordan
             </motion.div>
 
             <motion.h1
-              initial={{ opacity: 0, y: 30 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
               className="text-5xl md:text-7xl font-bold text-white mb-6 drop-shadow-[0_10px_35px_rgba(0,0,0,0.8)] tracking-tight"
@@ -103,7 +118,7 @@ export default function Location() {
             </motion.h1>
 
             <motion.p
-              initial={{ opacity: 0 }}
+              initial={reducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 1, delay: 0.4 }}
               className="text-lg md:text-2xl text-gray-300 font-light max-w-2xl leading-relaxed mb-10"
@@ -112,200 +127,90 @@ export default function Location() {
             </motion.p>
 
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.6 }}
               className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-sm text-gray-200"
             >
-              <div className="flex items-center gap-2 bg-black/30 backdrop-blur-sm px-5 py-2.5 rounded-full border border-white/10">
+              <div className="flex items-center gap-2">
                 <FiGlobe className="text-ted-red w-4 h-4" />
-                <span>UNESCO World Heritage</span>
+                <span>Historic Amman Landmark</span>
               </div>
-              <div className="flex items-center gap-2 bg-black/30 backdrop-blur-sm px-5 py-2.5 rounded-full border border-white/10">
+              <div className="flex items-center gap-2">
                 <FiUsers className="text-ted-red w-4 h-4" />
                 <span>6,000 Seat Capacity</span>
               </div>
-              <div className="flex items-center gap-2 bg-black/30 backdrop-blur-sm px-5 py-2.5 rounded-full border border-white/10">
+              <div className="flex items-center gap-2">
                 <FiClock className="text-ted-red w-4 h-4" />
                 <span>2nd Century AD</span>
               </div>
             </motion.div>
+            {planned2027 && <p className="venue-hero-note">The proposed home of {settings.themeName}. Venue arrangements remain subject to confirmation.</p>}
+            <nav className="venue-hero-nav" aria-label="Explore the venue">
+              <a href="#setting">The setting</a>
+              {planned2027 && <a href="#spaces">The three spaces</a>}
+              <a href="#directions">Getting here</a>
+              <a href="#visit">Your visit</a>
+            </nav>
           </div>
         </section>
 
-        {/* ─── 2. Find Us Section ─── */}
-        <section className="py-20 bg-white">
-          <div className="max-w-6xl mx-auto px-6 text-center">
-            <h2 className="text-4xl md:text-5xl font-bold mb-4">
-              Find <span className="text-ted-red">Us</span>
-            </h2>
-            <p className="text-lg text-gray-500 mb-12">
-              Located in the heart of downtown Amman
-            </p>
-
-            <div className="w-full max-w-5xl mx-auto h-[450px] md:h-[550px] rounded-3xl overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.08)] relative mb-12 bg-gray-100">
-              {/* Note: Replacing the iframe with a real map embed per screen. If user provides API key we can use map, otherwise standard embed link */}
-              <iframe
-                src="https://www.openstreetmap.org/export/embed.html?bbox=35.9372%2C31.9504%2C35.9412%2C31.9544&amp;layer=mapnik&amp;marker=31.9524%2C35.9392"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                allowFullScreen={true}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                title="Roman Theatre Map"
-              ></iframe>
-            </div>
-
-            <a
-              href={settings.venueUrl || "https://maps.google.com/?q=Roman+Theatre+Amman+Jordan"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-3 px-8 py-4 bg-ted-red text-white rounded-full font-bold text-lg hover:bg-red-700 transition-colors shadow-lg hover:shadow-xl transform hover:-translate-y-1"
-            >
-              <FiNavigation className="w-5 h-5" />
-              Get Directions on Google Maps
-            </a>
-          </div>
-        </section>
-
-        {/* ─── 3. The Roman Theatre Section ─── */}
-        <section className="py-20 bg-gray-50 border-y border-gray-100">
-          <div className="max-w-6xl mx-auto px-6">
-            <div className="text-center mb-16">
-              <h2 className="text-4xl md:text-5xl font-bold mb-4">The Roman Theatre</h2>
-              <p className="text-lg text-gray-600">A Historical Masterpiece and Cultural Icon</p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-              >
-                <img
-                  src={romanTheaterImage}
-                  alt="Roman Theatre Architecture"
-                  className="w-full aspect-[4/3] object-cover rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.08)] border border-gray-200"
-                />
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.2 }}
-                className="flex flex-col justify-center"
-              >
-                <h3 className="text-2xl md:text-3xl font-bold mb-6">
-                  Architectural <span className="text-ted-red">Marvel</span>
-                </h3>
-                <p className="text-gray-600 text-lg leading-relaxed mb-10">
-                  Built in the 2nd century AD during the reign of Antoninus Pius (138-161 CE), this remarkable amphitheater is carved into the northern side of a hill. The theater's impressive architecture can host up to 6,000 spectators, with its steep seating providing excellent acoustics and views.
-                </p>
-
-                <div className="grid grid-cols-2 gap-6">
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:border-ted-red/30 transition-all duration-300">
-                    <div className="text-4xl font-black text-ted-red mb-2">6,000</div>
-                    <div className="text-xs font-bold text-gray-500 uppercase tracking-widest">Seat Capacity</div>
-                  </div>
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:border-ted-red/30 transition-all duration-300">
-                    <div className="text-4xl font-black text-ted-red mb-2">2,000+</div>
-                    <div className="text-xs font-bold text-gray-500 uppercase tracking-widest">Years Old</div>
-                  </div>
-                </div>
-              </motion.div>
+        <section id="setting" className="venue-section venue-setting">
+          <div className="venue-shell venue-story-grid">
+            <motion.figure initial={reducedMotion ? false : { opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.6 }} className="venue-history-photo">
+              <img src={romanTheaterImage} alt="The stone seating tiers and architecture of Amman’s Roman Theatre" loading="lazy" decoding="async" width={1200} height={900} />
+              <figcaption>The Roman Theatre / Amman, Jordan</figcaption>
+            </motion.figure>
+            <div>
+              <p className="venue-eyebrow">An extraordinary setting</p>
+              <h2>Ancient stones.<br /><span>New perspectives.</span></h2>
+              <p className="venue-prose">In the heart of downtown Amman, the Roman Theatre brings the city’s history into the present. Its hillside seating, open sky and remarkable scale create a setting that becomes part of the experience.</p>
+              <p className="venue-prose">Dating to the second century AD, the theatre still hosts performances today. TEDxAmman’s 2025 edition brought this landmark to life with ideas, music and a shared curiosity.</p>
+              <div className="venue-facts"><div><strong>2nd century</strong><span>A Roman-era landmark</span></div><div><strong>6,000</strong><span>Approximate historic seating capacity</span></div></div>
+              <div className="venue-story-links"><Link to="/legacy">Relive TEDxAmman 2025</Link><a href="https://international.visitjordan.com/wheretogo/amman/" target="_blank" rel="noopener noreferrer">Explore Amman with Visit Jordan</a></div>
             </div>
           </div>
         </section>
 
-        {/* ─── 4. Historical Context Section ─── */}
-        <section className="py-20 bg-white">
-          <div className="max-w-4xl mx-auto px-6">
-            <div className="bg-white rounded-[2rem] p-10 md:p-14 shadow-sm border border-gray-200 relative z-10 overflow-hidden group hover:shadow-xl hover:border-ted-red/20 transition-all duration-500">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-red-50 rounded-full blur-3xl -mx-10 -my-10 -z-10 group-hover:bg-red-100 transition-colors duration-500" />
+        {planned2027 && <section id="spaces" className="venue-section venue-spaces">
+          <div className="venue-shell">
+            <div className="venue-section-heading"><div><p className="venue-eyebrow">Beyond Why / The proposed experience</p><h2>Three spaces.<br /><span>One shared curiosity.</span></h2></div><p className="venue-prose">From ideas on stage to discoveries in the square and conversations at the Odeon. A connected experience in the heart of Amman.</p></div>
+            <div className="venue-space-grid">{EVENT_2027.venues.map((venue, index) => <motion.article key={venue.name} className={`venue-space-card${index === 0 ? ' venue-space-card--main' : ''}`} initial={reducedMotion ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.5, delay: index * 0.08 }}>
+              <div className="venue-space-top"><span>0{index + 1}</span><FiMapPin aria-hidden="true" /></div>
+              <p className="venue-space-label">{['Ideas & performance', 'Discovery & connection', 'Hospitality & conversation'][index]}</p>
+              <h3>{venue.name}</h3><p>{venue.description}</p>
+            </motion.article>)}</div>
+            <p className="venue-caption">Final entrances, sessions, access arrangements and activities will be shared with the confirmed venue plan.</p>
+          </div>
+        </section>}
 
-              <h3 className="text-2xl md:text-3xl font-bold mb-8">
-                Historical <span className="text-ted-red">Context</span>
-              </h3>
+        <section id="directions" className="venue-section venue-directions">
+          <div className="venue-shell venue-directions-grid">
+            <div><p className="venue-eyebrow">Find your way</p><h2>In the heart<br />of <span>Amman.</span></h2><p className="venue-prose">The Roman Theatre, Hashemite Square and the Odeon form a historic gathering place in downtown Amman.</p>
+              <address className="venue-address"><FiMapPin aria-hidden="true" /><div><strong>Roman Theatre</strong><span>Al-Hashemi Street<br />Downtown Amman, Jordan</span></div></address>
+              <a href={settings.venueUrl || 'https://maps.google.com/?q=Roman+Theatre+Amman+Jordan'} target="_blank" rel="noopener noreferrer" className="venue-button"><FiNavigation aria-hidden="true" /> Open directions</a>
+              <p className="venue-caption">This map marks the landmark. Event entrances and drop-off points will be published in the visitor guide.</p>
+            </div>
+            <div className="venue-map"><iframe src="https://www.openstreetmap.org/export/embed.html?bbox=35.9372%2C31.9504%2C35.9412%2C31.9544&layer=mapnik&marker=31.95165805%2C35.93939340" title="Map showing the Roman Theatre in downtown Amman" loading="lazy" referrerPolicy="no-referrer" /><div className="venue-map-caption"><span>Downtown Amman</span><a href="https://www.openstreetmap.org/?mlat=31.95165805&mlon=35.93939340#map=17/31.95165805/35.93939340" target="_blank" rel="noopener noreferrer">View larger map</a></div></div>
+          </div>
+        </section>
 
-              <div className="space-y-6 text-gray-600 text-base md:text-lg leading-relaxed">
-                <p>
-                  The Roman Theatre was built during Philadelphia's golden age (Philadelphia being the ancient name of Amman). It was part of the Roman city's master plan and served as the center for cultural, political, and artistic activities. The theater's design follows the classic Roman architectural style, with its semicircular shape carved into the hillside to provide natural acoustic advantages.
-                </p>
-                <p>
-                  Today, this architectural marvel continues to be a vibrant cultural center, hosting various performances and events while serving as a prime example of Roman architectural prowess. The theater's location in the bustling downtown area makes it easily accessible to visitors and provides a stunning backdrop for cultural activities.
-                </p>
-              </div>
+        <section id="visit" className="venue-section venue-visit">
+          <div className="venue-shell venue-visit-grid">
+            <div><p className="venue-eyebrow">A little preparation</p><h2>Make the most<br />of <span>your visit.</span></h2><p className="venue-prose">A historic setting deserves a thoughtful arrival. Here are the essentials as we prepare the event’s visitor guide.</p><a href={`mailto:${settings.contactEmail}`} className="venue-text-link">Speak to our team</a></div>
+            <div className="venue-visitor-list">
+              {[
+                ['Arrival & admission', 'Event opening times, check-in instructions and entrance locations will be announced with the final programme. Keep your booking confirmation handy and follow the arrival instructions issued for your ticket.'],
+                ['Transport & parking', 'Allow extra time to travel into downtown Amman. Confirm your route before leaving; event parking, drop-off arrangements and any shuttle information will be shared when available.'],
+                ['Access & seating', 'The Roman Theatre is a historic site with stone steps and tiered seating. If you have mobility, seating or other access requirements, contact our team before booking so we can discuss the planned arrangements.'],
+                ['Comfort in an open-air setting', 'Wear comfortable footwear suitable for stone surfaces and steps. Check the weather before your visit and plan for an outdoor venue. Event-specific guidance on permitted items will be published with the visitor guide.'],
+                ['The three spaces & ticket access', 'The proposed programme includes activities across the Roman Theatre, Hashemite Square and Odeon Theatre. Access to individual spaces, hospitality and experiences will depend on the final programme and ticket inclusions.'],
+              ].map(([title, description]) => <details key={title}><summary><span>{title}</span><FiPlus aria-hidden="true" /></summary><p>{description}</p>{title === 'Access & seating' && <a href={`mailto:${settings.contactEmail}`}>Discuss access requirements</a>}</details>)}
             </div>
           </div>
         </section>
 
-        {/* ─── 5. Visitor Information Section ─── */}
-        <section className="py-12 bg-gray-50">
-          <div className="max-w-5xl mx-auto px-6">
-            <div className="bg-white rounded-[2rem] p-10 md:p-14 border border-gray-200 shadow-sm relative">
-              <h3 className="text-2xl md:text-3xl font-bold mb-10">
-                Visitor <span className="text-ted-red">Information</span>
-              </h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-y-12 gap-x-16">
-                {/* Block 1 */}
-                <div className="flex gap-4 items-start">
-                  <div className="w-12 h-12 bg-gray-50 shrink-0 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center">
-                    <FiMapPin className="text-ted-red w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-lg font-bold text-gray-900 mb-2">Location</h4>
-                    <p className="text-gray-600 text-sm leading-relaxed tracking-wide">
-                      Downtown Amman, Jordan<br />Al-Hashemi Street
-                    </p>
-                  </div>
-                </div>
-
-                {/* Block 2 */}
-                <div className="flex gap-4 items-start">
-                  <div className="w-12 h-12 bg-gray-50 shrink-0 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center">
-                    <FiUsers className="text-ted-red w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-lg font-bold text-gray-900 mb-2">Accessibility</h4>
-                    <p className="text-gray-600 text-sm leading-relaxed tracking-wide">
-                      Wheelchair accessible<br />Designated seating areas available
-                    </p>
-                  </div>
-                </div>
-
-                {/* Block 3 */}
-                <div className="flex gap-4 items-start">
-                  <div className="w-12 h-12 bg-gray-50 shrink-0 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center">
-                    <FiClock className="text-ted-red w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-lg font-bold text-gray-900 mb-2">Operating Hours</h4>
-                    <p className="text-gray-600 text-sm leading-relaxed tracking-wide">
-                      Open daily from 8:00 AM to 4:00 PM<br />(Special hours for events)
-                    </p>
-                  </div>
-                </div>
-
-                {/* Block 4 */}
-                <div className="flex gap-4 items-start">
-                  <div className="w-12 h-12 bg-gray-50 shrink-0 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center">
-                    <FiGlobe className="text-ted-red w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-lg font-bold text-gray-900 mb-2">UNESCO Status</h4>
-                    <p className="text-gray-600 text-sm leading-relaxed tracking-wide">
-                      World Heritage Site<br />Protected historical monument
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        <section className="venue-support"><div className="venue-shell venue-support-layout"><div><p className="venue-eyebrow">Your next conversation</p><h2>Have a question<br />about <span>coming along?</span></h2></div><div className="venue-support-actions"><Link to="/about#contact" className="venue-button"><FiMail aria-hidden="true" /> Contact our team</Link><Link to="/ai-agent" className="venue-button venue-button--outline"><FiMessageCircle aria-hidden="true" /> Ask Nashmi</Link></div></div></section>
 
       </div>
     </>

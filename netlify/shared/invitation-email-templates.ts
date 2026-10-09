@@ -1,3 +1,4 @@
+import { eventDetailsEmail } from './event-details-email';
 import { organizerCommunityPanel, prepareEmailPresentation } from './email-presentation';
 
 interface InvitationEmailTemplateInput {
@@ -149,7 +150,8 @@ export const renderInvitationEmail = (input: InvitationEmailTemplateInput) => {
 
           <div style="text-align:center;margin:30px 0 22px;"><a href="${safeUrl}" style="display:inline-block;padding:16px 34px;background:#e62b1e;color:#ffffff;text-decoration:none;border-radius:9px;font-size:14px;font-weight:900;letter-spacing:.2px;">${ctaLabel}</a></div>
           <p style="margin:0 0 7px;color:#737373;font-size:11px;line-height:1.75;text-align:center;">This invitation is assigned to <strong style="color:#9a9a9a;">${safeEmail}</strong>.</p>
-          <p style="margin:0;color:#5f5f5f;font-size:11px;line-height:1.75;text-align:center;">Please do not forward the code. Conference date, theme, program, and arrival details will be shared through official TEDxAmman communications when announced.</p>
+          <p style="margin:0 0 20px;color:#5f5f5f;font-size:11px;line-height:1.75;text-align:center;">Please do not forward or share your private code. It is personal and securely archived.</p>
+          ${eventDetailsEmail(!isFreeTicket)}
           ${!isFreeTicket && !isInterview ? organizerCommunityPanel : ''}
         </td></tr>
   ${emailShellEnd}`;

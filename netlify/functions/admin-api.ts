@@ -791,7 +791,7 @@ export const handler: Handler = async (event) => {
   const action = parts[0];
   const id = parts[1];
 
-  if (!canAccessAdminApi(adminUser.role, event.httpMethod, action)) {
+  if (!canAccessAdminApi(adminUser.role, event.httpMethod, action, adminUser.pageAccess)) {
     return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Forbidden' }) };
   }
 
@@ -804,9 +804,19 @@ export const handler: Handler = async (event) => {
       if (!['Super Admin', 'Communications Lead'].includes(adminUser.role)) {
         return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Forbidden' }) };
       }
-      const { data, error } = await supabase.from('contact_messages').select('*').order('created_at', { ascending: false });
+      const { data, error } = await readAllPages((from,to) => supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).order('id').range(from,to));
       if (error) return { statusCode: 500, headers: HEADERS, body: JSON.stringify({ error: error.message }) };
       return { statusCode: 200, headers: HEADERS, body: JSON.stringify(data) };
+    }
+
+    if (event.httpMethod === 'PATCH' && action === 'contact-messages' && id && id !== 'bulk') {
+      const body = adminRecord(parseAdminBody(event.body,event.isBase64Encoded));
+      if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id)
+        || !['new','unread','in_progress','pending','replied','resolved','spam'].includes(String(body.status))
+        || typeof body.previousStatus !== 'string') return {statusCode:400,headers:HEADERS,body:JSON.stringify({error:'Invalid message status update'})};
+      const {data,error} = await supabase.rpc('admin_contact_status',{p_id:id,p_admin:adminUser.id,p_status:body.status,p_previous:body.previousStatus});
+      if (error) return {statusCode:error.code === 'P0002' ? 404 : error.code === '22023' ? 409 : 503,headers:HEADERS,body:JSON.stringify({error:error.code === '22023' ? error.message : 'Unable to update message status. Refresh to check its current state.'})};
+      return {statusCode:200,headers:HEADERS,body:JSON.stringify(data)};
     }
 
     if (event.httpMethod === 'DELETE' && action === 'contact-messages' && id === 'bulk') {
@@ -1252,7 +1262,7 @@ export const handler: Handler = async (event) => {
       const searchPattern = JSON.stringify(`%${q.replace(/[\\%_]/g, '\\$&')}%`);
       const results: any[] = [];
 
-      if (canAccessAdminRoute(adminUser.role, '/admin/registrations')) {
+      if (canAccessAdminRoute(adminUser.role, '/admin/registrations', adminUser.pageAccess)) {
       // 1. Search Tickets (Registrations)
       const { data: tickets } = await supabase
         .from('tickets')
@@ -1272,7 +1282,7 @@ export const handler: Handler = async (event) => {
 
       }
 
-      if (canAccessAdminRoute(adminUser.role, '/admin/sponsor-pipeline')) {
+      if (canAccessAdminRoute(adminUser.role, '/admin/sponsor-pipeline', adminUser.pageAccess)) {
       // 2. Search Sponsors
       const { data: sponsors } = await supabase
         .from('sponsor_pipeline')
@@ -1292,7 +1302,7 @@ export const handler: Handler = async (event) => {
 
       }
 
-      if (canAccessAdminRoute(adminUser.role, '/admin/contact-messages')) {
+      if (canAccessAdminRoute(adminUser.role, '/admin/contact-messages', adminUser.pageAccess)) {
       // 3. Search Contact Messages
       const { data: contacts } = await supabase
         .from('contact_messages')
@@ -1312,7 +1322,7 @@ export const handler: Handler = async (event) => {
 
       }
 
-      if (canAccessAdminRoute(adminUser.role, '/admin/organizer-registrations')) {
+      if (canAccessAdminRoute(adminUser.role, '/admin/organizer-registrations', adminUser.pageAccess)) {
       // 4. Search Organizer Registrations
       const { data: organizers } = await supabase
         .from('organizer_registrations')
@@ -1476,7 +1486,7 @@ export const handler: Handler = async (event) => {
     // PROMO CODES
     // =======================================================================
     if (event.httpMethod === 'GET' && action === 'promo-codes') {
-      const { data, error } = await supabase.from('promo_codes').select('*').order('created_at', { ascending: false });
+      const { data, error } = await readAllPages((from,to) => supabase.from('promo_codes').select('*').order('created_at', { ascending: false }).order('id').range(from,to));
       if (error) throw error;
       return { statusCode: 200, headers: HEADERS, body: JSON.stringify(data) };
     }
@@ -1486,11 +1496,11 @@ export const handler: Handler = async (event) => {
       const promoId = event.queryStringParameters?.promoId;
       if (!promoId) return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Missing promoId' }) };
 
-      const { data, error } = await supabase
+      const { data, error } = await readAllPages((from,to) => supabase
         .from('orders')
         .select('id, buyer_name, buyer_email, net_amount, discount_amount, payment_status, created_at')
         .eq('promo_code_id', promoId)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false }).order('id').range(from,to));
 
       if (error) throw error;
       return { statusCode: 200, headers: HEADERS, body: JSON.stringify(data || []) };
@@ -1687,7 +1697,9 @@ export const handler: Handler = async (event) => {
 
       const emailType = event.queryStringParameters?.emailType;
       const recipient = event.queryStringParameters?.recipient;
-      const limit = parseInt(event.queryStringParameters?.limit || '200');
+      const rawLimit = Number(event.queryStringParameters?.limit || 200);
+      if (!Number.isSafeInteger(rawLimit) || rawLimit < 1 || rawLimit > 500) throw new AdminInputError('Email log limit must be between 1 and 500.');
+      const limit = rawLimit;
 
       let query = supabase
         .from('email_logs')
@@ -1716,9 +1728,9 @@ export const handler: Handler = async (event) => {
         return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Forbidden' }) };
       }
 
-      const { data, error } = await supabase
+      const { data, error } = await readAllPages((from,to) => supabase
         .from('newsletter_subscribers')
-        .select('*');
+        .select('*').order('id').range(from,to));
 
       if (error) {
         console.error('admin-api: Error fetching newsletter subscribers:', error);
@@ -1742,7 +1754,7 @@ export const handler: Handler = async (event) => {
         return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Forbidden' }) };
       }
 
-      const { data, error } = await supabase
+      const { data, error } = await readAllPages((from,to) => supabase
         .from('invoices')
         .select(`
           *,
@@ -1751,7 +1763,7 @@ export const handler: Handler = async (event) => {
           ),
           admin_users!invoices_generated_by_admin_id_fkey ( username )
         `)
-        .order('generated_at', { ascending: false });
+        .order('generated_at', { ascending: false }).order('id').range(from,to));
 
       if (error) throw error;
       return { statusCode: 200, headers: HEADERS, body: JSON.stringify(data || []) };

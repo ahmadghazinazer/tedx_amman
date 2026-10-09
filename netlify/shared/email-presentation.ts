@@ -1,3 +1,4 @@
+import { eventDetailsEmail } from './event-details-email';
 import { load } from 'cheerio';
 import { convert } from 'html-to-text';
 import { escapeHtml } from './public-request';
@@ -45,7 +46,8 @@ const discoveryLinks = [
   ['TEDxAmman | Site', `${EMAIL_SITE_URL}/`],
   ['TEDxAmman | Pictures', `${EMAIL_SITE_URL}/media`],
   ['TEDxAmman | TED', 'https://www.ted.com/tedx/events/60867'],
-  ['2025 Speakers & Talks', `${EMAIL_SITE_URL}/speakers`],
+  ['2025 Speakers & Talks', `${EMAIL_SITE_URL}/legacy#talks`],
+  ['2027 Potential Speakers', `${EMAIL_SITE_URL}/speakers`],
   ['Global Idea Search | Amman', 'https://www.youtube.com/watch?v=zj1gx0yrz8o&t=9s'],
   ['TEDxAmman | Instagram', 'https://www.instagram.com/tedx_amman/'],
   ['TEDxAmman | LinkedIn', 'https://www.linkedin.com/company/tedxamman'],
@@ -64,6 +66,7 @@ const footerImage = `<tr><td><a href="https://www.ted.com/tedx/events/70736" sty
 /** Universal discovery panel appended to every application-owned outbound email. */
 const footer = `<table role="presentation" data-tedx-footer="true" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;background:#0a0a0a;margin:0 auto;border-top:4px solid #e62b1e;font-family:Arial,Helvetica,sans-serif;">
   ${footerImage}
+  <tr><td>${eventDetailsEmail()}</td></tr>
   <tr><td align="center" style="padding:28px 24px 16px;">
     <div style="color:#e62b1e;font-size:9px;line-height:14px;font-weight:900;letter-spacing:3px;text-transform:uppercase;">Keep the ideas moving</div>
     <a href="${EMAIL_SITE_URL}/" style="display:inline-block;margin-top:10px;text-decoration:none;font-size:27px;line-height:32px;font-weight:900;letter-spacing:-1px;"><span style="color:#e62b1e;">TEDx</span><span style="color:#ffffff;">Amman</span></a>
@@ -111,6 +114,9 @@ export function prepareEmailPresentation(html: string, subject: string): { html:
   if (!$('meta[name="viewport"]').length) $('head').append('<meta name="viewport" content="width=device-width, initial-scale=1">');
   if (!$('[data-tedx-preheader]').length) $('body').prepend(`<div data-tedx-preheader="true" style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">${escapeHtml(subject)}</div>`);
   if (!$('[data-tedx-footer]').length) $('body').append(footer);
+  if (!$('[data-tedx-event-details]').length) $('[data-tedx-footer]').prepend(`<tr><td>${eventDetailsEmail()}</td></tr>`);
+  // Keep one event panel when a legacy body already contains the shared facts.
+  $('[data-tedx-event-details]').slice(1).remove();
   const finalHtml = $.html();
   const text = convert(finalHtml, {
     wordwrap: 80,
@@ -152,20 +158,6 @@ export function renderAnnouncementEmail(subject: string, message: string, option
   const safeSubject = escapeHtml(subject);
   const organizerAudience = options.organizerAudience === true;
   const greeting = options.greeting?.trim();
-  const exploreItems = [
-    { icon: '&#127916;', title: 'TEDxAmman 2025 Highlight Video', description: 'Watch the flagship event come alive', label: 'Watch &rarr;', url: `${EMAIL_SITE_URL}/media` },
-    { icon: '&#128247;', title: 'TEDxAmman 2025 Photo Album', description: 'Browse the complete gallery on Flickr', label: 'View &rarr;', url: 'https://flic.kr/s/aHBqjCCWWc' },
-    { icon: '&#127908;', title: 'TEDxAmman Speakers', description: 'Meet the thought leaders who took the stage', label: 'View &rarr;', url: `${EMAIL_SITE_URL}/speakers` },
-    { icon: '&#128205;', title: 'The Venue — Roman Theater', description: 'Explore Amman\'s iconic 2,000-year-old amphitheater', label: 'Explore &rarr;', url: `${EMAIL_SITE_URL}/location` },
-  ].map(item => `<tr>
-    <td style="padding:16px 0;border-bottom:1px solid #292929;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-        <td width="38" valign="top" style="padding-top:1px;font-size:17px;">${item.icon}</td>
-        <td valign="top" style="padding-right:12px;"><div style="color:#ffffff;font-size:13px;line-height:18px;font-weight:800;">${escapeHtml(item.title)}</div><div style="margin-top:3px;color:#818181;font-size:11px;line-height:17px;">${escapeHtml(item.description)}</div></td>
-        <td width="82" align="right" valign="middle"><a href="${item.url}" style="color:#ff3b30;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;">${item.label}</a></td>
-      </tr></table>
-    </td>
-  </tr>`).join('');
 
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media only screen and (max-width:640px){.email-shell{width:100%!important}.email-pad{padding-left:22px!important;padding-right:22px!important}.email-title{font-size:27px!important;line-height:34px!important}}</style></head>
 <body style="margin:0;padding:0;background:#000000;color:#d0d0d0;font-family:Arial,Helvetica,sans-serif;">
@@ -177,7 +169,7 @@ export function renderAnnouncementEmail(subject: string, message: string, option
       <a href="${EMAIL_SITE_URL}/" style="text-decoration:none;font-size:30px;font-weight:900;letter-spacing:-1.5px;"><span style="color:#e62b1e;">TEDx</span><span style="color:#ffffff;">Amman</span></a>
       <div style="margin-top:7px;color:#696969;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;">Ideas worth sharing · Amman, Jordan</div>
     </td></tr>
-    <tr><td><a href="${EMAIL_SITE_URL}/media" style="display:block;text-decoration:none;"><img src="${EMAIL_SITE_URL}/email/announcement-hero.jpg" width="640" alt="TEDxAmman at the Roman Theater" style="display:block;width:100%;height:auto;border:0;"></a></td></tr>
+    <tr><td><a href="https://flic.kr/s/aHBqjCCWWc" style="display:block;text-decoration:none;"><img src="${EMAIL_SITE_URL}/email/announcement-hero.jpg" width="640" alt="TEDxAmman at the Roman Theater — view the photo album" style="display:block;width:100%;height:auto;border:0;"></a></td></tr>
     <tr><td class="email-pad" style="padding:36px 42px 34px;">
       <div style="color:#e62b1e;font-size:10px;font-weight:900;letter-spacing:3px;text-transform:uppercase;">${organizerAudience ? 'Official Organizers Announcement' : 'Official TEDxAmman Announcement'}</div>
       <h1 dir="auto" class="email-title" style="margin:13px 0 22px;color:#ffffff;font-size:32px;line-height:40px;font-family:Georgia,Times New Roman,serif;font-weight:700;">${safeSubject}</h1>
@@ -186,13 +178,7 @@ export function renderAnnouncementEmail(subject: string, message: string, option
       <p dir="auto" style="margin:0;color:#c2c2c2;font-size:15px;line-height:27px;overflow-wrap:anywhere;">${linked}</p>
       ${organizerAudience ? organizerCommunityPanel : '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:30px 0 4px;"><tr><td bgcolor="#e62b1e" style="border-radius:3px;"><a href="https://tedxamman.org/" style="display:inline-block;padding:15px 25px;color:#ffffff;text-decoration:none;font-size:13px;font-weight:900;letter-spacing:.2px;">Explore TEDxAmman &rarr;</a></td></tr></table>'}
     </td></tr>
-    <tr><td class="email-pad" style="padding:8px 42px 38px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#121212;border:1px solid #252525;">
-        <tr><td style="padding:24px 24px 8px;text-align:center;"><div style="color:#e62b1e;font-size:9px;font-weight:900;letter-spacing:3px;text-transform:uppercase;">Explore More</div><div style="margin-top:8px;color:#b9b9b9;font-family:Georgia,Times New Roman,serif;font-size:14px;font-style:italic;">Discover the full TEDxAmman experience</div></td></tr>
-        <tr><td style="padding:4px 24px 18px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${exploreItems}</table></td></tr>
-      </table>
-    </td></tr>
-    <tr><td>${compactFooter}</td></tr>
+    <tr><td>${organizerAudience ? compactFooter.replace(eventDetailsEmail(),eventDetailsEmail(true)) : compactFooter}</td></tr>
   </table>
 </td></tr></table></body></html>`;
   return prepareEmailPresentation(html, subject).html;

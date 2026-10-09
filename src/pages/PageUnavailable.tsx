@@ -17,8 +17,8 @@ export default function PageUnavailable({ pageName, state, message }: PageUnavai
       </Helmet>
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(230,43,30,0.16),transparent_55%)]" />
       <div className="relative max-w-xl text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-red-500/25 bg-red-500/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-red-300">
-          <span className="h-2 w-2 rounded-full bg-[#e62b1e]" />
+        <div className="inline-flex items-center gap-2 text-xs font-bold uppercase text-red-300">
+
           Page {state}
         </div>
         <p className="mt-9 text-3xl font-black tracking-tight"><span className="text-[#e62b1e]">TEDx</span>Amman</p>

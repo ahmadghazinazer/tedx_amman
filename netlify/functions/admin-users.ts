@@ -1,9 +1,10 @@
+import { randomUUID, createHmac } from 'node:crypto';
+import { rolePages, ADMIN_PAGE_LABELS } from '../../src/utils/admin-permissions';
 import { getCorsHeaders } from '../shared/admin-security';
-import { trustedClientIp } from '../shared/public-request';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import bcrypt from 'bcryptjs';
-import { AdminAuthorizationError, isApprovedSuperAdmin, normalizeAdminUsername, verifyAdminRequest } from '../shared/admin-security';
+import { AdminAuthorizationError, normalizeAdminUsername, verifyAdminRequest } from '../shared/admin-security';
 import { EMAIL_CONFIG, sendSecureEmail } from '../shared/email-utils';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
@@ -18,7 +19,6 @@ const escapeHtml = (value: unknown) => String(value || '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
-const getClientIp = trustedClientIp;
 
 const validatePassword = (password: unknown, username: string) => {
   const value = String(password || '');
@@ -49,93 +49,56 @@ export const handler: Handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: HEADERS, body: '' };
 
   try {
-    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase);
-    const ip = getClientIp(event);
-    const userAgent = event.headers['user-agent'] || 'unknown';
+    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin'], { pages: ['/admin/admin-users'] });
 
     if (event.httpMethod === 'GET') {
       const { data, error } = await supabase.from('admin_users')
-        .select('id, username, display_name, email, recovery_email, role, status, must_change_password, session_version, created_at, updated_at, last_login_at')
+        .select('id, username, display_name, email, recovery_email, role, status, must_change_password, session_version, created_at, updated_at, last_login_at, totp_enabled, page_access')
         .order('created_at');
       if (error) throw error;
-      return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ users: data || [], allowedRoles: LIMITED_ROLES }) };
+      return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ users: data || [], allowedRoles: LIMITED_ROLES, pageLabels: ADMIN_PAGE_LABELS }) };
     }
 
     const body = JSON.parse(event.body || '{}') as Record<string, unknown>;
-    if (event.httpMethod === 'POST') {
-      const username = normalizeAdminUsername(body.username);
-      const displayName = String(body.displayName || '').trim().slice(0, 160);
-      const email = String(body.email || '').trim().toLowerCase().slice(0, 320);
-      const role = String(body.role || '');
-      const password = String(body.password || '');
-      if (!/^[a-z0-9._-]{4,100}$/.test(username)) return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Use a valid username with at least four characters.' }) };
-      if (!displayName || !/^\S+@\S+\.\S+$/.test(email)) return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Name and valid email are required.' }) };
-      if (!LIMITED_ROLES.includes(role as typeof LIMITED_ROLES[number])) return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Only limited operational roles can be created.' }) };
-      const passwordError = validatePassword(password, username);
-      if (passwordError) return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: passwordError }) };
-
-      const passwordHash = await bcrypt.hash(password, 12);
-      const { data: user, error } = await supabase.from('admin_users').insert({
-        username, display_name: displayName, email, recovery_email: email,
-        password_hash: passwordHash, role, status: 'active', must_change_password: false,
-        session_version: 1, created_by_admin_id: admin.id,
-      }).select('id, username, display_name, email, role, status, must_change_password, created_at').single();
-      if (error) throw error;
-
-      const { error: auditError } = await supabase.from('audit_logs').insert({
-        admin_id: admin.id, action: 'CREATE_LIMITED_ADMIN_USER', entity_type: 'ADMIN_USER', entity_id: user.id,
-        new_value_json: { username, display_name: displayName, email, role, status: 'active' },
-        reason: 'Limited administrator account created by a Super Admin', ip_address: ip, user_agent: userAgent,
-      });
-      if (auditError) throw new Error(`Required administrator audit logging failed: ${auditError.message}`);
-      const notification = await sendAccountNotice('TEDxAmman Limited Admin Account Created', 'Limited administrator account created', user, admin);
-      return { statusCode: 201, headers: HEADERS, body: JSON.stringify({ user, notificationSent: notification.success, notificationWarning: notification.error || null }) };
+    if (!['POST','PUT'].includes(event.httpMethod)) return {statusCode:405,headers:HEADERS,body:JSON.stringify({error:'Method not allowed'})};
+    const requestKey=String(body.requestKey || '');
+    if(!/^[a-f0-9-]{36}$/i.test(requestKey)) return {statusCode:400,headers:HEADERS,body:JSON.stringify({error:'A valid request key is required.'})};
+    const action=event.httpMethod==='POST' ? 'create' : String(body.action || '');
+    const targetId=event.httpMethod==='POST' ? String(body.newUserId || randomUUID()) : String(body.userId || '');
+    let target: {username:string;role:string;session_version:number} | null=null;
+    if(action!=='create') {
+      const result=await supabase.from('admin_users').select('username,role,session_version').eq('id',targetId).maybeSingle();
+      if(result.error || !result.data)return {statusCode:404,headers:HEADERS,body:JSON.stringify({error:'Account not found.'})};
+      target=result.data;
     }
-
-    if (event.httpMethod === 'PUT') {
-      const userId = String(body.userId || '');
-      const action = String(body.action || '');
-      const { data: target, error: fetchError } = await supabase.from('admin_users').select('*').eq('id', userId).maybeSingle();
-      if (fetchError || !target) return { statusCode: 404, headers: HEADERS, body: JSON.stringify({ error: 'Administrator account not found.' }) };
-      if (target.role === 'Super Admin' || isApprovedSuperAdmin(target.username)) {
-        return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Approved Super Admin accounts cannot be changed here.' }) };
-      }
-
-      let update: Record<string, unknown>;
-      let auditAction: string;
-      if (action === 'set_status') {
-        const status = body.status === 'active' ? 'active' : 'inactive';
-        update = { status, session_version: Number(target.session_version || 1) + 1, updated_at: new Date().toISOString() };
-        auditAction = status === 'active' ? 'ACTIVATE_ADMIN_USER' : 'DEACTIVATE_ADMIN_USER';
-      } else if (action === 'reset_password') {
-        const password = String(body.password || '');
-        const passwordError = validatePassword(password, target.username);
-        if (passwordError) return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: passwordError }) };
-        update = {
-          password_hash: await bcrypt.hash(password, 12), must_change_password: false,
-          password_changed_at: new Date().toISOString(), session_version: Number(target.session_version || 1) + 1,
-          updated_at: new Date().toISOString(),
-        };
-        auditAction = 'RESET_LIMITED_ADMIN_PASSWORD';
-      } else {
-        return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid account action.' }) };
-      }
-
-      const { data: user, error } = await supabase.from('admin_users').update(update).eq('id', userId)
-        .select('id, username, display_name, email, role, status, must_change_password, session_version, updated_at').single();
-      if (error) throw error;
-      const { error: auditError } = await supabase.from('audit_logs').insert({
-        admin_id: admin.id, action: auditAction, entity_type: 'ADMIN_USER', entity_id: userId,
-        old_value_json: { status: target.status, session_version: target.session_version },
-        new_value_json: { status: user.status, session_version: user.session_version },
-        reason: `Limited administrator account changed by ${admin.username}`, ip_address: ip, user_agent: userAgent,
-      });
-      if (auditError) throw new Error(`Required administrator audit logging failed: ${auditError.message}`);
-      const notification = await sendAccountNotice(`TEDxAmman Administrator Account Updated: ${user.username}`, 'Administrator account updated', user, admin);
-      return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ user, notificationSent: notification.success, notificationWarning: notification.error || null }) };
+    const input:Record<string,unknown>={};
+    if(action==='create' || action==='set_access') {
+      const role=String(body.role || '');
+      if(!LIMITED_ROLES.includes(role as typeof LIMITED_ROLES[number]))return {statusCode:400,headers:HEADERS,body:JSON.stringify({error:'Choose an operational role.'})};
+      const pages=Array.isArray(body.pages) ? [...new Set(body.pages.map(String))] : [];
+      if(!pages.length || pages.some(page=>!rolePages(role).includes(page)))return {statusCode:400,headers:HEADERS,body:JSON.stringify({error:'Select at least one page allowed by this role.'})};
+      input.role=role;input.pages=pages.sort();
     }
+    if(action==='create') {
+      const username=normalizeAdminUsername(body.username),name=String(body.displayName || '').trim(),email=String(body.email || '').trim().toLowerCase();
+      if(!/^[a-z0-9._-]{4,100}$/.test(username) || !name || name.length>160 || email.length>320 || !/^\S+@\S+\.\S+$/.test(email))return {statusCode:400,headers:HEADERS,body:JSON.stringify({error:'Valid name, username and email are required.'})};
+      input.username=username;input.displayName=name;input.email=email;
+    }
+    if(action==='create' || action==='reset_password') {
+      const password=String(body.password || '');const error=validatePassword(password,String(input.username || target?.username || ''));
+      if(error)return {statusCode:400,headers:HEADERS,body:JSON.stringify({error})};
+      input.passwordHash=await bcrypt.hash(password,12);
+    } else if(action==='set_status') {
+      if(!['active','inactive'].includes(String(body.status)))return {statusCode:400,headers:HEADERS,body:JSON.stringify({error:'Invalid account status.'})};
+      input.status=body.status;
+    } else if(action!=='set_access')return {statusCode:400,headers:HEADERS,body:JSON.stringify({error:'Invalid account action.'})};
+    const fingerprint=createHmac('sha256',process.env.JWT_SECRET || '').update(JSON.stringify({...body,passwordHash:undefined})).digest('hex');
+    const {data:result,error}=await supabase.rpc('admin_manage_account',{p_admin:admin.id,p_request:requestKey,p_fingerprint:fingerprint,p_target:targetId,p_action:action,p_previous:Number(body.previousVersion || 0),p_data:input});
+    if(error)return {statusCode:error.code==='42501' ? 403 : 409,headers:HEADERS,body:JSON.stringify({error:'Account changes were not committed. Refresh to check for conflicting edits, duplicate usernames, or the unapplied phase 34 migration.'})};
+    // The transaction receipt prevents duplicate notices on HTTP retries.
+    const notification=result.replayed ? {success:false,error:null} : await sendAccountNotice('TEDxAmman Administrator Account Updated','Administrator account updated',result.user,admin);
+    return {statusCode:action==='create' ? 201 : 200,headers:HEADERS,body:JSON.stringify({...result,notificationSent:notification.success,notificationWarning:notification.error || null})};
 
-    return { statusCode: 405, headers: HEADERS, body: JSON.stringify({ error: 'Method not allowed' }) };
   } catch (error) {
     const statusCode = error instanceof AdminAuthorizationError ? error.statusCode : 500;
     const message = error instanceof AdminAuthorizationError ? error.message : 'Unable to manage administrator accounts.';

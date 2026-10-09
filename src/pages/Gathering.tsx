@@ -29,7 +29,6 @@ const Gathering = () => {
         {/* Animated Background Elements */}
         <div className="absolute inset-0 overflow-hidden">
 
-
           {/* Animated Circles */}
           <motion.div
             animate={{
@@ -71,26 +70,6 @@ const Gathering = () => {
           />
 
           {/* Moving Particles */}
-          {[...Array(20)].map((_, i) => (
-            <motion.div
-              key={i}
-              animate={{
-                x: [0, Math.random() * 200 - 100],
-                y: [0, Math.random() * 200 - 100],
-                opacity: [0, 1, 0],
-              }}
-              transition={{
-                duration: Math.random() * 10 + 10,
-                repeat: Infinity,
-                ease: "linear"
-              }}
-              className="absolute w-2 h-2 bg-white/30 rounded-full"
-              style={{
-                left: `${Math.random() * 100}%`,
-                top: `${Math.random() * 100}%`,
-              }}
-            />
-          ))}
 
           {/* Gradient Mesh */}
           <div className="absolute inset-0 bg-gradient-to-r from-ted-red/10 via-transparent to-ted-red/5" />

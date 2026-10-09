@@ -1,14 +1,12 @@
-import crypto from 'node:crypto';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import ExcelJS from 'exceljs';
 import { Readable } from 'node:stream';
 import { AdminAuthorizationError, getCorsHeaders, verifyAdminRequest } from '../shared/admin-security';
-import { enqueuePersonalizedEmails } from '../shared/email-jobs';
-import { buildInterviewAcceptanceEmail, buildInterviewRefusalEmail } from '../shared/interview-decision-emails';
+import { readAllPages } from '../shared/paginated-read';
+import { applyOnboarding, onboardingReport } from '../shared/team-onboarding';
 import { verifyRuntimeSmtp } from '../shared/smtp-runtime';
 import { classifySmtpError } from '../shared/email-utils';
-import { TEAM_MEMBER_CC } from '../shared/email-presentation';
 
 const db = createClient(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '',process.env.SUPABASE_SERVICE_ROLE_KEY || '');
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -74,27 +72,27 @@ async function parseDecisionFile(base64: string): Promise<ParsedDecision[]> {
   return results;
 }
 
-function childRequestKey(base: string, label: string) {
-  const hex = crypto.createHash('sha256').update(`${base}:${label}`).digest('hex').slice(0,32).split('');
-  hex[12]='4'; hex[16]=(['8','9','a','b'][parseInt(hex[16],16)%4]);
-  return `${hex.slice(0,8).join('')}-${hex.slice(8,12).join('')}-${hex.slice(12,16).join('')}-${hex.slice(16,20).join('')}-${hex.slice(20).join('')}`;
-}
-
 async function listCandidates(roundId?: string) {
   const [roundsResult,candidatesResult,slotsResult] = await Promise.all([
-    db.from('interview_rounds').select('id,name,status,starts_at,ends_at,created_at').order('created_at',{ ascending:false }),
-    (roundId ? db.from('interview_candidates').select('*').eq('interview_round_id',roundId) : db.from('interview_candidates').select('*')).order('created_at',{ ascending:false }),
-    (roundId ? db.from('interview_slots').select('id,interview_round_id,datetime,duration_minutes,label,meet_link,status,booked_by_name,booked_by_email,booked_at').eq('interview_round_id',roundId) : db.from('interview_slots').select('id,interview_round_id,datetime,duration_minutes,label,meet_link,status,booked_by_name,booked_by_email,booked_at')).order('datetime',{ ascending:true }),
+    readAllPages((from,to)=>db.from('interview_rounds').select('id,name,status,starts_at,ends_at,created_at').order('created_at',{ ascending:false }).order('id').range(from,to)),
+    readAllPages((from,to)=>(roundId ? db.from('interview_candidates').select('*').eq('interview_round_id',roundId) : db.from('interview_candidates').select('*')).order('created_at',{ ascending:false }).order('id').range(from,to)),
+    readAllPages((from,to)=>(roundId ? db.from('interview_slots').select('id,interview_round_id,datetime,duration_minutes,label,meet_link,status,booked_by_name,booked_by_email,booked_at').eq('interview_round_id',roundId) : db.from('interview_slots').select('id,interview_round_id,datetime,duration_minutes,label,meet_link,status,booked_by_name,booked_by_email,booked_at')).order('datetime',{ ascending:true }).order('id').range(from,to)),
   ]);
   if (roundsResult.error || candidatesResult.error || slotsResult.error) throw new Error('Unable to load interview decisions. Apply the phase 20 migration first.');
-  const slots = slotsResult.data || [];
+  const now=Date.now();
+  const byCandidate=new Map<string,{booked?:NonNullable<typeof slotsResult.data>[number];cancelled?:NonNullable<typeof slotsResult.data>[number]}>();
+  for(const slot of slotsResult.data || []) {
+    if(!slot.booked_by_email || !['booked','cancelled'].includes(slot.status))continue;
+    const key=`${slot.interview_round_id}:${String(slot.booked_by_email).trim().toLowerCase()}`;
+    const group=byCandidate.get(key) || {};
+    if(slot.status==='cancelled')group.cancelled=slot;
+    else if(!group.booked || (Date.parse(group.booked.datetime)<=now && Date.parse(slot.datetime)>Date.parse(group.booked.datetime)))group.booked=slot;
+    byCandidate.set(key,group);
+  }
   const candidates = (candidatesResult.data || []).map(candidate => {
-    const email = String(candidate.email).toLowerCase();
-    const matching = slots.filter(slot => slot.interview_round_id === candidate.interview_round_id && String(slot.booked_by_email || '').toLowerCase() === email);
-    const booked = matching.find(slot => slot.status === 'booked');
-    const cancelled = matching.find(slot => slot.status === 'cancelled');
-    const meeting = booked || cancelled || null;
-    const meetingStatus = booked ? (new Date(booked.datetime) <= new Date() ? 'completed' : 'upcoming') : cancelled ? 'cancelled' : 'not_scheduled';
+    const group=byCandidate.get(`${candidate.interview_round_id}:${String(candidate.email).trim().toLowerCase()}`) || {};
+    const meeting = group.booked || group.cancelled || null;
+    const meetingStatus = group.booked ? (Date.parse(group.booked.datetime)<=now ? 'completed' : 'upcoming') : group.cancelled ? 'cancelled' : 'not_scheduled';
     return { ...candidate,meeting_status:meetingStatus,meeting };
   });
   return { rounds:roundsResult.data || [],candidates };
@@ -106,10 +104,11 @@ export const handler: Handler = async event => {
   if (event.httpMethod === 'OPTIONS') return json(200,{ ok:true });
   if (!['GET','POST'].includes(event.httpMethod)) return json(405,{ error:'Method not allowed' });
   try {
-    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization,db,['Super Admin','Ticketing Manager']);
+    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization,db,['Super Admin','Ticketing Manager'], { pages: ['/admin/interview-slots'] });
     if (event.httpMethod === 'GET') {
       const roundId = event.queryStringParameters?.roundId;
       if (roundId && !uuid.test(roundId)) return json(400,{ error:'Invalid interview round.' });
+      if (event.queryStringParameters?.view === 'pending-registrations') return json(200,{candidates:(await onboardingReport(db,admin.id,roundId)).filter(c=>!c.registration_id)});
       return json(200,await listCandidates(roundId));
     }
     const body = JSON.parse(event.body || '{}') as Record<string,unknown>;
@@ -117,9 +116,8 @@ export const handler: Handler = async event => {
     if (action === 'create-round') {
       const name = String(body.name || '').trim();
       if (name.length < 2 || name.length > 120) return json(400,{ error:'Use a round name between 2 and 120 characters.' });
-      const { data,error } = await db.from('interview_rounds').insert({ name,created_by_admin_id:admin.id }).select('id,name,status,created_at').single();
+      const { data,error } = await db.rpc('admin_create_interview_round',{p_admin:admin.id,p_name:name});
       if (error) return json(error.code === '23505' ? 409 : 400,{ error:error.code === '23505' ? 'An interview round with this name already exists.' : 'Unable to create the interview round.' });
-      await db.from('audit_logs').insert({ admin_id:admin.id,action:'INTERVIEW_ROUND_CREATED',entity_type:'INTERVIEW_ROUND',new_value_json:{ id:data.id,name:data.name },reason:`Interview round created by ${admin.username}` });
       return json(201,{ round:data });
     }
 
@@ -136,7 +134,7 @@ export const handler: Handler = async event => {
       });
     } else return json(400,{ error:'Invalid action.' });
 
-    const { data: roundCandidates,error:lookupError } = await db.from('interview_candidates').select('id,name,email,decision_status').eq('interview_round_id',roundId);
+    const { data: roundCandidates,error:lookupError } = await readAllPages((from,to)=>db.from('interview_candidates').select('id,name,email,decision_status').eq('interview_round_id',roundId).order('id').range(from,to));
     if (lookupError) throw lookupError;
     const byId = new Map((roundCandidates || []).map(c => [c.id,c]));
     const byEmail = new Map((roundCandidates || []).map(c => [c.email,c]));
@@ -144,7 +142,7 @@ export const handler: Handler = async event => {
       if (!['pending','approved','refused'].includes(item.status)) throw new Error('Each decision must be Pending, Approved, or Refused.');
       const candidate = (item.candidateId && byId.get(item.candidateId)) || (item.email && byEmail.get(item.email));
       if (!candidate) throw new Error(`No candidate in this round matches ${item.email || item.candidateId || 'the supplied row'}.`);
-      return { candidateId:candidate.id,name:candidate.name,email:candidate.email,status:item.status,notes:item.notes || '' };
+      return { candidateId:candidate.id,name:candidate.name,email:candidate.email,status:item.status,notes:item.notes || '',expectedStatus:candidate.decision_status };
     });
     if (new Set(resolved.map(item => item.candidateId)).size !== resolved.length) return json(400,{ error:'Each candidate can appear only once per update.' });
 
@@ -157,27 +155,9 @@ export const handler: Handler = async event => {
       try { await verifyRuntimeSmtp(); } catch (error) { return json(503,{ error:`Email delivery is unavailable, so no decisions were changed: ${classifySmtpError(error).humanMessage}` }); }
     }
 
-    const { error:applyError } = await db.rpc('apply_interview_decisions',{ p_admin:admin.id,p_decisions:resolved.map(({ candidateId,status,notes }) => ({ candidateId,status,notes })) });
-    if (applyError) throw new Error('Unable to save the decisions atomically. Verify the phase 20 migration.');
-
-    let batch: { batchId:string; count:number; replayed:boolean } | null = null;
-    if (sendEmail && emailable.length) {
-      batch = await enqueuePersonalizedEmails(db,{
-          requestKey:childRequestKey(requestKey,'decisions'),adminId:admin.id,emailType:'INTERVIEW_DECISION',subject:'TEDxAmman Team Application Decisions',
-          items:emailable.map(item => ({
-            recipient:item.email,
-            payload:{
-              subject:item.status === 'approved' ? `Welcome to the TEDxAmman Team, ${item.name.split(/\s+/)[0] || 'Team Member'}` : 'Your TEDxAmman Team Application Update',
-              html:item.status === 'approved' ? buildInterviewAcceptanceEmail(item.name) : buildInterviewRefusalEmail(item.name),
-              audience:'INTERVIEW_DECISION',
-              cc:item.status === 'approved' ? [...TEAM_MEMBER_CC] : undefined,
-            },
-            context:{ kind:'INTERVIEW_DECISION',candidateId:item.candidateId,decisionStatus:item.status },
-          })),
-        });
-    }
-    await db.from('audit_logs').insert({ admin_id:admin.id,action:'INTERVIEW_DECISIONS_UPDATED',entity_type:'INTERVIEW_CANDIDATE',new_value_json:{ roundId,total:resolved.length,approved:resolved.filter(i=>i.status==='approved').length,refused:resolved.filter(i=>i.status==='refused').length,pending:resolved.filter(i=>i.status==='pending').length,emailQueued:batch?.count || 0 },reason:`Interview decisions updated by ${admin.username}` });
-    return json(sendEmail && emailable.length ? 202 : 200,{ success:true,updated:resolved.length,emailQueued:batch?.count || 0,batch });
+    if (!uuid.test(requestKey)) return json(400,{ error:'A valid request key is required. No decisions were changed.' });
+    const result = await applyOnboarding(db,{ adminId:admin.id,roundId,requestKey,action:'decide',sendEmail,decisions:resolved });
+    return json(result.emailQueued ? 202 : 200,{ success:true,...result });
   } catch (error) {
     if (error instanceof AdminAuthorizationError) return json(error.statusCode,{ error:error.message });
     console.error('Interview decisions failed:',error instanceof Error ? error.message : 'Unknown error');

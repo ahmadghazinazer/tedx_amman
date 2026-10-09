@@ -25,8 +25,7 @@ export const handler: Handler = async event => {
     const admin = await verifyAdminRequest(
       event.headers.authorization || event.headers.Authorization,
       db,
-      event.httpMethod === 'GET' ? ['Super Admin', 'Content Manager', 'Read-only Viewer'] : ['Super Admin', 'Content Manager'],
-    );
+      event.httpMethod === 'GET' ? ['Super Admin', 'Content Manager', 'Read-only Viewer'] : ['Super Admin', 'Content Manager'], { pages: ['/admin/speakers'] });
     if (!['GET', 'PATCH'].includes(event.httpMethod)) return json(405, { error: 'Method not allowed.' });
 
     if (event.httpMethod === 'GET') {

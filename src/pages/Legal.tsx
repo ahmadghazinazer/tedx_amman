@@ -21,7 +21,7 @@ const sections = [
         icon: FiLock,
         title: '3. Privacy Policy',
         content:
-            'We respect your privacy and are committed to protecting your personal information. Data collected through our website forms-such as speaker nominations, team applications, and contact inquiries-is used exclusively for event organization and communication purposes. We will never share, sell, or distribute your personal information to third-party marketers without your explicit consent. All form submissions are securely stored and processed in compliance with applicable data protection regulations.',
+            'We respect your privacy and are committed to protecting your personal information. Data collected through our website forms-such as speaker nominations, team applications, partnership call requests, and contact inquiries-is used exclusively for event organization and communication purposes. We will never share, sell, or distribute your personal information to third-party marketers without your explicit consent. All form submissions are securely stored and processed in compliance with applicable data protection regulations.',
     },
     {
         icon: FiCamera,
@@ -51,7 +51,6 @@ const sections = [
 
 const Legal = () => {
 
-
     return (
         <>
             <SEO
@@ -72,7 +71,7 @@ const Legal = () => {
                         transition={{ duration: 0.6 }}
                         className="relative max-w-3xl mx-auto z-10"
                     >
-                        <div className="border border-gray-700 rounded-full px-5 py-2.5 mb-7 inline-flex items-center gap-2.5 select-none">
+                        <div className="mb-7 inline-flex items-center gap-2.5 select-none">
                             <FiShield className="text-ted-red w-4 h-4" />
                             <span className="text-gray-300 text-sm font-semibold tracking-wide">Transparency & Trust</span>
                         </div>

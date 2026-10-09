@@ -23,6 +23,8 @@ export async function fetchNetlifyFunction(name: string, options: RequestInit = 
 
     return response;
   } catch (err) {
+    // A cancelled page/search request must not be restarted against another server.
+    if (options.signal?.aborted || (err instanceof DOMException && err.name === 'AbortError')) throw err;
     // If the network call failed completely on local non-8888, try direct to :8888
     if (
       canRetry && typeof window !== 'undefined' &&

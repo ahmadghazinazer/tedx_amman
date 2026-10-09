@@ -202,7 +202,7 @@ export const handler: Handler = async (event) => {
       body: JSON.stringify({
         token: setupToken,
         requires2FASetup: true,
-        user: { id: user.id, username: normalizeAdminUsername(user.username), role: user.role, totpEnabled: false },
+        user: { id: user.id, username: normalizeAdminUsername(user.username), role: user.role, totpEnabled: false, pageAccess: user.page_access ?? null },
       }),
     };
   } catch (error) {

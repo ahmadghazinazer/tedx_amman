@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { fetchNetlifyFunction } from '../../utils/api';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, Download, Loader2, Search, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
+import { MessageSquare, Download, Loader2, Search, ChevronDown, ChevronUp, Trash2, RefreshCw } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 
 interface ContactMessage {
@@ -34,7 +34,10 @@ const getStatusColor = (status?: string) => {
 export default function ContactMessagesAdmin() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const statusPending = useRef(false);
+  const [statusSaving,setStatusSaving] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -53,8 +56,22 @@ export default function ContactMessagesAdmin() {
       const response = await fetchNetlifyFunction('admin-api/contact-messages', { headers: { Authorization: `Bearer ${token}` } });
       if (!response.ok) throw new Error('Request failed');
       setMessages(await response.json());
-    } catch { showToast('Unable to load contact messages. Please try again.', 'error'); }
+      setError('');
+    } catch { setError('Unable to load contact messages. Displayed data may be out of date.'); }
     finally { setLoading(false); }
+  };
+
+  const updateStatus = async (message: ContactMessage,status: string) => {
+    if (statusPending.current || status === message.status || user?.role !== 'Super Admin') return;
+    statusPending.current = true; setStatusSaving(true);
+    try {
+      const response = await fetchNetlifyFunction(`admin-api/contact-messages/${message.id}`,{method:'PATCH',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({status,previousStatus:message.status})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to update message status');
+      setMessages(current => current.map(row => row.id === message.id ? data : row));
+      showToast('Message status updated','success');
+    } catch (error) { showToast(error instanceof Error ? error.message : 'Unable to update status','error'); }
+    finally { statusPending.current = false; setStatusSaving(false); }
   };
 
   const deleteMessage = async (e: React.MouseEvent, id: string) => {
@@ -71,6 +88,7 @@ export default function ContactMessagesAdmin() {
       if (!response.ok) throw new Error('Failed to delete message');
 
       setMessages(current => current.filter(m => m.id !== id));
+      setSelectedIds(current => { const next = new Set(current); next.delete(id); return next; });
       showToast('Message deleted successfully', 'success');
       if (expandedId === id) setExpandedId(null);
     } catch (error) {
@@ -142,7 +160,7 @@ export default function ContactMessagesAdmin() {
 
     worksheet.getRow(1).font = { bold: true };
 
-    messages.forEach(msg => {
+    filteredMessages.forEach(msg => {
       worksheet.addRow({
         id: msg.id,
         name: msg.name,
@@ -167,10 +185,10 @@ export default function ContactMessagesAdmin() {
   };
 
   const filteredMessages = messages.filter(msg =>
-    msg.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    msg.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (msg.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (msg.email || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
     msg.subject?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    msg.message.toLowerCase().includes(searchTerm.toLowerCase())
+    (msg.message || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -183,7 +201,8 @@ export default function ContactMessagesAdmin() {
           </h1>
           <p className="text-gray-400 mt-2">View messages and automated AI responses.</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <button disabled={loading} onClick={fetchMessages} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-zinc-800 text-sm disabled:opacity-50"><RefreshCw size={16} /> Refresh</button>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4" />
             <input
@@ -206,6 +225,7 @@ export default function ContactMessagesAdmin() {
           )}
           <button
             onClick={exportToExcel}
+            disabled={loading || !!error || filteredMessages.length === 0}
             className="flex items-center gap-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg text-sm transition-colors"
           >
             <Download size={16} /> Export Excel
@@ -213,6 +233,7 @@ export default function ContactMessagesAdmin() {
         </div>
       </div>
 
+      {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-950/20 p-4 text-sm text-red-300">{error} Use Refresh to retry.</p>}
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
@@ -266,10 +287,10 @@ export default function ContactMessagesAdmin() {
                           />
                         </td>
                       )}
-                      <td className="p-4">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusColor(msg.status)}`}>
+                      <td className="p-4" onClick={event => event.stopPropagation()}>
+                        {user?.role === 'Super Admin' ? <select aria-label={`Status for message from ${msg.name}`} disabled={loading || !!error || statusSaving || !!deletingId || isBulkDeleting} value={msg.status} onChange={event => void updateStatus(msg,event.target.value)} className="rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-xs">{Array.from(new Set([msg.status,'new','unread','in_progress','resolved','spam'])).map(status => <option key={status} value={status}>{status.replace('_',' ')}</option>)}</select> : <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusColor(msg.status)}`}>
                           {msg.status || 'New'}
-                        </span>
+                        </span>}
                       </td>
                       <td className="p-4 font-medium">
                         <div>{msg.name}</div>

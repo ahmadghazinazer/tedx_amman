@@ -41,6 +41,8 @@ const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
 const AdminPasswordReset = lazy(() => import('./pages/admin/AdminPasswordReset'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
+const OperationsCentre = lazy(() => import('./pages/admin/OperationsCentre'));
+const OperationsTasks = lazy(() => import('./pages/admin/OperationsTasks'));
 const Registrations = lazy(() => import('./pages/admin/Registrations'));
 const UnpaidRegistrations = lazy(() => import('./pages/admin/UnpaidRegistrations'));
 const PromoCodes = lazy(() => import('./pages/admin/PromoCodes'));
@@ -51,6 +53,7 @@ const InvoiceManagement = lazy(() => import('./pages/admin/InvoiceManagement'));
 const EmailLogs = lazy(() => import('./pages/admin/EmailLogs'));
 const TicketInventory = lazy(() => import('./pages/admin/TicketInventory'));
 const SponsorOutreach = lazy(() => import('./pages/admin/SponsorOutreach'));
+const SponsorCallRequests = lazy(() => import('./pages/admin/SponsorCallRequests'));
 const SponsorPipeline = lazy(() => import('./pages/admin/SponsorPipeline'));
 const Kiosk = lazy(() => import('./pages/admin/Kiosk'));
 const Scanner = lazy(() => import('./pages/Scanner'));
@@ -64,6 +67,8 @@ const ScheduleBuilder = lazy(() => import('./pages/admin/ScheduleBuilder'));
 const Webhooks = lazy(() => import('./pages/admin/Webhooks'));
 const SmtpSettings = lazy(() => import('./pages/admin/SmtpSettings'));
 const InterviewSlots = lazy(() => import('./pages/admin/InterviewSlots'));
+const TeamCommunications = lazy(() => import('./pages/admin/TeamCommunications'));
+const TeamOnboarding = lazy(() => import('./pages/admin/TeamOnboarding'));
 const NewsletterAdmin = lazy(() => import('./pages/admin/NewsletterAdmin'));
 const ContactMessagesAdmin = lazy(() => import('./pages/admin/ContactMessagesAdmin'));
 const OrganizerRegistrations = lazy(() => import('./pages/admin/OrganizerRegistrations'));
@@ -78,9 +83,30 @@ const PageLoader = () => (
 );
 
 const ScrollToTop = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    if (hash) {
+      let id: string;
+      try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
+      let observer: MutationObserver | undefined;
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const reachSection = () => {
+        const target = document.getElementById(id);
+        if (!target) return false;
+        target.scrollIntoView({ behavior: 'instant', block: 'start' });
+        observer?.disconnect();
+        if (timeout) clearTimeout(timeout);
+        return true;
+      };
+      // Route pages are lazy-loaded, so the anchor may appear after navigation.
+      if (!reachSection()) {
+        observer = new MutationObserver(reachSection);
+        observer.observe(document.body, { childList: true, subtree: true });
+        timeout = setTimeout(() => observer?.disconnect(), 5000);
+      }
+      return () => { observer?.disconnect(); if (timeout) clearTimeout(timeout); };
+    }
     const html = document.documentElement;
     const previous = html.style.scrollBehavior;
     html.style.scrollBehavior = 'auto';
@@ -88,7 +114,7 @@ const ScrollToTop = () => {
     requestAnimationFrame(() => {
       html.style.scrollBehavior = previous;
     });
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return null;
 };
@@ -102,6 +128,8 @@ const AdminRoutes = () => (
         <Route path="/admin/kiosk" element={<Kiosk />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Dashboard />} />
+          <Route path="operations" element={<OperationsCentre />} />
+          <Route path="tasks" element={<OperationsTasks />} />
           <Route path="registrations" element={<Registrations />} />
           <Route path="unpaid" element={<UnpaidRegistrations />} />
           <Route path="promo-codes" element={<PromoCodes />} />
@@ -111,6 +139,7 @@ const AdminRoutes = () => (
           <Route path="email-logs" element={<EmailLogs />} />
           <Route path="inventory" element={<TicketInventory />} />
           <Route path="sponsor-outreach" element={<SponsorOutreach />} />
+          <Route path="sponsor-call-requests" element={<SponsorCallRequests />} />
           <Route path="sponsor-pipeline" element={<SponsorPipeline />} />
           <Route path="scanner" element={<Scanner />} />
           <Route path="scan" element={<Navigate to="/admin/scanner" replace />} />
@@ -120,6 +149,8 @@ const AdminRoutes = () => (
           <Route path="webhooks" element={<Webhooks />} />
           <Route path="invitations" element={<InvitationManagement />} />
           <Route path="interview-slots" element={<InterviewSlots />} />
+          <Route path="team-communications" element={<TeamCommunications />} />
+          <Route path="team-onboarding" element={<TeamOnboarding />} />
           <Route path="newsletter" element={<NewsletterAdmin />} />
           <Route path="contact-messages" element={<ContactMessagesAdmin />} />
           <Route path="organizer-registrations" element={<OrganizerRegistrations />} />
@@ -215,7 +246,7 @@ function AppContent() {
       {!hideChrome && (
         <>
           <Footer />
-          <ChatLauncher />
+          {normalizedPath !== '/about' && <ChatLauncher />}
         </>
       )}
     </div>

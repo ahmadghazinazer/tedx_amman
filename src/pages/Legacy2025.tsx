@@ -1,653 +1,202 @@
-import { motion } from 'framer-motion';
-import { useState, useEffect } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiUsers, FiGlobe, FiAward, FiStar, FiPlay } from 'react-icons/fi';
+import { FiChevronLeft, FiChevronRight, FiPlus, FiSearch, FiX, FiYoutube } from 'react-icons/fi';
 import { SEO } from '../components/SEO';
-import SpeakerPopup from '../components/SpeakerPopup';
 import { getConferenceYear, useSiteSettings } from '../context/SiteSettingsContext';
-
-// Images
-import romanTheater from '../assets/RomanTheater.jpg?optimized';
-import crowdImage from '../assets/crowd_1.jpg?optimized';
-import nightVibesImage from '../assets/romanethaeteratnight.jpg?optimized';
-import droneShot from '../../assets/drone_shot-cajc_mji.jpg?optimized';
-import heroVenueImage from '../../assets/hero_venue-dau8ht3h.jpg?optimized';
-import stageSpeakerImage from '../../assets/stage_speaker-cxovhv26.jpg?optimized';
-import stageWideImage from '../../assets/stage_wide-empswlzj.jpg?optimized';
-import violinShowImage from '../../assets/violin_show-cgyyvnyb.jpg?optimized';
-import drone2Image from '../../assets/drone_2-inpnhon9.jpg?optimized';
-import venueNight1Image from '../../assets/venue_night_1-c4htbeqd.jpg?optimized';
-import venueNight2Image from '../../assets/venue_night_2-bjbwthko.jpg?optimized';
-import stageLightImage from '../../assets/stage_light-chgc-ovh.jpg?optimized';
-import crowd3Image from '../../assets/crowd_3-cnmexq04.jpg?optimized';
-import audienceImage from '../../assets/audience-cq7cgpnr.jpg?optimized';
-import outdoorImage from '../../assets/outdoor_1-qtqsivu-.jpg?optimized';
-import stringsImage from '../assets/art_guitarist-cloraa-t.jpg?optimized';
+import { gridSpeakers, globalIdeaSearchSpeakers } from '../utils/speakersData';
+import heroImage from '../../assets/audience-cq7cgpnr.jpg?optimized';
+import stageWide from '../../assets/stage_wide-empswlzj.jpg?optimized';
+import drone from '../../assets/drone_shot-cajc_mji.jpg?optimized';
+import drone2 from '../../assets/drone_2-inpnhon9.jpg?optimized';
+import violin from '../assets/violin_show.jpg?optimized';
+import stageSpeaker from '../../assets/stage_speaker-cxovhv26.jpg?optimized';
+import stageLight from '../../assets/stage_light-chgc-ovh.jpg?optimized';
+import crowd from '../assets/crowd_1.jpg?optimized';
+import crowd3 from '../../assets/crowd_3-cnmexq04.jpg?optimized';
+import outdoor from '../../assets/outdoor_1-qtqsivu-.jpg?optimized';
+import venueNight1 from '../../assets/venue_night_1-c4htbeqd.jpg?optimized';
+import venueNight2 from '../../assets/venue_night_2-bjbwthko.jpg?optimized';
+import theatre from '../assets/RomanTheater.jpg?optimized';
+import nightTheatre from '../assets/romanethaeteratnight.jpg?optimized';
+import heroVenue from '../../assets/hero_venue-dau8ht3h.jpg?optimized';
+import guitarist from '../assets/art_guitarist-cloraa-t.jpg?optimized';
+import rateel from '../../assets/rateel.jpg?optimized';
+import abdullah from '../../assets/abdullahalbaghdadi.jpg?optimized';
 import highlightVideo from '../assets/tedxamman_highlight.mp4';
+import galaRoom from '../assets/gallery/30.jpg?optimized';
+import galaViolin from '../assets/gallery/pic_1.jpg?optimized';
+import galaGuests from '../assets/gallery/29.jpg?optimized';
+import autostrad from '../assets/slideshow/slide7.jpg?optimized';
+import { AmbientVideo } from '../components/AmbientVideo';
+import { performances2025 } from '../content/performances2025';
+import './Legacy2025.css';
 
-// Speaker images for 2025 speakers
-import nellyAttarImage from '../../assets/Global speakers pics/Nelly.jpg?optimized';
-import reemaDarrasImage from '../../assets/Global speakers pics/Reema.jpg?optimized';
-import parisNorrissImage from '../../assets/Global speakers pics/paris.jpg?optimized';
-import ibrahimAburajabImage from '../../assets/ibrahim.jpg?optimized';
-import talaAlKurdImage from '../../assets/Global speakers pics/Tala AlKurd.jpg?optimized';
-import salahHamedImage from '../../assets/Global speakers pics/Salah Hamed.jpg?optimized';
-import ahmadAburobImage from '../../assets/ahmadaburob.jpg?optimized';
-import dinaHalasehImage from '../../assets/Dina Hulseh.jpg?optimized';
-import rateelImage from '../../assets/rateel.jpg?optimized';
-import abdullahAlBaghdadiImage from '../../assets/abdullahalbaghdadi.jpg?optimized';
+type StageFilter = 'all' | 'main' | 'gis';
+const archiveSections = [['The story', 'story'], ['Who was in the room', 'in-the-room'], ['Speakers & talks', 'talks'], ['Global Idea Search', 'global-idea-search'], ['The hosts', 'hosts'], ['The Afters', 'afters'], ['In pictures', 'moments']];
+const archiveSpeakers = [
+  ...gridSpeakers.map(speaker => ({ ...speaker, stage: 'main' as const })),
+  ...globalIdeaSearchSpeakers.map(speaker => ({ ...speaker, stage: 'gis' as const })),
+];
+const aftersMoments = [
+  { image: galaRoom, title: 'The Afters at Signia', alt: 'Guests gathered for the TEDxAmman 2025 gala dinner at Signia by Hilton Amman' },
+  { image: galaViolin, title: 'Music at The Afters', alt: 'A violinist performing among guests at The Afters gala dinner' },
+  { image: galaGuests, title: 'Conversations over dinner', alt: 'Guests sharing a conversation at the TEDxAmman 2025 gala dinner' },
+];
+const moments = [
+  { image: heroImage, title: 'The theatre, alive', alt: 'TEDxAmman 2025 audience and illuminated Roman Theatre at night' },
+  { image: violin, title: 'Music between ideas', alt: 'A violinist performing on the TEDxAmman stage in 2025' },
+  { image: stageWide, title: 'A shared perspective', alt: 'The Roman Theatre filled with the TEDxAmman 2025 audience' },
+  { image: outdoor, title: 'Beyond the stage', alt: 'Outdoor experiences at TEDxAmman 2025' },
+  { image: stageSpeaker, title: 'A moment on stage', alt: 'A speaker addressing the TEDxAmman 2025 audience' },
+  { image: drone, title: 'Amman from above', alt: 'Aerial view of the TEDxAmman 2025 conference setting' },
+  { image: guitarist, title: 'Live artistry', alt: 'A guitarist performing at TEDxAmman 2025' },
+  { image: crowd3, title: 'Our community', alt: 'Members of the TEDxAmman 2025 audience' },
+  { image: venueNight1, title: 'After the sun sets', alt: 'The TEDxAmman conference setting illuminated at night' },
+  { image: stageLight, title: 'Light and sound', alt: 'Stage lighting during TEDxAmman 2025' },
+  { image: crowd, title: 'Together in Amman', alt: 'The crowd at TEDxAmman 2025' },
+  { image: drone2, title: 'Ideas meet history', alt: 'A second aerial view of the historic conference setting in Amman' },
+  { image: venueNight2, title: 'The evening atmosphere', alt: 'The historic venue at night during TEDxAmman 2025' },
+  { image: theatre, title: 'Two thousand years of history', alt: 'The Roman Theatre in downtown Amman' },
+  { image: nightTheatre, title: 'Under the stars', alt: 'Roman Theatre at night during the 2025 edition' },
+  { image: heroVenue, title: 'Where we gathered', alt: 'The venue for TEDxAmman 2025 in downtown Amman' },
+  { image: autostrad, title: 'Autostrad, live', alt: 'Autostrad performing on the illuminated TEDxAmman 2025 stage' },
+  ...aftersMoments,
+];
 
-import { carouselSpeakers } from '../utils/speakersData';
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.15, delayChildren: 0.2 }
-  }
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.7, ease: [0.4, 0, 0.2, 1] }
-  }
-};
-
-// Speaker type
-interface Speaker {
-  id: number;
-  name: string;
-  title: string;
-  image: string;
-  isRevealed: boolean;
-  description: string;
-  website?: string;
-  videoUrl?: string;
-  revealDate: Date;
+function youtubeLink(value?: string) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    const id = url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.searchParams.get('v');
+    if (!['youtu.be', 'www.youtube.com', 'youtube.com'].includes(url.hostname) || !id || !/^[\w-]{11}$/.test(id)) return undefined;
+    return `https://www.youtube.com/watch?v=${id}`;
+  } catch { return undefined; }
 }
 
 export default function Legacy2025() {
   const { settings } = useSiteSettings();
-  const conferenceYear = getConferenceYear(settings);
-  const [selectedSpeaker, setSelectedSpeaker] = useState<Speaker | null>(null);
-
-  const speakers = carouselSpeakers.filter(s => [1, 2, 4, 5, 6, 7].includes(s.id));
-
-  const globalIdeaSearchSpeakers = [
-    {
-      id: 108, name: "Ahmad Aburob",
-      title: "CEO at The Content Factory | YouTuber with 10M subscribers",
-      image: ahmadAburobImage, isRevealed: true,
-      description: "Ahmad Aburob is a Jordanian YouTuber, entrepreneur, and CEO of The Content Factory. With over 9 million subscribers, he has built one of the Arab world's largest infotainment channels.",
-      website: "https://www.instagram.com/aburob/",
-      revealDate: new Date('2025-09-30T00:00:00')
-    },
-    {
-      id: 101, name: "Nelly Attar",
-      title: "Extreme Sports Athlete & Mountaineer",
-      image: nellyAttarImage, isRevealed: true,
-      description: "Nelly Attar is a Lebanese-Saudi mountaineer, sports entrepreneur, and former psychologist. First Arab to summit K2 and the first Lebanese to climb the world's five highest peaks.",
-      website: "https://www.linkedin.com/in/nellyattar",
-      revealDate: new Date('2025-09-30T00:00:00')
-    },
-    {
-      id: 102, name: "Reema Darras",
-      title: "Emotional Intelligence & Leadership Expert",
-      image: reemaDarrasImage, isRevealed: true,
-      description: "Reema Darras is an Emotional Intelligence enthusiast, keynote speaker and leadership development expert who inspires people to lead boldly.",
-      website: "https://reemadarras.com",
-      revealDate: new Date('2025-09-30T00:00:00')
-    },
-    {
-      id: 107, name: "Salah Hamed",
-      title: "CEO of Basha Media Productions",
-      image: salahHamedImage, isRevealed: true,
-      description: "Salah is a Jordanian tech enthusiast and content creator covering everything tech-related in Arabic.",
-      website: "https://www.youtube.com/AndroidBasha",
-      revealDate: new Date('2025-09-30T00:00:00')
-    },
-    {
-      id: 109, name: "Dina Halaseh",
-      title: "Educational Psychologist & Brain Trainer",
-      image: dinaHalasehImage, isRevealed: true,
-      description: "Dina Halaseh is an educational psychologist and certified brain trainer helping children and adults unlock their learning potential.",
-      website: "https://www.linkedin.com/in/dina-halaseh-26302a4a/",
-      revealDate: new Date('2025-09-30T00:00:00')
-    },
-    {
-      id: 105, name: "Ibrahim Aburajab",
-      title: "Entrepreneur | Technology Builder",
-      image: ibrahimAburajabImage, isRevealed: true,
-      description: "Ibrahim Aburajab is a dynamic technology leader and entrepreneur who has co-founded and scaled multiple startups across the MENA region.",
-      website: "https://www.linkedin.com/in/ibrahimaburajab/",
-      revealDate: new Date('2025-09-30T00:00:00')
-    },
-    {
-      id: 103, name: "Paris Norriss",
-      title: "TV Host & Adventurer",
-      image: parisNorrissImage, isRevealed: true,
-      description: "Paris Norriss redefines the limits of human potential through extraordinary feats of exploration and endurance.",
-      website: "https://www.parisnorriss.com",
-      revealDate: new Date('2025-09-30T00:00:00')
-    },
-    {
-      id: 106, name: "Tala Al Kurd",
-      title: "Psychotherapist & Mental Health Advocate",
-      image: talaAlKurdImage, isRevealed: true,
-      description: "Tala Al Kurd has over 20 years of experience in the mental health field. She teaches IBDP Psychology and is Head of Psychological Services at the Mental Health Hub.",
-      website: "https://www.linkedin.com/in/tala-al-kurd-68362437",
-      revealDate: new Date('2025-09-30T00:00:00')
-    },
-  ];
-
-  // Moment slideshow data
-  const momentImageSets: string[][] = [
-    [romanTheater, droneShot, drone2Image, heroVenueImage],
-    [violinShowImage, stageSpeakerImage, stageLightImage, stringsImage],
-    [crowdImage, crowd3Image, audienceImage, outdoorImage],
-    [nightVibesImage, stageWideImage, venueNight1Image, venueNight2Image],
-  ];
-
-  const [momentSlides, setMomentSlides] = useState([0, 0, 0, 0]);
-
-  useEffect(() => {
-    const intervalIds: ReturnType<typeof setInterval>[] = [];
-    const timeoutIds: ReturnType<typeof setTimeout>[] = [];
-
-    momentImageSets.forEach((set, cellIndex) => {
-      const timeoutId = setTimeout(() => {
-        const intervalId = setInterval(() => {
-          setMomentSlides(prev => {
-            const next = [...prev];
-            next[cellIndex] = (next[cellIndex] + 1) % set.length;
-            return next;
-          });
-        }, 4000 + cellIndex * 500);
-        intervalIds.push(intervalId);
-      }, cellIndex * 1200);
-      timeoutIds.push(timeoutId);
-    });
-
-    return () => {
-      intervalIds.forEach(id => clearInterval(id));
-      timeoutIds.forEach(id => clearTimeout(id));
-    };
-  }, []);
-
-  const momentLabels = [
-    { title: 'The Roman Theatre', subtitle: 'History lit by ideas.' },
-    { title: 'Live Arts', subtitle: 'Mesmerizing performances.' },
-    { title: 'The Crowd', subtitle: 'Every moment counts.' },
-    { title: 'Night Vibes', subtitle: 'Under the stars.' },
-  ];
+  const year = getConferenceYear(settings);
+  const [stage, setStage] = useState<StageFilter>('all');
+  const [language, setLanguage] = useState('all');
+  const [query, setQuery] = useState('');
+  const [showAllMoments, setShowAllMoments] = useState(false);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const photoDialog = useRef<HTMLDialogElement>(null);
+  const filteredSpeakers = useMemo(() => {
+    const search = query.trim().toLocaleLowerCase();
+    return archiveSpeakers.filter(speaker => (stage === 'all' || speaker.stage === stage)
+      && (language === 'all' || speaker.talk?.language === language)
+      && (!search || [speaker.name, speaker.title, speaker.description, speaker.talk?.title, speaker.talk?.topic, ...(speaker.talk?.tags ?? [])].join(' ').toLocaleLowerCase().includes(search)));
+  }, [stage, language, query]);
+  const openPhoto = (index: number) => { setPhotoIndex(index); photoDialog.current?.showModal(); };
+  const changePhoto = (direction: number) => setPhotoIndex(index => (index + direction + moments.length) % moments.length);
 
   return (
     <>
-      <SEO
-        title="TEDxAmman 2025 Legacy | The Power of Why?"
-        description="Relive TEDxAmman 2025: The Power of Why? 4,000+ attendees, world-class speakers, live performances, and the TED Global Idea Search at the Roman Theatre."
-      />
-      <div className="bg-[#030303] min-h-screen font-sans text-white pb-24 overflow-x-hidden">
-
-        {/* ═══════════════════════════════════════════════════════════════
-            HERO: The Power of Why?
-        ═══════════════════════════════════════════════════════════════ */}
-        <section className="relative min-h-[80vh] flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0 z-0">
-            <img src={stageWideImage} alt="TEDxAmman 2025 Stage" className="w-full h-full object-cover opacity-35" />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#030303]/50 via-[#030303]/70 to-[#030303]" />
+      <SEO path="/legacy" title="TEDxAmman 2025 | The Power of Why?" description="Explore TEDxAmman 2025: all 14 talks, speaker biographies, TED Global Idea Search, hosts, highlights and photographs from the Roman Theatre in Amman." />
+      <div className="archive-2025">
+        <section className="archive-hero" aria-labelledby="archive-title">
+          <img className="archive-hero__image" src={heroImage} alt="The Roman Theatre illuminated for TEDxAmman 2025" fetchPriority="high" width="2048" height="1365" />
+          <div className="archive-hero__shade" />
+          <span className="archive-hero__year" aria-hidden="true">2025</span>
+          <div className="archive-shell archive-hero__content">
+            <p className="archive-eyebrow">Amman, Jordan / 4 October 2025</p>
+            <h1 id="archive-title"><span>TEDx</span>Amman <em>2025</em></h1>
+            <h2>The Power of <span>Why?</span></h2>
+            <p className="archive-hero__intro">One question. Thousands of perspectives.<br />An unforgettable gathering where ideas met history.</p>
+            <div className="archive-hero__actions"><a className="archive-button ted-action" href="#talks"><span className="ted-action-label">Discover the talks</span></a><a className="archive-text-link" href="#highlights">Relive the evening</a></div>
+            <nav className="archive-hero-nav" aria-label="Explore TEDxAmman 2025">{archiveSections.map(([label, id]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>
           </div>
-
-          <div className="relative z-10 text-center px-6 max-w-4xl mx-auto flex flex-col items-center mt-20">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6 }}
-              className="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-white/5 backdrop-blur-md border border-white/10 text-gray-300 text-sm font-medium tracking-wide mb-8"
-            >
-              <FiAward className="w-4 h-4 text-ted-red" />
-              2025 Edition: Legacy
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.1 }}
-              className="text-5xl md:text-7xl lg:text-8xl font-bold mb-4 tracking-tight"
-            >
-              The Power of{' '}
-              <span className="text-ted-red relative inline-block">
-                Why
-                <span className="absolute left-0 -bottom-2 w-full h-[4px] bg-ted-red shadow-[0_0_15px_rgba(230,43,30,0.8)]" />
-              </span>
-              <span className="text-ted-red">?</span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3, duration: 1 }}
-              className="text-lg md:text-xl text-gray-400 font-light max-w-2xl leading-relaxed mb-10"
-            >
-              TEDxAmman 2025 asked a powerful question: Why? More than 4,000 people gathered at Amman's most iconic landmarks to explore ideas that connect curiosity with action.
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5, duration: 0.6 }}
-              className="flex flex-wrap items-center justify-center gap-4 mb-8"
-            >
-              {[
-                { icon: FiUsers, label: '4,000+ Attendees' },
-                { icon: FiGlobe, label: 'TED Global Idea Search' },
-                { icon: FiStar, label: 'Largest TEDx in MENA' },
-              ].map((item, i) => (
-                <div key={i} className="flex items-center gap-2 bg-white/5 backdrop-blur-sm px-5 py-2.5 rounded-full border border-white/10 text-sm text-gray-300">
-                  <item.icon className="text-ted-red w-4 h-4" />
-                  <span>{item.label}</span>
-                </div>
-              ))}
-            </motion.div>
-          </div>
-
-          <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-[#030303] to-transparent z-10 pointer-events-none" />
+          <div className="archive-hero__foot archive-shell"><span>Roman Theatre · Downtown Amman</span><span>The 2025 edition</span></div>
         </section>
 
-        {/* ═══════════════════════════════════════════════════════════════
-            KEY STATS
-        ═══════════════════════════════════════════════════════════════ */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={containerVariants}
-          className="py-20 px-6"
-        >
-          <div className="max-w-5xl mx-auto">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              {[
-                { value: '4,000+', label: 'Attendees' },
-                { value: '3', label: 'Venues' },
-                { value: '15+', label: 'Speakers' },
-                { value: '1', label: 'Global Idea Search' },
-              ].map((stat) => (
-                <motion.div
-                  key={stat.label}
-                  variants={itemVariants}
-                  className="text-center p-6 rounded-2xl bg-white/[0.03] border border-white/[0.07]"
-                >
-                  <div className="text-3xl md:text-4xl font-black text-ted-red mb-2">{stat.value}</div>
-                  <div className="text-sm text-gray-500 font-medium">{stat.label}</div>
-                </motion.div>
-              ))}
+        <section id="story" className="archive-section archive-story">
+          <div className="archive-shell">
+            <div className="archive-two-column">
+              <div><p className="archive-eyebrow">The question that brought us together</p><h2>Curiosity took<br /><span>centre stage.</span></h2></div>
+              <div className="archive-prose"><p>TEDxAmman 2025 brought more than 4,000 people together in the heart of downtown Amman. The Power of Why? explored purpose, resilience, leadership and the possibilities that begin when we ask better questions.</p><p>Across three historic spaces, talks, cultural performances and conversations connected Jordanian creativity with regional and international perspectives. Curiosity became a shared invitation to learn, connect and act.</p></div>
             </div>
-          </div>
-        </motion.section>
-
-        {/* ═══════════════════════════════════════════════════════════════
-            VENUES USED
-        ═══════════════════════════════════════════════════════════════ */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={containerVariants}
-          className="py-20 px-6"
-        >
-          <div className="max-w-6xl mx-auto">
-            <motion.div variants={itemVariants} className="text-center mb-14">
-              <span className="text-ted-red text-xs font-bold tracking-[0.3em] uppercase mb-4 block">Three Iconic Locations</span>
-              <h2 className="text-4xl md:text-5xl font-bold">The <span className="text-ted-red">Stage</span></h2>
-            </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                { name: 'Roman Theatre', desc: 'The main TEDx stage: 2,000 years of history, one night of ideas.', image: romanTheater },
-                { name: 'Odeon Theatre', desc: 'Hospitality, conversations, and intimate exchanges.', image: venueNight2Image },
-                { name: 'Hashemite Square', desc: 'Public activation, experiences, and the heartbeat of the crowd.', image: droneShot },
-              ].map((venue) => (
-                <motion.div
-                  key={venue.name}
-                  variants={itemVariants}
-                  className="relative h-[300px] rounded-2xl overflow-hidden group"
-                >
-                  <img src={venue.image} alt={venue.name} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-                  <div className="absolute bottom-0 left-0 right-0 p-6 z-10">
-                    <h3 className="text-xl font-bold mb-1">{venue.name}</h3>
-                    <p className="text-gray-400 text-sm">{venue.desc}</p>
-                  </div>
-                </motion.div>
-              ))}
+            <div className="archive-patronage">
+              <div><p className="archive-eyebrow">Royal Patronage · 2025</p><h3>Her Royal Highness<br />Princess Sumaya bint El Hassan</h3></div>
+              <div className="archive-prose"><p>TEDxAmman 2025 was held under the Royal Patronage of HRH Princess Sumaya bint El Hassan. In a recorded address, Her Royal Highness highlighted science, dialogue and creativity as foundations for a more peaceful and humane future.</p><a className="archive-text-link" href="https://psut.edu.jo/en/news/hrh-princess-sumaya-bint-el-hassan-patronises-2025-edition-of-tedxamman-at-the-roman-theatre" target="_blank" rel="noopener noreferrer">Read the opening story</a></div>
             </div>
-          </div>
-        </motion.section>
-
-        {/* ═══════════════════════════════════════════════════════════════
-            HIGHLIGHT VIDEO
-        ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-20 md:py-24 bg-[#0a0a0a] relative overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(230,43,30,0.08),transparent_70%)] pointer-events-none" />
-          <div className="max-w-6xl mx-auto px-4 relative z-10">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="text-center mb-10 md:mb-14"
-            >
-              <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-4">
-                Experience the <span className="text-ted-red">Highlight</span>
-              </h2>
-              <p className="text-gray-400 text-lg max-w-2xl mx-auto font-light">
-                Relive the most breathtaking moments and powerful ideas from TEDxAmman 2025.
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.7, delay: 0.2 }}
-              className="relative rounded-2xl md:rounded-[2rem] overflow-hidden shadow-[0_0_50px_rgba(230,43,30,0.15)] border border-white/10 mx-auto max-w-5xl group"
-            >
-              <video
-                src={highlightVideo}
-                className="w-full h-auto aspect-video object-cover bg-black"
-                controls
-                playsInline
-                preload="metadata"
-              />
-            </motion.div>
           </div>
         </section>
 
-        {/* ═══════════════════════════════════════════════════════════════
-            GLOBAL IDEA SEARCH
-        ═══════════════════════════════════════════════════════════════ */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={containerVariants}
-          className="py-20 md:py-28 px-6"
-        >
-          <div className="max-w-6xl mx-auto">
-            <motion.div variants={itemVariants} className="text-center mb-16">
-              <span className="text-ted-red text-xs font-bold tracking-[0.3em] uppercase mb-4 block">Global Voices, Local Impact</span>
-              <h2 className="text-4xl md:text-5xl font-bold mb-6">
-                TEDx Global Idea <span className="text-ted-red">Search</span>
-              </h2>
-              <p className="text-lg text-gray-400 max-w-3xl mx-auto leading-relaxed font-light">
-                TED was on a mission to find the best ideas and speakers from across the globe. In partnership with nine incredible TEDx communities, TED held Global Idea Searches on six continents in 2025.
-              </p>
-            </motion.div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-12">
-              {globalIdeaSearchSpeakers.map((speaker) => (
-                <motion.div
-                  key={speaker.id}
-                  variants={itemVariants}
-                  whileHover={{ y: -5, transition: { duration: 0.3 } }}
-                  className="rounded-2xl overflow-hidden bg-white/[0.03] border border-white/[0.07] cursor-pointer group hover:border-ted-red/20 transition-all duration-500"
-                  onClick={() => setSelectedSpeaker(speaker as any)}
-                >
-                  <div className="relative aspect-square overflow-hidden">
-                    <img src={speaker.image} alt={speaker.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    <div className="absolute top-3 right-3 bg-ted-red text-white px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase">
-                      Global
-                    </div>
-                  </div>
-                  <div className="p-4">
-                    <h3 className="text-sm font-bold text-white mb-1 line-clamp-1">{speaker.name}</h3>
-                    <p className="text-gray-500 text-xs line-clamp-1">{speaker.title}</p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Watch button */}
-            <div className="text-center">
-              <a
-                href="https://www.youtube.com/watch?v=zj1gx0yrz8o"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-3 px-8 py-3.5 bg-ted-red hover:bg-red-700 text-white rounded-full font-semibold transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.3)]"
-              >
-                <FiPlay className="w-5 h-5" />
-                Watch the Global Idea Search Moment
-              </a>
+        <section id="in-the-room" className="archive-section archive-room" aria-labelledby="archive-room-title">
+          <div className="archive-shell">
+            <div className="archive-section-head"><div><p className="archive-eyebrow">A distinguished gathering</p><h2 id="archive-room-title">Who was<br /><span>in the room.</span></h2></div><p className="archive-prose">A meeting of generations, cultures and perspectives. Royal guests, public leaders, creative voices and the international TED community came together around the power of ideas.</p></div>
+            <dl className="archive-room-stats">{[['4,000+', 'Attendees'], [String(gridSpeakers.length), 'TEDxAmman main-stage speakers'], [String(globalIdeaSearchSpeakers.length), 'Regional TED Global Idea Search speakers']].map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+            <div className="archive-room-grid">
+              <div><p className="archive-room-label">Our guests & community</p><ul className="archive-room-guests">{['Members of the Royal Family', 'Jordanian ministers and senior public officials', 'Ambassadors and diplomatic representatives', 'Regional and international business leaders', 'Creators, entrepreneurs and innovators', 'Development organizations', 'Guests from Jordan and abroad'].map(guest => <li key={guest}>{guest}</li>)}</ul></div>
+              <div className="archive-room-global"><p className="archive-room-label">An international presence</p><h3>Amman meets<br />the world of TED.</h3><dl>{[['Global TEDx Director', 'Will Davis'], ['TED international team', 'Kelly Stoetzel'], ['TED YouTube team', 'Kelli Hsu'], ['International photography team', 'Wing']].map(([role, name]) => <div key={role}><dt>{role}</dt><dd>{name}</dd></div>)}</dl></div>
             </div>
           </div>
-        </motion.section>
-
-        {/* ═══════════════════════════════════════════════════════════════
-            FEATURED SPEAKERS (2025)
-        ═══════════════════════════════════════════════════════════════ */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={containerVariants}
-          className="py-20 md:py-28 px-6 bg-[#0a0a0a]"
-        >
-          <div className="max-w-6xl mx-auto">
-            <motion.div variants={itemVariants} className="text-center mb-14">
-              <span className="text-ted-red text-xs font-bold tracking-[0.3em] uppercase mb-4 block">2025 Speakers</span>
-              <h2 className="text-4xl md:text-5xl font-bold mb-4">
-                Featured <span className="text-ted-red">Voices</span>
-              </h2>
-              <p className="text-lg text-gray-400 max-w-2xl mx-auto font-light">
-                The visionaries, innovators, and storytellers who lit the TEDxAmman 2025 stage.
-              </p>
-            </motion.div>
-
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
-              {speakers.map((speaker) => (
-                <motion.div
-                  key={speaker.id}
-                  variants={itemVariants}
-                  whileHover={{ y: -5, transition: { duration: 0.3 } }}
-                  className="rounded-2xl overflow-hidden bg-white/[0.03] border border-white/[0.07] cursor-pointer group hover:border-ted-red/20 transition-all duration-500"
-                  onClick={() => speaker.isRevealed ? setSelectedSpeaker(speaker) : null}
-                >
-                  <div className="relative aspect-square overflow-hidden">
-                    <img src={speaker.image} alt={speaker.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  </div>
-                  <div className="p-5">
-                    <h3 className="text-base font-bold text-white mb-1">{speaker.name}</h3>
-                    <p className="text-gray-500 text-sm line-clamp-2">{speaker.title}</p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </motion.section>
-
-        {/* ═══════════════════════════════════════════════════════════════
-            MASTERS OF CEREMONY
-        ═══════════════════════════════════════════════════════════════ */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={containerVariants}
-          className="py-20 px-6"
-        >
-          <div className="max-w-4xl mx-auto">
-            <motion.div variants={itemVariants} className="text-center mb-14">
-              <span className="text-ted-red text-xs font-bold tracking-[0.3em] uppercase mb-4 block">The Hosts</span>
-              <h2 className="text-4xl md:text-5xl font-bold mb-4">
-                Masters of <span className="text-ted-red">Ceremony</span>
-              </h2>
-            </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Rateel */}
-              <motion.div
-                variants={itemVariants}
-                className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-8 flex flex-col items-center text-center"
-              >
-                <div className="relative mb-6">
-                  <div className="w-32 h-32 rounded-full overflow-hidden border-2 border-white/10">
-                    <img src={rateelImage} alt="Rateel Al-Shehri" className="w-full h-full object-cover" />
-                  </div>
-                  <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-ted-red text-white px-4 py-1 rounded-full text-xs font-bold tracking-wider whitespace-nowrap">
-                    Age 13
-                  </div>
-                </div>
-                <h3 className="text-xl font-bold mb-1">Rateel Al-Shehri</h3>
-                <p className="text-ted-red text-xs font-bold uppercase tracking-widest mb-3">Youngest MC</p>
-                <p className="text-gray-400 text-sm font-light leading-relaxed">
-                  A 13-year-old podcaster and Gen-Alpha voice. Founder of Rateel Alpha Talk, blending curiosity with creativity.
-                </p>
-              </motion.div>
-
-              {/* Abdullah */}
-              <motion.div
-                variants={itemVariants}
-                className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-8 flex flex-col items-center text-center"
-              >
-                <div className="relative mb-6">
-                  <div className="w-32 h-32 rounded-full overflow-hidden border-2 border-white/10">
-                    <img src={abdullahAlBaghdadiImage} alt="Abdullah ALBaghdadi" className="w-full h-full object-cover" />
-                  </div>
-                  <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-white/10 text-white px-4 py-1 rounded-full text-xs font-bold tracking-wider whitespace-nowrap">
-                    Award Winner
-                  </div>
-                </div>
-                <h3 className="text-xl font-bold mb-1">Abdullah ALBaghdadi</h3>
-                <p className="text-ted-red text-xs font-bold uppercase tracking-widest mb-3">TV Presenter & Coach</p>
-                <p className="text-gray-400 text-sm font-light leading-relaxed">
-                  Award-winning presenter and speaking coach. Known for the "Telepromptor Challenge" and coaching TEDx speakers.
-                </p>
-              </motion.div>
-            </div>
-          </div>
-        </motion.section>
-
-        {/* ═══════════════════════════════════════════════════════════════
-            MOMENTS GALLERY
-        ═══════════════════════════════════════════════════════════════ */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={containerVariants}
-          className="py-24 md:py-32 px-6 bg-[#0a0a0a]"
-        >
-          <div className="max-w-6xl mx-auto">
-            <motion.div variants={itemVariants} className="text-center mb-14">
-              <h2 className="text-4xl md:text-5xl font-bold mb-4">
-                Moments from <span className="text-ted-red">2025</span>
-              </h2>
-              <p className="text-gray-500 text-lg font-light">A glimpse into the magic.</p>
-            </motion.div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
-              {/* Left large */}
-              <motion.div
-                variants={itemVariants}
-                className="lg:col-span-5 relative h-[300px] lg:h-auto rounded-2xl overflow-hidden group cursor-pointer"
-              >
-                {momentImageSets[0].map((img, idx) => (
-                  <img key={idx} src={img} alt={momentLabels[0].title}
-                    className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1500ms] ease-in-out group-hover:scale-105 ${momentSlides[0] === idx ? 'opacity-100' : 'opacity-0'}`}
-                  />
-                ))}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent flex flex-col justify-end p-6 md:p-8 z-10">
-                  <h3 className="text-2xl font-bold mb-1">{momentLabels[0].title}</h3>
-                  <p className="text-gray-300 text-sm">{momentLabels[0].subtitle}</p>
-                </div>
-              </motion.div>
-
-              {/* Right */}
-              <div className="lg:col-span-7 flex flex-col gap-4 sm:gap-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                  {[1, 2].map((cellIndex) => (
-                    <motion.div
-                      key={cellIndex}
-                      variants={itemVariants}
-                      className="relative h-[250px] lg:h-[280px] rounded-2xl overflow-hidden group cursor-pointer"
-                    >
-                      {momentImageSets[cellIndex].map((img, idx) => (
-                        <img key={idx} src={img} alt={momentLabels[cellIndex].title}
-                          className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1500ms] ease-in-out group-hover:scale-105 ${momentSlides[cellIndex] === idx ? 'opacity-100' : 'opacity-0'}`}
-                        />
-                      ))}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 z-10">
-                        <h3 className="text-xl font-bold mb-1">{momentLabels[cellIndex].title}</h3>
-                        <p className="text-gray-300 text-sm">{momentLabels[cellIndex].subtitle}</p>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-
-                <motion.div
-                  variants={itemVariants}
-                  className="relative h-[250px] lg:h-[240px] rounded-2xl overflow-hidden group cursor-pointer"
-                >
-                  {momentImageSets[3].map((img, idx) => (
-                    <img key={idx} src={img} alt={momentLabels[3].title}
-                      className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1500ms] ease-in-out group-hover:scale-105 ${momentSlides[3] === idx ? 'opacity-100' : 'opacity-0'}`}
-                    />
-                  ))}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 z-10">
-                    <h3 className="text-xl font-bold mb-1">{momentLabels[3].title}</h3>
-                    <p className="text-gray-300 text-sm">{momentLabels[3].subtitle}</p>
-                  </div>
-                </motion.div>
-              </div>
-            </div>
-          </div>
-        </motion.section>
-
-        {/* ═══════════════════════════════════════════════════════════════
-            FORWARD CTA
-        ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-20 px-6 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              The Story <span className="text-ted-red">Continues</span>
-            </h2>
-            <p className="text-gray-400 text-lg mb-10 max-w-2xl mx-auto font-light">
-              From the 2025 theme, "The Power of Why?", to the next chapter. TEDxAmman {conferenceYear} is building on this momentum.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                to="/theme"
-                className="px-8 py-3.5 bg-ted-red hover:bg-red-700 text-white rounded-full font-semibold transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.3)]"
-              >
-                Explore the {conferenceYear} Theme
-              </Link>
-              <Link
-                to="/"
-                className="px-8 py-3.5 bg-white/5 backdrop-blur-sm text-white rounded-full font-semibold border border-white/15 hover:bg-white/10 transition-all duration-300"
-              >
-                Back to Home
-              </Link>
-            </div>
-          </motion.div>
         </section>
 
-        {/* Speaker Popup */}
-        <SpeakerPopup
-          isOpen={!!selectedSpeaker}
-          onClose={() => setSelectedSpeaker(null)}
-          speaker={selectedSpeaker}
-        />
+        <section id="highlights" className="archive-section archive-highlights">
+          <div className="archive-shell archive-two-column archive-two-column--video">
+            <div><p className="archive-eyebrow">The evening, remembered</p><h2>Feel the<br /><span>atmosphere.</span></h2><p className="archive-prose">The ideas. The music. The applause. Revisit the moments that made TEDxAmman 2025 a shared experience.</p></div>
+            <video controls playsInline preload="none" poster={heroImage} aria-label="TEDxAmman 2025 conference highlights"><source src={highlightVideo} type="video/mp4" /><p>Your browser cannot play this video. <a href={highlightVideo}>Open the conference highlights</a>.</p></video>
+          </div>
+          <div className="archive-shell archive-culture">
+            {performances2025.map(performance => <article key={performance.id}>
+              <div className="archive-culture-photo archive-culture-film"><AmbientVideo src={performance.video} poster={performance.poster} description={performance.description} /></div>
+              <p className="archive-eyebrow">{performance.label}</p><h3>{performance.title}</h3><p className="archive-prose">{performance.text}</p>
+            </article>)}
+          </div>
+        </section>
+
+        <section id="talks" className="archive-section archive-talks" aria-labelledby="archive-talks-title">
+          <div className="archive-shell">
+            <div className="archive-section-head"><div><p className="archive-eyebrow">The voices of 2025</p><h2 id="archive-talks-title">Meet the minds.<br /><span>Explore the ideas.</span></h2></div><p className="archive-prose">Discover all {archiveSpeakers.length} talks from the main stage and TED Global Idea Search. Select a portrait or name to expand the speaker’s story, then watch their talk on YouTube.</p></div>
+            <div className="archive-tools">
+              <div className="archive-filters" aria-label="Filter by stage">{([['all', `All ${archiveSpeakers.length}`], ['main', `Main stage ${gridSpeakers.length}`], ['gis', `Global Idea Search ${globalIdeaSearchSpeakers.length}`]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={stage === value} onClick={() => setStage(value)}>{label}</button>)}</div>
+              <div className="archive-search-row"><label className="archive-search"><FiSearch aria-hidden="true" /><span className="sr-only">Search speakers, talks or topics</span><input type="search" placeholder="Search speakers, talks or topics" value={query} onChange={event => setQuery(event.target.value)} /></label><label className="archive-language"><span className="sr-only">Talk language</span><select value={language} onChange={event => setLanguage(event.target.value)}><option value="all">All languages</option><option value="English">English</option><option value="Arabic">Arabic</option></select></label></div>
+            </div>
+            <p className="archive-result-count" role="status">{filteredSpeakers.length} {filteredSpeakers.length === 1 ? 'talk' : 'talks'}{stage !== 'all' || query || language !== 'all' ? ' matching your selection' : ' to discover'}</p>
+            <div className="archive-speaker-grid">
+              {filteredSpeakers.map(speaker => {
+                const videoUrl = youtubeLink(speaker.videoUrl);
+                return <article key={speaker.id} className="archive-speaker-card">
+                  <details className="archive-speaker-details">
+                    <summary><div className="archive-speaker-portrait"><img src={speaker.image} alt={speaker.name} loading="lazy" decoding="async" width="640" height="640" /><span>{speaker.stage === 'main' ? 'Main stage' : 'Global Idea Search'}</span></div><div className="archive-speaker-summary"><h3>{speaker.name}</h3><p>{speaker.title}</p><span className="archive-expand-label">About the speaker <FiPlus aria-hidden="true" /></span></div></summary>
+                    <div className="archive-speaker-bio"><h4>The speaker</h4><p>{speaker.description}</p>{speaker.talk && <><h4>The idea</h4><p>{speaker.talk.description}</p><div className="archive-tags">{speaker.talk.tags.map(tag => <span key={tag}>{tag}</span>)}</div></>}{speaker.website && <a className="archive-text-link" href={speaker.website} target="_blank" rel="noopener noreferrer">Explore their work</a>}</div>
+                  </details>
+                  <div className="archive-speaker-talk"><p className="archive-talk-meta">{speaker.talk?.language} <span aria-hidden="true">/</span> {speaker.talk?.topic}</p><h4>{speaker.talk?.title ?? speaker.title}</h4>{videoUrl ? <a className="archive-watch" href={videoUrl} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${speaker.name}: ${speaker.talk?.title ?? 'TEDxAmman talk'} on YouTube`}><FiYoutube aria-hidden="true" /> Watch on YouTube</a> : <p className="archive-prose">Recording not yet available.</p>}</div>
+                </article>;
+              })}
+            </div>
+            {filteredSpeakers.length === 0 && <div className="archive-empty"><h3>No talks match this selection.</h3><p>Try another name, topic or language.</p><button type="button" className="archive-button" onClick={() => { setStage('all'); setLanguage('all'); setQuery(''); }}>Show all talks</button></div>}
+          </div>
+        </section>
+
+        <section id="global-idea-search" className="archive-section archive-global">
+          <div className="archive-shell archive-two-column"><div><p className="archive-eyebrow">Amman / Global Idea Search / Vancouver</p><h2>From our city.<br /><span>To a global stage.</span></h2><p className="archive-prose">Amman joined nine cities across six continents in the 2025 TED Global Idea Search. Eight regional voices shared ideas before the Roman Theatre audience, connecting our community with TED’s global search.</p><a href="https://www.ted.com/talks/ted_idea_search_amman_jordan" target="_blank" rel="noopener noreferrer" className="archive-button archive-button--outline ted-action"><span className="ted-action-label">Watch TED’s Amman episode</span></a></div>
+            <div className="archive-global-story"><img src={globalIdeaSearchSpeakers.find(speaker => speaker.id === 101)?.image} alt="Nelly Attar, TED Global Idea Search speaker in Amman" loading="lazy" width="640" height="640" /><div><p className="archive-eyebrow">An idea’s journey continues</p><h3>Nelly Attar</h3><p className="archive-prose">After sharing her story in Amman, mountaineer and sports entrepreneur Nelly Attar went on to speak at TED2026 in Vancouver. Her journey connects courage, movement and cultural change.</p><a href="https://blog.ted.com/wonder-in-a-complex-world-day-4-of-ted2026/" target="_blank" rel="noopener noreferrer" className="archive-text-link">Read TED’s TED2026 coverage</a></div></div>
+          </div>
+        </section>
+
+        <section id="hosts" className="archive-section archive-hosts"><div className="archive-shell"><div className="archive-section-head"><div><p className="archive-eyebrow">Guiding the conversation</p><h2>The hosts<br /><span>of our evening.</span></h2></div><p className="archive-prose">Two distinctive voices brought the talks, performances and audience together.</p></div><div className="archive-host-grid">
+          {[{ name: 'Rateel Al-Shehri', role: 'Saudi podcaster & Gen-Alpha voice', image: rateel, text: 'Saudi podcaster, public speaker and youth advocate Rateel Al-Shehri made history as the youngest MC to host a TEDx stage. As founder and host of Rateel Alpha Talk, she brings youth leadership, sustainability and digital wellbeing into conversation with Generation Alpha. At TEDxAmman 2025, her curiosity and confidence brought a fresh perspective to an audience of more than 4,000.' }, { name: 'Abdullah ALBaghdadi', role: 'TV presenter & speaking coach', image: abdullah, text: 'An award-winning TV presenter and speaking-voice and presence coach, Abdullah Al-Baghdadi has worked with leaders, public figures and speakers across the Arab world. His honours include awards from the New York Film Festival and Cannes Short Film Festival. Known for the Teleprompter Challenge and coaching TEDx speakers across three editions, he connected the evening’s stories and guided the conversation on stage.' }].map(host => <article key={host.name} className="archive-host"><img src={host.image} alt={host.name} loading="lazy" decoding="async" width="640" height="640" /><div><p className="archive-eyebrow">{host.role}</p><h3>{host.name}</h3><p className="archive-prose">{host.text}</p></div></article>)}
+        </div></div></section>
+
+        <section className="archive-section archive-setting" id="setting"><div className="archive-shell"><div className="archive-setting-image"><img src={drone} alt="The Roman Theatre complex and Hashemite Square, the setting for TEDxAmman 2025" loading="lazy" width="2048" height="1365" /></div><div className="archive-section-head"><div><p className="archive-eyebrow">Where ideas met history</p><h2>One gathering.<br /><span>Three historic spaces.</span></h2></div><p className="archive-prose">Talks, music, hospitality and shared experiences unfolded across the Roman Theatre complex in downtown Amman.</p></div><div className="archive-venue-list">{[{ name: 'Roman Theatre', text: 'The main stage for TEDx Talks and live musical performances, surrounded by two thousand years of history.' }, { name: 'Hashemite Square', text: 'Interactive experiences, public activations and conversations beyond the stage.' }, { name: 'Odeon Theatre', text: 'VIP hospitality, networking and intimate exchanges.' }].map((venue, index) => <div key={venue.name}><span className="archive-eyebrow">0{index + 1}</span><h3>{venue.name}</h3><p className="archive-prose">{venue.text}</p></div>)}</div></div></section>
+
+        <section id="afters" className="archive-section archive-afters" aria-labelledby="archive-afters-title">
+          <div className="archive-shell archive-afters-grid">
+            <div className="archive-afters-photos" aria-label="Photographs from The Afters">{aftersMoments.map(moment => <button key={moment.title} className="archive-afters-photo" type="button" onClick={() => openPhoto(moments.findIndex(photo => photo.image === moment.image))} aria-label={`View photo: ${moment.title}`}><img src={moment.image} alt={moment.alt} loading="lazy" decoding="async" width="1200" height="800" /><span>{moment.title}</span></button>)}</div>
+            <div className="archive-afters-copy"><p className="archive-eyebrow">The 2025 gala dinner</p><h2 id="archive-afters-title">The <span>Afters.</span></h2><p className="archive-afters-venue">Signia by Hilton Amman</p><p className="archive-prose">Alongside TEDxAmman 2025, The Afters brought speakers, VIP guests and partners together at Signia by Hilton Amman for an elegant luxury gala dinner.</p><p className="archive-prose">Fine dining, thoughtful hospitality and a more intimate setting gave guests the space to continue conversations, meet the people behind the ideas and build lasting connections.</p><dl className="archive-afters-details"><div><dt>The setting</dt><dd>Signia by Hilton Amman</dd></div><div><dt>The experience</dt><dd>Fine dining & meaningful connections</dd></div><div><dt>The company</dt><dd>Speakers, VIP guests & partners</dd></div></dl></div>
+          </div>
+        </section>
+
+        <section id="moments" className="archive-section archive-moments"><div className="archive-shell"><div className="archive-section-head"><div><p className="archive-eyebrow">The people. The place. The feeling.</p><h2>2025,<br /><span>in pictures.</span></h2></div><p className="archive-prose">From the stage to the square, a photographic story of our community. Select any image to view it in full.</p></div><div className="archive-photo-grid">{moments.slice(0, showAllMoments ? moments.length : 6).map((moment, index) => <button type="button" key={moment.title} className="archive-photo" onClick={() => openPhoto(index)} aria-label={`View photo: ${moment.title}`}><img src={moment.image} alt={moment.alt} loading="lazy" decoding="async" width="2048" height="1365" /><span>{moment.title}</span></button>)}</div><div className="archive-gallery-action"><button type="button" className="archive-button archive-button--outline" aria-expanded={showAllMoments} onClick={() => setShowAllMoments(value => !value)}>{showAllMoments ? 'Show selected moments' : `Explore all ${moments.length} photographs`}</button></div></div></section>
+
+        <section className="archive-section archive-next"><div className="archive-shell"><p className="archive-eyebrow">The story continues</p><h2>We asked why.<br />Now we look <span>beyond.</span></h2><p className="archive-prose">Discover Beyond Why, the theme of TEDxAmman {year}.</p><Link to="/theme" className="archive-button ted-action"><span className="ted-action-label">Get to know the {year} theme</span></Link></div></section>
       </div>
+      <dialog ref={photoDialog} className="archive-lightbox" aria-labelledby="archive-photo-title" onClick={event => { if (event.target === event.currentTarget) photoDialog.current?.close(); }} onKeyDown={event => { if (event.key === 'ArrowLeft') changePhoto(-1); if (event.key === 'ArrowRight') changePhoto(1); }}>
+        <div className="archive-lightbox__toolbar"><p id="archive-photo-title">{moments[photoIndex].title} <span>{photoIndex + 1} / {moments.length}</span></p><button type="button" autoFocus aria-label="Close photograph" onClick={() => photoDialog.current?.close()}><FiX aria-hidden="true" /></button></div><img src={moments[photoIndex].image} alt={moments[photoIndex].alt} /><div className="archive-lightbox__controls"><button type="button" aria-label="Previous photograph" onClick={() => changePhoto(-1)}><FiChevronLeft aria-hidden="true" /></button><span>TEDxAmman 2025</span><button type="button" aria-label="Next photograph" onClick={() => changePhoto(1)}><FiChevronRight aria-hidden="true" /></button></div>
+      </dialog>
     </>
   );
 }

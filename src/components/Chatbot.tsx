@@ -2,9 +2,10 @@ import { ReactNode, useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Message } from '../types/chat';
-import { generateResponse, ExtendedChatbotResponse, QuickAction } from '../utils/chatbotUtils';
+import { getConferenceResponse, generateResponse, ExtendedChatbotResponse, QuickAction } from '../utils/chatbotUtils';
 import { FiX, FiSend, FiMaximize2, FiExternalLink } from 'react-icons/fi';
-import { HiSparkles } from 'react-icons/hi';
+import { FiMessageSquare } from 'react-icons/fi';
+
 import { formatConferenceDate, getConferenceYear, useSiteSettings } from '../context/SiteSettingsContext';
 
 interface EnhancedMessage extends Message {
@@ -263,6 +264,18 @@ const Chatbot = ({ initiallyOpen = false }: { initiallyOpen?: boolean }) => {
     let botContent = '';
     let botQuickActions: QuickAction[] | undefined;
 
+    const currentConference = getConferenceResponse(trimmed, {
+        conferenceYear: getConferenceYear(settings),
+        conferenceDateLabel: formatConferenceDate(settings),
+        themeName: settings.themeName,
+        themeDetails: settings.themeDetails,
+        venueName: settings.venueName,
+        ticketSalesStatus: settings.statusTicketSales,
+      });
+    if (currentConference) {
+      botContent = currentConference.content;
+      botQuickActions = currentConference.quickActions;
+    } else {
     try {
       const res = await fetch('/.netlify/functions/ai-chat', {
         method: 'POST',
@@ -290,6 +303,8 @@ const Chatbot = ({ initiallyOpen = false }: { initiallyOpen?: boolean }) => {
       botQuickActions = response.quickActions;
     }
 
+    }
+
     setIsTyping(false);
 
     const botMessage: EnhancedMessage = {
@@ -311,7 +326,7 @@ const Chatbot = ({ initiallyOpen = false }: { initiallyOpen?: boolean }) => {
     <>
       {/* Chat Toggle Button */}
       <motion.button
-        className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 sm:right-6 bg-gradient-to-tr from-ted-red to-orange-600 text-white p-3.5 sm:p-4 rounded-full shadow-2xl z-50 flex items-center justify-center border-2 border-white/20 hover:shadow-red-600/40"
+        className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 sm:right-6 bg-ted-red text-white p-3.5 sm:p-4 rounded-full shadow-2xl z-50 flex items-center justify-center border-2 border-white/20 hover:shadow-red-600/40"
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.92 }}
         onClick={() => setIsOpen(!isOpen)}
@@ -320,8 +335,8 @@ const Chatbot = ({ initiallyOpen = false }: { initiallyOpen?: boolean }) => {
       >
         {isOpen ? <FiX size={22} /> : (
           <div className="relative">
-            <HiSparkles size={22} className="animate-pulse" />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-ted-red animate-ping" />
+            <FiMessageSquare size={22} />
+
           </div>
         )}
       </motion.button>
@@ -341,12 +356,12 @@ const Chatbot = ({ initiallyOpen = false }: { initiallyOpen?: boolean }) => {
             <div className="px-4 py-3.5 bg-gradient-to-r from-ted-black via-[#1c0808] to-ted-black border-b border-white/10 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-ted-red to-orange-500 flex items-center justify-center text-white shadow-md text-xs font-bold border border-white/20">
-                  <HiSparkles className="w-4 h-4" />
+                  <FiMessageSquare className="w-4 h-4" />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
                     <h3 className="text-sm font-bold text-white leading-tight">Nashmi (TEDxAmman AI)</h3>
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+
                   </div>
                   <p className="text-[11px] text-gray-400 leading-tight">Verified 2027 Knowledge Base</p>
                 </div>

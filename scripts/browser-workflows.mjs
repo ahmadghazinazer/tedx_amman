@@ -1,3 +1,4 @@
+import {adminFixture} from './browser-fixtures.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -23,6 +24,7 @@ await context.route('**/*',async route=>{
       else {settings={...settings,...request.postDataJSON()};json={settings,pageControls:[]};}
     } else json={settings,pageControls:[]};
   }
+  else if(adminFixture(name,u.searchParams)!==undefined)json=adminFixture(name,u.searchParams);
   else if(name==='admin-totp') {status=mode==='gate-failure'?503:200;json=status===503?{error:'Fixture: verification unavailable'}:{totpEnabled:true};}
   else if(name==='admin-api/stats') {statsCalls++;status=mode==='session-expired'?401:200;json=status===401?{error:'Expired'}:{totalRevenue:40,totalRegistrations:1,paidAttendees:1,unpaidRegistrations:0,failedPayments:0,pendingInvoices:0,totalDiscountGiven:0,scanPercentage:0,ticketsScanned:0,ticketsNotScanned:1};}
   else if(name==='verify-ticket') {mutations.push({name,body:request.postDataJSON()});status=mode==='duplicate-scan'?409:200;json=status===409?{success:false,error:'This ticket has already been checked in.'}:{success:true,ticket:{full_name:'Local guest',ticket_type:'Class C Maxima'},message:'Checked in'};}
@@ -82,7 +84,7 @@ await check('rich text editor accepts and retains content without ReactQuill',as
   mode='normal';await page.goto(origin+'/admin/broadcast');const editor=page.getByRole('textbox',{name:'Message body'});await editor.fill('Local fixture message');assert.equal(await editor.innerText(),'Local fixture message');assert.equal(await page.locator('.ql-toolbar').count(),1);
 });
 await check('newer global searches cannot be overwritten by a slower previous response',async()=>{
-  await page.keyboard.press('Control+k');const search=page.getByRole('textbox',{name:'Search admin records'});await search.fill('old');await page.waitForTimeout(350);await search.fill('new');await page.getByText('Newest result',{exact:true}).waitFor();await page.waitForTimeout(900);assert.equal(await page.getByText('Old stale result',{exact:true}).count(),0);await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');const search=page.getByRole('textbox',{name:'Search admin workspaces and records'});await search.fill('old');await page.waitForTimeout(350);await search.fill('new');await page.getByText('Newest result',{exact:true}).waitFor();await page.waitForTimeout(900);assert.equal(await page.getByText('Old stale result',{exact:true}).count(),0);await page.keyboard.press('Escape');
 });
 await check('a read-only user cannot open ticket creation or see its quick action',async()=>{
   await login('Read-only Viewer');await page.goto(origin+'/admin/issue-ticket');await page.waitForURL(origin+'/admin');await page.getByRole('heading',{name:'Dashboard Overview',exact:true}).waitFor();assert.equal(await page.locator('a[href="/admin/issue-ticket"]').count(),0);

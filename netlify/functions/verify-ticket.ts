@@ -36,8 +36,7 @@ export const handler: Handler = async (event) => {
     const decodedUser = await verifyAdminRequest(
       event.headers.authorization || event.headers.Authorization,
       supabase,
-      ['Super Admin', 'Ticketing Manager', 'Check-in Scanner'],
-    );
+      ['Super Admin', 'Ticketing Manager', 'Check-in Scanner'], { pages: ['/admin/scanner'] });
 
     const { ticketId: rawTicketId, scannedByName } = adminRecord(parseAdminBody(event.body, event.isBase64Encoded));
     const ticketId = normalizeTicketId(rawTicketId);

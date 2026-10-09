@@ -23,7 +23,7 @@ export const handler: Handler = async event => {
   const headers = getCorsHeaders(event, 'GET, POST, PUT, DELETE, OPTIONS');
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers, body: '' };
   try {
-    await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Content Manager']);
+    await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Content Manager'], { pages: ['/admin/schedule-builder'] });
     if (event.httpMethod === 'GET') {
       const { data, error } = await supabase.from('event_schedule').select('*').order('order_index', { ascending: true });
       if (error) throw error;

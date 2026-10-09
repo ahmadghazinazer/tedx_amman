@@ -1,3 +1,4 @@
+import { canAccessAdminRoute } from '../../src/utils/admin-permissions';
 // Shared server-only authorization module. This file is not a public Netlify endpoint.
 import jwt from 'jsonwebtoken';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -49,6 +50,7 @@ export interface AuthorizedAdmin {
   username: string;
   role: string;
   sessionVersion: number;
+  pageAccess?: string[] | null;
 }
 
 interface AdminTokenClaims {
@@ -87,7 +89,7 @@ export async function verifyAdminRequest(
   authorization: string | undefined,
   supabase: SupabaseClient,
   allowedRoles: readonly string[] = ['Super Admin'],
-  options: { allowTotpSetup?: boolean } = {},
+  options: { allowTotpSetup?: boolean; pages?: readonly string[] } = {},
 ): Promise<AuthorizedAdmin> {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new AdminAuthorizationError('Server authentication is not configured', 500);
@@ -111,7 +113,7 @@ export async function verifyAdminRequest(
 
   const { data: user, error } = await supabase
     .from('admin_users')
-    .select('id, username, role, status, session_version, totp_enabled')
+    .select('id, username, role, status, session_version, totp_enabled, page_access')
     .eq('id', adminId)
     .maybeSingle();
 
@@ -140,7 +142,11 @@ export async function verifyAdminRequest(
     throw new AdminAuthorizationError('Forbidden', 403);
   }
 
+  const pageAccess = user.page_access == null ? null : Array.isArray(user.page_access) ? user.page_access.filter((p: unknown): p is string=>typeof p==='string') : [];
+  if (options.pages && !options.pages.some(page=>canAccessAdminRoute(role,page,pageAccess))) throw new AdminAuthorizationError('This admin page is not assigned to your account.',403);
+
   return {
+    pageAccess,
     id: user.id,
     sub: user.id,
     username,

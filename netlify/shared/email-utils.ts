@@ -13,7 +13,7 @@
 // Shared server-only email module. This file is not a public Netlify endpoint.
 import nodemailer, { type SendMailOptions, type Transporter } from 'nodemailer';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { createSecureTransporter, getRuntimeSmtp, invalidateSmtpRuntime } from './smtp-runtime';
+import { createSecureTransporter, getRuntimeSmtp, invalidateSmtpRuntime, type SmtpRuntimeConfig } from './smtp-runtime';
 
 // ─── Environment Configuration (no hardcoded values) ───
 const SMTP_USER = process.env.SMTP_USER || 'a.alnazer@TEDxAmman.org';
@@ -53,6 +53,8 @@ export interface SendEmailOptions {
   replyTo?: string;
   smtpTimeoutMs?: number;
   headers?: Record<string,string>;
+  /** Server-only override for explicitly authorized operational sends. Never accept from a public request. */
+  smtpConfig?: SmtpRuntimeConfig;
 }
 
 export interface SendEmailResult {
@@ -203,12 +205,16 @@ export async function sendSecureEmail(options: SendEmailOptions): Promise<SendEm
   }
 
   let runtime: Awaited<ReturnType<typeof getRuntimeSmtp>>;
-  try { runtime = await getRuntimeSmtp(); }
+  try {
+    runtime = options.smtpConfig
+      ? { config: options.smtpConfig, transporter: createSecureTransporter(options.smtpConfig, options.smtpTimeoutMs) }
+      : await getRuntimeSmtp();
+  }
   catch {
     if (emailLogId) await updateEmailLog(emailLogId, 'FAILED', 'Email service configuration is unavailable. Check SMTP Profiles and server configuration.');
     return { success: false, error: 'Email service configuration is unavailable.', deliveryStatus: 'FAILED', attempts: 0, retryable: false };
   }
-  const transporter = options.smtpTimeoutMs ? createSecureTransporter(runtime.config,options.smtpTimeoutMs) : runtime.transporter;
+  const transporter = options.smtpTimeoutMs && !options.smtpConfig ? createSecureTransporter(runtime.config,options.smtpTimeoutMs) : runtime.transporter;
   const runtimeFrom = from.includes('<')
     ? from.replace(/<[^>]+>/, `<${runtime.config.username}>`)
     : `"${runtime.config.fromName}" <${runtime.config.username}>`;
@@ -282,7 +288,7 @@ export async function sendSecureEmail(options: SendEmailOptions): Promise<SendEm
       attempts,
     };
   } finally {
-    if (options.smtpTimeoutMs) transporter.close();
+    if (options.smtpTimeoutMs || options.smtpConfig) transporter.close();
   }
 }
 

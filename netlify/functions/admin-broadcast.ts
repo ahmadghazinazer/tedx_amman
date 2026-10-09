@@ -67,7 +67,7 @@ export const handler: Handler = async event => {
   if (event.httpMethod === 'OPTIONS') return json(200,{ ok: true });
   if (!['GET','POST'].includes(event.httpMethod)) return json(405,{ error: 'Method not allowed' });
   try {
-    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization,supabase,['Super Admin','Communications Lead']);
+    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization,supabase,['Super Admin','Communications Lead'], { pages: ['/admin/broadcast'] });
     if (event.httpMethod === 'GET') {
       const audience = event.queryStringParameters?.audience || 'ALL';
       if (audience === 'ORGANIZERS_VERIFIED' && event.queryStringParameters?.list === 'true') {

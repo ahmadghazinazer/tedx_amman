@@ -1,30 +1,24 @@
+import { formatConferenceDate, getConferenceYear, useSiteSettings } from '../context/SiteSettingsContext';
 import React, { useState, useRef, useEffect, ReactNode } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { SEO } from '../components/SEO';
-import { generateResponse, ExtendedChatbotResponse, QuickAction } from '../utils/chatbotUtils';
+import Navbar from '../components/Navbar';
+import './AIAgent.css';
+import { getConferenceResponse, generateResponse, QuickAction } from '../utils/chatbotUtils';
 import {
   FiSend,
   FiTrash2,
   FiCopy,
   FiCheck,
-  FiArrowLeft,
-  FiGlobe,
   FiExternalLink,
   FiVolume2,
   FiVolumeX,
-  FiRefreshCw,
-  FiCpu,
-  FiZap,
-  FiCompass,
   FiUser,
-  FiMail,
-  FiPhone,
-  FiMessageSquare,
   FiX,
   FiAlertCircle
 } from 'react-icons/fi';
-import { HiSparkles } from 'react-icons/hi';
+
 import { FaWhatsapp } from 'react-icons/fa';
 
 interface ChatMessage {
@@ -37,61 +31,19 @@ interface ChatMessage {
 }
 
 const SUGGESTED_PROMPTS = [
-  {
-    icon: '🚀',
-    category: 'Organizing Team',
-    title: 'Apply to Join 2027 Team',
-    prompt: 'How can I apply to join the TEDxAmman 2027 core organizing team, and what is the deadline?'
-  },
-  {
-    icon: '🎤',
-    category: 'Speakers',
-    title: 'Speak at TEDxAmman 2027',
-    prompt: 'How can I apply or be considered as a speaker for TEDxAmman 2027?'
-  },
-  {
-    icon: '🤝',
-    category: 'Sponsorship',
-    title: 'Sponsor Benefits & Rules',
-    prompt: 'What are the benefits of sponsoring TEDxAmman 2027, and can sponsors be speakers?'
-  },
-  {
-    icon: '📅',
-    category: 'Event Info',
-    title: 'When is TEDxAmman 2027?',
-    prompt: 'When and where will TEDxAmman 2027 take place?'
-  },
-  {
-    icon: '🏆',
-    category: 'Global Idea Search',
-    title: 'Global Idea Search Winner',
-    prompt: 'Who won the TED Global Idea Search at TEDxAmman and went to TED Vancouver?'
-  },
-  {
-    icon: '👥',
-    category: 'Leadership',
-    title: 'Who Leads TEDxAmman?',
-    prompt: 'Who are the founders and leadership team of TEDxAmman?'
-  },
-  {
-    icon: '🎬',
-    category: 'Talks',
-    title: '2025 Talks Catalog',
-    prompt: 'Where can I watch the 2025 talks from the Roman Theatre?'
-  },
-  {
-    icon: '👤',
-    category: 'Support',
-    title: 'Talk to Human Agent',
-    prompt: 'I want to contact an agent or transfer my inquiry to management.'
-  },
-  {
-    icon: '🌐',
-    category: 'Official Links',
-    title: 'Official Links & Socials',
-    prompt: 'What are the official TEDxAmman website, Instagram, and contact channels?'
-  }
+  { title: 'Beyond Why', detail: 'The theme & three pillars', prompt: 'What is the TEDxAmman 2027 theme and its three pillars?' },
+  { title: 'Plan your visit', detail: 'Date, venue & experience', prompt: 'When and where will TEDxAmman 2027 take place?' },
+  { title: 'Tickets', detail: 'Attend the next chapter', prompt: 'How can I get tickets for TEDxAmman 2027?' },
+  { title: 'Get involved', detail: 'Join the organizing team', prompt: 'How can I apply to join the TEDxAmman 2027 organizing team?' },
+  { title: 'Partnerships', detail: 'Support ideas that matter', prompt: 'What are the benefits of sponsoring TEDxAmman 2027, and can sponsors be speakers?' },
+  { title: 'The 2025 edition', detail: 'Speakers, stories & talks', prompt: 'Where can I watch the 2025 talks from the Roman Theatre?' },
 ];
+const cleanActionLabel = (label: string) => label.replace(/^[^\p{L}\p{N}]+/u, '');
+const welcomeMessage = (): ChatMessage => ({
+  id: 'welcome-1', type: 'bot',
+  content: 'Hello, I’m **Nashmi**, your TEDxAmman companion. Ask me about **Beyond Why**, planning your visit or getting involved.',
+  timestamp: new Date(),
+});
 
 const isSafeChatUrl = (value: string) => {
   try {
@@ -105,7 +57,7 @@ const isSafeChatUrl = (value: string) => {
 const PAGE_DISPLAY_NAMES: Record<string, string> = {
   '/past-talks': 'Past Talks',
   '/nominate': 'Nominate Speaker',
-  '/speakers': '2027 Speakers',
+  '/speakers': '2027 Potential Speakers',
   '/ourteam': 'Our Team',
   '/about': 'About TEDxAmman',
   '/schedule': 'Schedule',
@@ -120,10 +72,10 @@ const PAGE_DISPLAY_NAMES: Record<string, string> = {
   '/publishtalk': 'Publish Talk',
   '/deadsea': 'Dead Sea Trip',
   '/theme': 'Theme',
-  '/legacy': 'Legacy 2025',
+  '/legacy': 'TEDxAmman 2025',
   '/media': 'Press & Media',
   '/invite': 'VIP Invitation',
-  '/ai-agent': 'AI Concierge',
+  '/ai-agent': 'Ask Nashmi',
 };
 
 const getPageLabel = (href: string, rawText?: string): string => {
@@ -321,40 +273,26 @@ const BotMessageRenderer = ({ content }: { content: string }) => {
   return <>{Array.from(parsed.body.childNodes).map((node, i) => renderChatNode(node, String(i)))}</>;
 };
 
-const AIAgent = () => {
+const AIAgent = ({ embedded = false }: { embedded?: boolean }) => {
+  const { settings } = useSiteSettings();
+  const reduceMotion = useReducedMotion();
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
-    const saved = localStorage.getItem('tedx_ai_chat_history');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        return parsed.map((m: any) => ({ ...m, timestamp: new Date(m.timestamp) }));
-      } catch {
-        // fallback
+    try {
+      const saved = JSON.parse(localStorage.getItem('tedx_ai_chat_history') || 'null');
+      if (Array.isArray(saved) && saved.length) {
+        const valid = saved.filter((m) => m && (m.type === 'user' || m.type === 'bot') && typeof m.content === 'string');
+        if (valid.length) return valid.map((m) => ({ ...m, timestamp: Number.isNaN(new Date(m.timestamp).getTime()) ? new Date() : new Date(m.timestamp) }));
       }
-    }
-    return [
-      {
-        id: 'welcome-1',
-        type: 'bot',
-        content:
-          "Welcome! I'm **Nashmi** (نشمي), the official TEDxAmman AI Agent and digital concierge. 🤖✨<br/><br/>" +
-          "I'm here to help with TEDxAmman questions, core organizing team applications, speaker nominations, tickets, partnerships, past Roman Theatre talks, and general conference information.<br/><br/>" +
-          "How may I assist you today?",
-        timestamp: new Date(),
-        quickActions: [
-          { label: '🚀 Apply to Join 2027 Team', onClickPrompt: 'How can I apply to join the TEDxAmman 2027 organizing team?' },
-          { label: '🎤 Apply as a Speaker', onClickPrompt: 'How can I apply to be a speaker at TEDxAmman 2027?' },
-          { label: '🤝 Sponsorship & Rules', onClickPrompt: 'What are the benefits of sponsoring TEDxAmman 2027, and can sponsors be speakers?' },
-          { label: '🏆 Global Idea Search Winner', onClickPrompt: 'Who won the TED Global Idea Search at TEDxAmman and went to TED Vancouver?' }
-        ]
-      }
-    ];
+    } catch { /* Start a fresh conversation if browser storage is unavailable. */ }
+    return [welcomeMessage()];
   });
+  const hasConversation = messages.some(message => message.type === 'user');
 
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [reasoningStep, setReasoningStep] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState('');
   const [speechEnabled, setSpeechEnabled] = useState(false);
 
   // Escalation Modal States
@@ -369,8 +307,41 @@ const AIAgent = () => {
   const [escalationStatus, setEscalationStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [escalationFeedback, setEscalationFeedback] = useState('');
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messageViewportRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isEscalationOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.querySelector<HTMLElement>('button')?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsEscalationOpen(false);
+      if (event.key !== 'Tab') return;
+      const controls = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, textarea, select') || []).filter(el => el.getClientRects().length > 0);
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKey);
+      previousFocus?.focus();
+    };
+  }, [isEscalationOpen]);
+
+  useEffect(() => {
+    const field = inputRef.current;
+    if (field) { field.style.height = 'auto'; field.style.height = `${Math.min(field.scrollHeight, 120)}px`; }
+  }, [input]);
+
+  useEffect(() => {
+    if (!speechEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    return () => { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); };
+  }, [speechEnabled]);
 
   // Save history
   useEffect(() => {
@@ -381,32 +352,33 @@ const AIAgent = () => {
     }
   }, [messages]);
 
-  // Scroll to bottom
+  // Keep the conversation inside its panel; never move the surrounding page.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isTyping, reasoningStep]);
+    const viewport = messageViewportRef.current;
+    if (viewport) viewport.scrollTo({ top: viewport.scrollHeight, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, [messages, isTyping, reasoningStep, reduceMotion]);
 
-  const handleCopy = (id: string, text: string) => {
-    const plain = text.replace(/<[^>]*>?/gm, '');
-    navigator.clipboard.writeText(plain);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+  const handleCopy = async (id: string, text: string) => {
+    const parsed = new DOMParser().parseFromString(formatMarkdownToHtml(text), 'text/html');
+    const plain = parsed.body.textContent || '';
+    try {
+      await navigator.clipboard.writeText(plain);
+      setCopiedId(id);
+      setCopyFeedback('Answer copied.');
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      setCopyFeedback('Copy is unavailable in this browser. You can select the answer to copy it.');
+    }
   };
 
   const handleClear = () => {
-    const resetMessage: ChatMessage = {
-      id: Date.now().toString(),
-      type: 'bot',
-      content: "Chat history cleared. 🧹 How can I assist you with TEDxAmman 2027?",
-      timestamp: new Date(),
-      quickActions: [
-        { label: '🚀 Join 2027 Team Application', url: 'https://forms.gle/Sgt3xfvMjXngimydA', isExternal: true },
-        { label: '🎤 Speaker Nomination', url: '/nominate' },
-        { label: '👥 Meet Our Team', url: '/ourteam' }
-      ]
-    };
-    setMessages([resetMessage]);
-    localStorage.removeItem('tedx_ai_chat_history');
+    if (isTyping) return;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setMessages([welcomeMessage()]);
+    setInput('');
+    setCopiedId(null);
+    setCopyFeedback('');
+    inputRef.current?.focus();
   };
 
   const speakText = (text: string) => {
@@ -443,10 +415,21 @@ const AIAgent = () => {
     let botContent = '';
     let botQuickActions: import('../utils/chatbotUtils').QuickAction[] | undefined;
     let shouldEscalate = false;
-    let usedAI = false;
 
+    const currentConference = getConferenceResponse(trimmed, {
+        conferenceYear: getConferenceYear(settings),
+        conferenceDateLabel: formatConferenceDate(settings),
+        themeName: settings.themeName,
+        themeDetails: settings.themeDetails,
+        venueName: settings.venueName,
+        ticketSalesStatus: settings.statusTicketSales,
+      });
+    if (currentConference) {
+      botContent = currentConference.content;
+      botQuickActions = currentConference.quickActions;
+    } else {
     try {
-      setReasoningStep('🧠 Connecting to TEDxAmman AI...');
+      setReasoningStep('Finding your answer…');
       await new Promise(r => setTimeout(r, 200));
 
       const aiRes = await fetch('/.netlify/functions/ai-chat', {
@@ -458,11 +441,10 @@ const AIAgent = () => {
       const aiData = await aiRes.json();
 
       if (aiData.success && aiData.reply) {
-        setReasoningStep('✨ Generating intelligent response...');
+        setReasoningStep('Preparing your answer…');
         await new Promise(r => setTimeout(r, 200));
         botContent = aiData.reply;
         shouldEscalate = !!aiData.autoEscalate;
-        usedAI = true;
       } else if (aiData.fallback) {
         // API unavailable or rate limited — fall back to knowledge base
         throw new Error(aiData.error || 'AI unavailable');
@@ -471,13 +453,21 @@ const AIAgent = () => {
       }
     } catch {
       // Graceful fallback to chatbotUtils knowledge base
-      setReasoningStep('⚡ Querying knowledge base...');
+      setReasoningStep('Checking TEDxAmman information…');
       await new Promise(r => setTimeout(r, 280));
-      const fallback = generateResponse(trimmed);
+      const fallback = generateResponse(trimmed, {
+        conferenceYear: getConferenceYear(settings),
+        conferenceDateLabel: formatConferenceDate(settings),
+        themeName: settings.themeName,
+        themeDetails: settings.themeDetails,
+        venueName: settings.venueName,
+        ticketSalesStatus: settings.statusTicketSales,
+      });
       botContent = fallback.content;
       botQuickActions = fallback.quickActions;
       shouldEscalate = !!fallback.autoEscalate;
-      usedAI = false;
+    }
+
     }
 
     setReasoningStep(null);
@@ -507,7 +497,7 @@ const AIAgent = () => {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       sendMessage(input);
     }
@@ -547,7 +537,7 @@ const AIAgent = () => {
         setEscalationStatus('error');
         setEscalationFeedback(data.message || 'Unable to deliver message to management. Please contact via WhatsApp or email directly.');
       }
-    } catch (err: any) {
+    } catch {
       setEscalationStatus('error');
       setEscalationFeedback('Network error. Please message us on WhatsApp (+962 7 9049 2074) or email management@tedxamman.org.');
     }
@@ -555,302 +545,91 @@ const AIAgent = () => {
 
   return (
     <>
-      <SEO
+      {!embedded && <SEO
         path="/ai-agent"
-        title="Nashmi — TEDxAmman AI Agent | Digital Concierge"
+        title="Ask Nashmi — Your TEDxAmman companion"
         description="Interact with Nashmi, the official TEDxAmman AI Agent for real-time answers regarding TEDxAmman 2027, organizing team recruitment, speaker applications, sponsorship, and past Roman Theatre talks."
-      />
+      />}
 
-      <main className="min-h-screen bg-[#060608] text-white flex flex-col font-sans relative overflow-hidden selection:bg-ted-red selection:text-white">
-
-        {/* Background Ambient Glow & Neural Grid */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(230,43,30,0.14),transparent_60%)] pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-ted-red/5 rounded-full blur-[140px] pointer-events-none" />
-        <div className="absolute top-1/3 left-0 w-[400px] h-[400px] bg-red-900/10 rounded-full blur-[120px] pointer-events-none" />
-
-        {/* Top Floating Glass Header */}
-        <header className="sticky top-0 z-40 bg-[#09090c]/80 backdrop-blur-xl border-b border-white/10 px-4 sm:px-8 py-3.5">
-          <div className="max-w-6xl mx-auto flex items-center justify-between">
-
-            {/* Left: Branding & Agent Status */}
-            <div className="flex items-center gap-3.5">
-              <Link
-                to="/"
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-400 hover:text-white transition-colors"
-                title="Back to Home"
-              >
-                <FiArrowLeft className="w-4 h-4" />
-              </Link>
-
-              <div className="flex items-center gap-3">
-                <div className="relative">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-ted-red to-orange-500 flex items-center justify-center text-white shadow-lg shadow-ted-red/20 font-black text-sm tracking-wider border border-white/20">
-                    <HiSparkles className="w-5 h-5 animate-pulse" />
-                  </div>
-                  <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-[#09090c]" />
-                </div>
-
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h1 className="text-base sm:text-lg font-extrabold text-white tracking-tight">
-                      Nashmi <span className="text-ted-red">AI Agent</span>
-                    </h1>
-                    <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ted-red/15 border border-ted-red/30 text-[10px] font-bold text-red-400 uppercase tracking-wider">
-                      <FiZap className="w-2.5 h-2.5" /> 2027 Engine
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-gray-400 flex items-center gap-1.5 font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                    Official TEDxAmman Concierge
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Right: Quick Tools & Escalation Button */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setIsEscalationOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ted-red/20 hover:bg-ted-red/30 border border-ted-red/40 text-red-300 hover:text-white text-xs font-bold transition-all shadow-sm"
-                title="Transfer Conversation to Management"
-              >
-                <FiUser className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Contact Management</span>
-              </button>
-
-              <button
-                onClick={() => setSpeechEnabled(!speechEnabled)}
-                className={`p-2 rounded-xl border transition-all text-xs font-semibold flex items-center gap-1.5 ${
-                  speechEnabled
-                    ? 'bg-ted-red/20 border-ted-red/40 text-ted-red shadow-sm'
-                    : 'bg-white/5 hover:bg-white/10 border-white/10 text-gray-400 hover:text-white'
-                }`}
-                title={speechEnabled ? 'Voice output enabled' : 'Enable voice output'}
-              >
-                {speechEnabled ? <FiVolume2 className="w-4 h-4" /> : <FiVolumeX className="w-4 h-4" />}
-              </button>
-
-              <button
-                onClick={handleClear}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-400 hover:text-red-400 transition-colors text-xs font-semibold flex items-center gap-1.5"
-                title="Clear Chat History"
-              >
-                <FiTrash2 className="w-4 h-4" />
-              </button>
-            </div>
-
-          </div>
-        </header>
-
-        {/* Main Content Area */}
-        <div className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 flex flex-col justify-between pt-6 pb-4 relative z-10 overflow-hidden">
-
-          {/* Messages Container */}
-          <div className="flex-1 overflow-y-auto pr-1 space-y-6 max-h-[calc(100vh-250px)] scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent pb-4">
-
-            <AnimatePresence initial={false}>
-              {messages.map((message) => (
-                <motion.div
-                  key={message.id}
-                  initial={{ opacity: 0, y: 16, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.3 }}
-                  className={`flex gap-3.5 sm:gap-4 ${
-                    message.type === 'user' ? 'justify-end' : 'justify-start'
-                  }`}
-                >
-                  {/* Bot Avatar */}
-                  {message.type === 'bot' && (
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-ted-red via-red-600 to-orange-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-ted-red/20 border border-white/20 mt-1">
-                      <FiCpu className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
-                  )}
-
-                  {/* Message Bubble */}
-                  <div className={`flex flex-col max-w-[88%] sm:max-w-[80%] ${message.type === 'user' ? 'items-end' : 'items-start'}`}>
-
-                    {/* Author & Timestamp Header */}
-                    <div className="flex items-center gap-2 mb-1.5 px-1">
-                      <span className="text-[11px] font-bold tracking-wide text-gray-400">
-                        {message.type === 'user' ? 'You' : 'Nashmi (TEDxAmman AI)'}
-                      </span>
-                      <span className="text-[10px] text-gray-500">
-                        {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-
-                    {/* Bubble Card */}
-                    <div
-                      className={`p-4 sm:p-5 rounded-3xl relative text-sm sm:text-[0.93rem] leading-relaxed transition-all shadow-md ${
-                        message.type === 'user'
-                          ? 'bg-gradient-to-br from-[#e62b1e] to-[#b81d12] text-white rounded-tr-sm border border-red-400/20'
-                          : 'bg-[#111116]/90 backdrop-blur-md text-gray-200 rounded-tl-sm border border-white/10 hover:border-white/15'
-                      }`}
-                    >
-                      <BotMessageRenderer content={message.content} />
-
-                      {/* Quick Actions Buttons */}
-                      {message.quickActions && message.quickActions.length > 0 && (
-                        <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-wrap gap-2">
-                          {message.quickActions.map((action, idx) => (
-                            action.url ? (
-                              <a
-                                key={idx}
-                                href={action.url}
-                                target={action.isExternal ? '_blank' : undefined}
-                                rel={action.isExternal ? 'noopener noreferrer' : undefined}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-semibold text-white transition-all hover:scale-[1.02]"
-                              >
-                                {action.label}
-                                <FiExternalLink className="w-3 h-3 opacity-70" />
-                              </a>
-                            ) : action.onClickPrompt ? (
-                              <button
-                                key={idx}
-                                onClick={() => {
-                                  const prompt = action.onClickPrompt!;
-                                  if (prompt === '__ESCALATE__' || prompt.toLowerCase().includes('management')) {
-                                    setIsEscalationOpen(true);
-                                  } else {
-                                    sendMessage(prompt);
-                                  }
-                                }}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ted-red/20 hover:bg-ted-red/30 border border-ted-red/40 text-xs font-semibold text-red-200 hover:text-white transition-all hover:scale-[1.02]"
-                              >
-                                <span>💬</span>
-                                {action.label}
-                              </button>
-                            ) : null
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Footer Copy Tool for Bot Message */}
-                    {message.type === 'bot' && (
-                      <div className="flex items-center gap-2 mt-1.5 px-1">
-                        <button
-                          onClick={() => handleCopy(message.id, message.content)}
-                          className="inline-flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-300 transition-colors p-1"
-                        >
-                          {copiedId === message.id ? (
-                            <>
-                              <FiCheck className="w-3 h-3 text-emerald-400" />
-                              <span className="text-emerald-400 font-medium">Copied!</span>
-                            </>
-                          ) : (
-                            <>
-                              <FiCopy className="w-3 h-3" />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
-
-                        <button
-                          onClick={() => setIsEscalationOpen(true)}
-                          className="inline-flex items-center gap-1 text-[11px] text-gray-500 hover:text-red-400 transition-colors p-1"
-                        >
-                          <FiUser className="w-3 h-3" />
-                          <span>Talk to Team</span>
-                        </button>
-                      </div>
-                    )}
-
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-
-            {/* Reasoning / Thinking Animation */}
-            {isTyping && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-3.5"
-              >
-                <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-ted-red to-orange-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-ted-red/20 border border-white/20">
-                  <HiSparkles className="w-4 h-4 animate-spin" />
-                </div>
-                <div className="px-4 py-3 rounded-2xl bg-[#111116] border border-ted-red/30 flex items-center gap-3 shadow-lg">
-                  <div className="flex gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-ted-red animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-2 h-2 rounded-full bg-ted-red animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-2 h-2 rounded-full bg-ted-red animate-bounce" style={{ animationDelay: '300ms' }} />
-                  </div>
-                  <span className="text-xs text-gray-300 font-medium tracking-wide">
-                    {reasoningStep || 'Reasoning...'}
-                  </span>
-                </div>
-              </motion.div>
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Bottom Area: Suggestions Carousel + Input Bar */}
-          <div className="pt-3">
-
-            {/* Suggested Prompts Horizon Scroll */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2.5 pt-1 scrollbar-none">
-              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider shrink-0 flex items-center gap-1 pl-1">
-                <FiZap className="w-3 h-3 text-ted-red" /> Quick Topics:
-              </span>
-              {SUGGESTED_PROMPTS.map((item, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => sendMessage(item.prompt)}
-                  disabled={isTyping}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 hover:border-ted-red/40 text-xs text-gray-300 hover:text-white transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
-                >
-                  <span>{item.icon}</span>
-                  <span className="font-semibold">{item.title}</span>
+      {!embedded && <Navbar />}
+      <div className={embedded ? 'nashmi-root nashmi-embedded connect-agent-chat' : 'nashmi-root nashmi-page'}>
+        <div className="nashmi-layout">
+          {!embedded && <section className="nashmi-intro" aria-labelledby="nashmi-title">
+            <p className="nashmi-eyebrow">TEDxAmman / Your companion</p>
+            <h1 id="nashmi-title">Ask <span>Nashmi.</span></h1>
+            <p className="nashmi-intro-lead">Curiosity starts here.</p>
+            <p className="nashmi-intro-copy">Explore Beyond Why, plan your visit or find your place in our next chapter. One conversation away.</p>
+            <div className="nashmi-topics" aria-label="Start with a topic">
+              <p className="nashmi-topics-label">Where would you like to begin?</p>
+              <div className="nashmi-topics-grid">{SUGGESTED_PROMPTS.map((item, index) => (
+                <button key={item.title} onClick={() => sendMessage(item.prompt)} disabled={isTyping}>
+                  <span className="nashmi-topic-number">0{index + 1}</span>
+                  <span><strong>{item.title}</strong><small>{item.detail}</small></span>
                 </button>
-              ))}
+              ))}</div>
+            </div>
+            <div className="nashmi-intro-contact"><span>Prefer a human conversation?</span><button onClick={() => setIsEscalationOpen(true)}>Talk to our team</button></div>
+          </section>}
+
+          <section className="nashmi-chat" aria-label="Ask Nashmi">
+            <header className="nashmi-chat-header">
+              <div className="nashmi-identity"><span className="nashmi-monogram" aria-hidden="true">n<span>.</span></span><div><h2>Nashmi</h2><p>TEDxAmman AI companion</p></div></div>
+              <div className="nashmi-tools">
+                <button onClick={() => setSpeechEnabled(!speechEnabled)} aria-label={speechEnabled ? 'Disable voice output' : 'Enable voice output'} aria-pressed={speechEnabled} title={speechEnabled ? 'Disable voice output' : 'Enable voice output'}>{speechEnabled ? <FiVolume2 /> : <FiVolumeX />}</button>
+                <button onClick={handleClear} disabled={isTyping || !hasConversation} aria-label="Start a new conversation" title="Start a new conversation"><FiTrash2 /></button>
+              </div>
+            </header>
+
+            <div ref={messageViewportRef} role="log" aria-label="Conversation with Nashmi" aria-live="polite" aria-busy={isTyping} className={`nashmi-messages ${hasConversation ? '' : 'is-welcome'}`} tabIndex={0}>
+              {!hasConversation ? <div className="nashmi-welcome">
+                <div className="nashmi-welcome-mark" aria-hidden="true">x</div>
+                <p className="nashmi-eyebrow">A little curiosity. A new perspective.</p>
+                <h3>Hello, I’m Nashmi.</h3>
+                <p>Your guide to TEDxAmman.<br />What would you like to discover?</p>
+                <div className="nashmi-starters">{SUGGESTED_PROMPTS.map(item => <button key={item.title} onClick={() => sendMessage(item.prompt)}>{item.title}</button>)}</div>
+              </div> : <AnimatePresence initial={false}>{messages.map(message => (
+                <motion.article key={message.id} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .2 }} className={`nashmi-message nashmi-message--${message.type}`}>
+                  <div className="nashmi-message-meta"><span>{message.type === 'user' ? 'You' : 'Nashmi'}</span><time>{message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></div>
+                  <div className="nashmi-message-content" dir="auto">{message.type === 'bot' ? <BotMessageRenderer content={message.content} /> : <span>{message.content}</span>}</div>
+                  {!!message.quickActions?.length && <div className="nashmi-message-actions">{message.quickActions.map((action, index) => action.url && isSafeChatUrl(action.url) ? (
+                    <a key={index} href={action.url} target={action.isExternal ? '_blank' : undefined} rel={action.isExternal ? 'noopener noreferrer' : undefined}>{cleanActionLabel(action.label)}{action.isExternal && <FiExternalLink />}</a>
+                  ) : action.onClickPrompt ? (
+                    <button key={index} disabled={isTyping} onClick={() => { const prompt = action.onClickPrompt!; if (prompt === '__ESCALATE__' || prompt.toLowerCase().includes('management')) setIsEscalationOpen(true); else sendMessage(prompt); }}>{cleanActionLabel(action.label)}</button>
+                  ) : null)}</div>}
+                  {message.type === 'bot' && <div className="nashmi-message-footer"><button onClick={() => handleCopy(message.id, message.content)} aria-label={copiedId === message.id ? 'Answer copied' : 'Copy answer'}>{copiedId === message.id ? <FiCheck /> : <FiCopy />}{copiedId === message.id ? 'Copied' : 'Copy'}</button><button onClick={() => setIsEscalationOpen(true)}>Ask our team</button></div>}
+                </motion.article>
+              ))}</AnimatePresence>}
+              {isTyping && <div className="nashmi-thinking" role="status"><span aria-hidden="true" /><p>{reasoningStep || 'Preparing your answer…'}</p></div>}
             </div>
 
-            {/* Input Form */}
-            <form
-              onSubmit={handleSubmit}
-              className="relative bg-[#111116]/95 backdrop-blur-xl border border-white/15 focus-within:border-ted-red rounded-2xl p-2 sm:p-2.5 shadow-2xl transition-all flex items-center gap-2"
-            >
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                rows={1}
-                placeholder="Ask about TEDxAmman 2027, applying to join team, speaking, sponsorship..."
-                className="w-full bg-transparent px-3 py-2 text-sm sm:text-base text-white placeholder-gray-500 outline-none resize-none max-h-32 min-h-[42px] leading-snug"
-              />
-
-              <button
-                type="submit"
-                disabled={!input.trim() || isTyping}
-                className="h-10 px-5 rounded-xl bg-gradient-to-r from-ted-red to-orange-600 hover:from-red-700 hover:to-orange-700 disabled:opacity-40 disabled:hover:from-ted-red disabled:hover:to-orange-600 text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-lg shadow-ted-red/25 shrink-0"
-              >
-                <span>Send</span>
-                <FiSend className="w-3.5 h-3.5" />
-              </button>
-            </form>
-
-            <div className="flex items-center justify-between text-[11px] text-gray-500 px-2 pt-2">
-              <span>TEDxAmman 2027 • Official AI Assistant</span>
-              <span>Press <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-gray-400 font-mono text-[10px]">Enter ↵</kbd> to send</span>
+            <p className="sr-only" role="status">{copyFeedback}</p>
+            <div className="nashmi-compose-area">
+              {!embedded && hasConversation && <details className="nashmi-mobile-topics"><summary>Explore another topic</summary><div>{SUGGESTED_PROMPTS.map(item => <button key={item.title} disabled={isTyping} onClick={() => sendMessage(item.prompt)}>{item.title}</button>)}</div></details>}
+              {embedded && <div className="nashmi-embedded-topics">{SUGGESTED_PROMPTS.slice(0, 4).map(item => <button key={item.title} disabled={isTyping} onClick={() => sendMessage(item.prompt)}>{item.title}</button>)}</div>}
+              <form onSubmit={handleSubmit} className="nashmi-composer">
+                <textarea aria-label="Your question for Nashmi" ref={inputRef} value={input} onChange={e => setInput(e.target.value)} onKeyDown={handleKeyDown} rows={1} placeholder="Ask Nashmi a question…" />
+                <button type="submit" disabled={!input.trim() || isTyping} aria-label="Send question"><span>Send</span><FiSend /></button>
+              </form>
+              <div className="nashmi-compose-note"><span>AI answers may need confirmation. <button onClick={() => setIsEscalationOpen(true)}>Ask our team.</button></span><span className="nashmi-keyboard-hint">Enter to send · Shift + Enter for a new line</span></div>
             </div>
-
-          </div>
-
+          </section>
         </div>
+        {!embedded && <div className="nashmi-page-foot"><span>Rooted in Amman. Open to your questions.</span><Link to="/about#questions">Explore common questions</Link></div>}
 
         {/* ─── Management Escalation Modal ─── */}
         <AnimatePresence>
           {isEscalationOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
               <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                initial={reduceMotion ? false : { opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative w-full max-w-lg bg-[#111116] border border-ted-red/30 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden font-sans text-white"
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 20 }}
+                transition={{ duration: reduceMotion ? 0 : .2 }}
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="nashmi-dialog-title"
+                className="nashmi-dialog relative w-full max-w-lg bg-[#111116] border border-ted-red/30 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden font-sans text-white"
               >
                 {/* Close Button */}
                 <button
@@ -859,6 +638,7 @@ const AIAgent = () => {
                     setEscalationStatus('idle');
                     setEscalationFeedback('');
                   }}
+                  aria-label="Close contact form"
                   className="absolute top-5 right-5 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
                 >
                   <FiX className="w-5 h-5" />
@@ -866,12 +646,12 @@ const AIAgent = () => {
 
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-ted-red to-orange-600 flex items-center justify-center text-white shadow-lg shadow-ted-red/20 font-bold border border-white/20">
+                  <div className="w-10 h-10 rounded-2xl bg-ted-red flex items-center justify-center text-white shadow-lg shadow-ted-red/20 font-bold border border-white/20">
                     <FiUser className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-black text-white">Transfer to Management</h3>
-                    <p className="text-xs text-gray-400">Send your inquiry + chat summary directly to our team</p>
+                    <h3 id="nashmi-dialog-title" className="text-lg font-black text-white">Talk to our team</h3>
+                    <p className="text-xs text-gray-400">Share your question and this conversation with TEDxAmman.</p>
                   </div>
                 </div>
 
@@ -915,8 +695,9 @@ const AIAgent = () => {
                     )}
 
                     <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">Your Full Name *</label>
+                      <label htmlFor="nashmi-contact-name" className="block text-xs font-semibold text-gray-300 mb-1">Your Full Name *</label>
                       <input
+                        id="nashmi-contact-name"
                         type="text"
                         required
                         value={escalationData.name}
@@ -928,9 +709,10 @@ const AIAgent = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-300 mb-1">Email Address *</label>
+                        <label htmlFor="nashmi-contact-email" className="block text-xs font-semibold text-gray-300 mb-1">Email Address *</label>
                         <input
-                          type="email"
+                          id="nashmi-contact-email"
+                        type="email"
                           required
                           value={escalationData.email}
                           onChange={e => setEscalationData({ ...escalationData, email: e.target.value })}
@@ -939,9 +721,10 @@ const AIAgent = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-300 mb-1">Phone Number (with Country Code) *</label>
+                        <label htmlFor="nashmi-contact-phone" className="block text-xs font-semibold text-gray-300 mb-1">Phone Number (with Country Code) *</label>
                         <input
-                          type="tel"
+                          id="nashmi-contact-phone"
+                        type="tel"
                           required
                           value={escalationData.phone}
                           onChange={e => setEscalationData({ ...escalationData, phone: e.target.value })}
@@ -952,8 +735,9 @@ const AIAgent = () => {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">Inquiry Topic</label>
+                      <label htmlFor="nashmi-contact-topic" className="block text-xs font-semibold text-gray-300 mb-1">Inquiry Topic</label>
                       <select
+                        id="nashmi-contact-topic"
                         value={escalationData.inquiryType}
                         onChange={e => setEscalationData({ ...escalationData, inquiryType: e.target.value })}
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#16161c] border border-white/10 focus:border-ted-red text-sm text-white outline-none transition-all"
@@ -968,8 +752,9 @@ const AIAgent = () => {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">Specific Question or Note (Optional)</label>
+                      <label htmlFor="nashmi-contact-note" className="block text-xs font-semibold text-gray-300 mb-1">Specific Question or Note (Optional)</label>
                       <textarea
+                        id="nashmi-contact-note"
                         rows={2}
                         value={escalationData.message}
                         onChange={e => setEscalationData({ ...escalationData, message: e.target.value })}
@@ -999,7 +784,7 @@ const AIAgent = () => {
                     <button
                       type="submit"
                       disabled={escalationStatus === 'submitting'}
-                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-ted-red to-orange-600 hover:from-red-700 hover:to-orange-700 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-ted-red/25 flex items-center justify-center gap-2"
+                      className="w-full py-3.5 rounded-xl bg-ted-red hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-ted-red/25 flex items-center justify-center gap-2"
                     >
                       {escalationStatus === 'submitting' ? (
                         <>
@@ -1021,7 +806,7 @@ const AIAgent = () => {
           )}
         </AnimatePresence>
 
-      </main>
+      </div>
     </>
   );
 };

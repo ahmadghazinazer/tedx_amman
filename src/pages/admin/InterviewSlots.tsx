@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../components/Toast';
@@ -11,6 +12,7 @@ import {
   BarChart2, CalendarDays, UserCheck, NotebookPen,
 } from 'lucide-react';
 import { fetchNetlifyFunction } from '../../utils/api';
+import EmailDeliveryQueue from '../../components/admin/EmailDeliveryQueue';
 
 interface Slot {
   id: string;
@@ -172,6 +174,13 @@ export default function InterviewSlots() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadErrors, setLoadErrors] = useState<Record<string,string>>({});
+  const loadError = Object.values(loadErrors).filter(Boolean).join(' ');
+  const setLoadError = useCallback((source: string, message: string) => setLoadErrors(current => ({...current,[source]:message})), []);
+  const slotRequest = useRef(0);
+  const candidateRequest = useRef(0);
+  const inviteeRequest = useRef(0);
+  useEffect(() => () => { slotRequest.current++; candidateRequest.current++; inviteeRequest.current++; }, []);
   const [slotsFilter, setSlotsFilter] = useState<'all' | 'available' | 'booked' | 'cancelled'>('all');
   const [slotsSearch, setSlotsSearch] = useState('');
 
@@ -199,8 +208,8 @@ export default function InterviewSlots() {
     return d.toISOString().split('T')[0];
   };
   const [batchDate, setBatchDate] = useState(getTomorrowDateStr());
-  const [batchStartTime, setBatchStartTime] = useState('18:00');
-  const [batchEndTime, setBatchEndTime] = useState('21:00');
+  const [batchStartTime, setBatchStartTime] = useState('19:00');
+  const [batchEndTime, setBatchEndTime] = useState('21:30');
   const [batchDuration, setBatchDuration] = useState(10);
   const [batchBreak, setBatchBreak] = useState(0);
   const [batchLabel, setBatchLabel] = useState('');
@@ -209,7 +218,7 @@ export default function InterviewSlots() {
 
   /* ── Batch preview slots ── */
   const previewSlots = useMemo(() => {
-    if (!batchDate || !batchStartTime || !batchEndTime) return [];
+    if (!batchDate || !batchStartTime || !batchEndTime || !Number.isFinite(batchDuration) || batchDuration <= 0 || !Number.isFinite(batchBreak) || batchBreak < 0) return [];
     const start = new Date(`${batchDate}T${batchStartTime}:00+03:00`);
     const end = new Date(`${batchDate}T${batchEndTime}:00+03:00`);
     if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) return [];
@@ -217,7 +226,7 @@ export default function InterviewSlots() {
     const slotDurationMs = batchDuration * 60 * 1000;
     const result: Array<{ start: string; end: string }> = [];
     let current = start.getTime();
-    while (current + slotDurationMs <= end.getTime()) {
+    while (current + slotDurationMs <= end.getTime() && result.length < 500) {
       const s = new Date(current);
       const e = new Date(current + slotDurationMs);
       result.push({
@@ -351,6 +360,7 @@ export default function InterviewSlots() {
   const [roundStatusChanging, setRoundStatusChanging] = useState(false);
 
   const fetchCandidates = useCallback(async (preferredRoundId?: string) => {
+    const request = ++candidateRequest.current;
     setCandidatesLoading(true);
     try {
       const target = preferredRoundId || selectedRoundId;
@@ -358,22 +368,21 @@ export default function InterviewSlots() {
       const res = await fetchNetlifyFunction(`interview-decisions${suffix}`, { headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to load recruitment decisions');
+      if (request !== candidateRequest.current) return;
       const loadedRounds = (data.rounds || []) as InterviewRound[];
       setRounds(loadedRounds);
       const nextRound = target || loadedRounds.find(r => r.status === 'active')?.id || loadedRounds[0]?.id || '';
       if (!selectedRoundId && nextRound) setSelectedRoundId(nextRound);
-      if (!target && nextRound) {
-        const second = await fetchNetlifyFunction(`interview-decisions?roundId=${encodeURIComponent(nextRound)}`, { headers: { Authorization: `Bearer ${token}` } });
-        const secondData = await second.json().catch(() => ({}));
-        if (!second.ok) throw new Error(secondData.error || 'Failed to load the active recruitment round');
-        setCandidates(secondData.candidates || []);
-      } else setCandidates(data.candidates || []);
+      setCandidates(target ? data.candidates || [] : []);
+      setLoadError('candidates','');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not load recruitment decisions.');
-    } finally { setCandidatesLoading(false); }
-  }, [selectedRoundId, token, toast]);
+      if (request === candidateRequest.current) setLoadError('candidates',error instanceof Error ? error.message : 'Could not load recruitment decisions.');
+    } finally { if (request === candidateRequest.current) setCandidatesLoading(false); }
+  }, [selectedRoundId, token, setLoadError]);
 
   const fetchInvitees = useCallback(async () => {
+    if (!selectedRoundId) return;
+    const request = ++inviteeRequest.current;
     setInviteesLoading(true);
     try {
       const res = await fetchNetlifyFunction('interview-slots', {
@@ -383,13 +392,15 @@ export default function InterviewSlots() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to load invitees');
+      if (request !== inviteeRequest.current) return;
       setInvitees(data.invitations || []);
+      setLoadError('invitees','');
     } catch (err) {
-      toast.error('Could not load invitees.');
+      if (request === inviteeRequest.current) setLoadError('invitees',err instanceof Error ? err.message : 'Could not load invitees.');
     } finally {
-      setInviteesLoading(false);
+      if (request === inviteeRequest.current) setInviteesLoading(false);
     }
-  }, [authHeaders, selectedRoundId, toast]);
+  }, [authHeaders, selectedRoundId, setLoadError]);
 
   const handleSendReminder = async (ids: string[]) => {
     if (!ids.length) { toast.error('Select at least one invitee.'); return; }
@@ -610,28 +621,32 @@ export default function InterviewSlots() {
 
 
   useEffect(() => {
-    if (activeTab === 'invitees' && invitees.length === 0) fetchInvitees();
-  }, [activeTab, invitees.length, fetchInvitees]);
+    void fetchInvitees();
+  }, [fetchInvitees]);
 
   useEffect(() => {
-    if (rounds.length === 0) fetchCandidates();
-  }, [rounds.length, fetchCandidates]);
+    void fetchCandidates();
+  }, [fetchCandidates]);
 
   /* ── Fetch Slots ── */
   const fetchSlots = useCallback(async (quiet = false) => {
+    if (!selectedRoundId) { setSlots([]); setLoading(false); return; }
+    const request = ++slotRequest.current;
     if (!quiet) setLoading(true); else setRefreshing(true);
     try {
       const roundQuery = selectedRoundId ? `&roundId=${encodeURIComponent(selectedRoundId)}` : '';
       const res = await fetchNetlifyFunction(`interview-slots?admin=1${roundQuery}`, { headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to load slots');
+      if (request !== slotRequest.current) return;
       setSlots(data.slots || []);
+      setLoadError('slots','');
     } catch (err) {
-      toast.error('Could not load interview slots.');
+      if (request === slotRequest.current) setLoadError('slots',err instanceof Error ? err.message : 'Could not load interview slots.');
     } finally {
-      setLoading(false); setRefreshing(false);
+      if (request === slotRequest.current) { setLoading(false); setRefreshing(false); }
     }
-  }, [token, selectedRoundId, toast]);
+  }, [token, selectedRoundId, setLoadError]);
 
   useEffect(() => { fetchSlots(); }, [fetchSlots]);
 
@@ -922,6 +937,7 @@ export default function InterviewSlots() {
         headers: authHeaders,
         body: JSON.stringify({
           action: 'cancel-date',
+          roundId: selectedRoundId,
           date: cancelDateStr,
           reason: cancelDateReason.trim() || undefined,
           sendEmail: cancelDateSendEmail,
@@ -936,7 +952,8 @@ export default function InterviewSlots() {
 
       setCancelDateResult(data);
       if (data.bookedCancelled > 0) {
-        toast.success(`Cancelled ${data.bookedCancelled} booked interview${data.bookedCancelled !== 1 ? 's' : ''} and sent apology emails.`);
+        const message = `Cancelled ${data.bookedCancelled} booked interview${data.bookedCancelled !== 1 ? 's' : ''}. Emails: ${data.emailsSent || 0} sent, ${data.emailsFailed || 0} failed.`;
+        if (data.emailsFailed) toast.error(message); else toast.success(message);
       } else {
         toast.info(`Updated schedule for ${cancelDateStr}.`);
       }
@@ -1059,7 +1076,7 @@ export default function InterviewSlots() {
 
   const exportCandidatesCsv = (scope: 'all' | 'scheduled' | 'not_scheduled') => {
     const rowsToExport = candidates.filter(candidate => scope === 'all'
-      || (scope === 'scheduled' ? ['upcoming','completed'].includes(candidate.meeting_status) : candidate.meeting_status === 'not_scheduled'));
+      || (scope === 'scheduled' ? ['upcoming','completed'].includes(candidate.meeting_status) : ['not_scheduled','cancelled'].includes(candidate.meeting_status)));
     if (!rowsToExport.length) { toast.info(`No ${scope === 'all' ? '' : scope.replace('_',' ')} candidates to export.`); return; }
     exportToCsv(
       `TEDxAmman_${scope === 'all' ? 'All_Candidates' : scope === 'scheduled' ? 'Scheduled_Candidates' : 'Not_Scheduled_Candidates'}_${new Date().toISOString().split('T')[0]}.csv`,
@@ -1082,7 +1099,7 @@ export default function InterviewSlots() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Unable to save the decision');
-      toast.success(draft.status === 'pending' ? 'Decision returned to pending.' : `${draft.status === 'approved' ? 'Acceptance' : 'Regret'} email queued for ${candidate.name}.`);
+      toast.success(data.emailQueued ? `${data.emailQueued} email queued for ${candidate.name}${data.tokensGenerated ? ' with a secure organizer code' : ''}.` : 'Decision saved. No duplicate emails were queued.');
       await fetchCandidates(selectedRoundId);
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to save the decision.'); }
     finally { setDecisionSavingId(null); }
@@ -1247,7 +1264,7 @@ export default function InterviewSlots() {
     if (decisionFilter !== 'all') {
       list = ['approved','refused','pending'].includes(decisionFilter)
         ? list.filter(candidate => candidate.decision_status === decisionFilter)
-        : list.filter(candidate => candidate.meeting_status === decisionFilter);
+        : list.filter(candidate => decisionFilter === 'not_scheduled' ? ['not_scheduled','cancelled'].includes(candidate.meeting_status) : candidate.meeting_status === decisionFilter);
     }
     if (decisionSearch.trim()) {
       const query = decisionSearch.trim().toLowerCase();
@@ -1281,7 +1298,11 @@ export default function InterviewSlots() {
           <p className="text-gray-400 text-sm">Create dynamic interview slots, track confirmed candidates, export CSV schedules, and send Phase 2 invitations.</p>
         </div>
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:flex-wrap">
-          <select value={selectedRoundId} onChange={event => { const id=event.target.value; setSelectedRoundId(id); setInvitees([]); fetchCandidates(id); }}
+          <select disabled={bulkSending || creating || batchGenerating || reminderSending || sendAllPending || roundStatusChanging || decisionImporting || !!decisionSavingId || cancelDateProcessing || cancelling || deleting || rescheduling} value={selectedRoundId} onChange={event => {
+            slotRequest.current++; candidateRequest.current++; inviteeRequest.current++;
+            setSlots([]); setInvitees([]); setCandidates([]); setSelectedIds(new Set()); setDecisionDrafts({});
+            setSelectedRoundId(event.target.value); setLoadErrors({}); setReminderResults(null); setSendAllResults(null); setBulkResults(null); setDecisionFile(null); setBulkFile(null); setEditTarget(null); setShowCreate(false);
+          }}
             className="col-span-2 sm:col-span-1 min-w-0 px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-900 text-white text-sm outline-none focus:border-ted-red/50" aria-label="Interview round">
             {rounds.map(round => <option key={round.id} value={round.id}>{round.name}{round.status !== 'active' ? ` (${round.status})` : ''}</option>)}
           </select>
@@ -1303,7 +1324,7 @@ export default function InterviewSlots() {
               </select>
             ) : null;
           })()}
-          <button onClick={() => { fetchSlots(true); if (activeTab === 'invitees') fetchInvitees(); if (activeTab === 'decisions') fetchCandidates(selectedRoundId); }} disabled={refreshing}
+          <button onClick={() => { fetchSlots(true); fetchCandidates(selectedRoundId); fetchInvitees(); }} disabled={refreshing || candidatesLoading || inviteesLoading}
             className="min-h-11 flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-zinc-700 text-gray-400 hover:text-white hover:border-zinc-600 transition-colors text-sm"
             id="iv-refresh-btn">
             <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /> Refresh
@@ -1404,6 +1425,9 @@ export default function InterviewSlots() {
       )}
 
       {/* ── Tab switcher ── */}
+      {loadError && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-950/20 p-4 text-sm text-red-300">{loadError} Use Refresh to retry. Displayed data may be out of date.</div>}
+      <EmailDeliveryQueue scope="interviews" />
+      {pendingInvitees.length > availableCount && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 text-sm text-amber-200">{pendingInvitees.length} candidates are waiting for {availableCount} available appointments. {pendingInvitees.length - availableCount} will need a later schedule. Use Not Scheduled in Final Decisions to export a follow-up sheet.</p>}
       <div className="flex w-full items-center gap-1 overflow-x-auto overscroll-x-contain p-1 rounded-xl bg-zinc-900/80 border border-zinc-800 sm:w-fit">
         <button
           onClick={() => setActiveTab('slots')}
@@ -2539,6 +2563,7 @@ export default function InterviewSlots() {
       {/* ── TAB 4: FINAL RECRUITMENT DECISIONS ── */}
       {activeTab === 'decisions' && (
         <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4"><p className="max-w-2xl text-sm text-gray-400">Approval prepares a secure organizer code and queues one welcome email with the registration link. Existing invitations are reused; repeat saves do not send duplicate messages.</p><Link to="/admin/team-onboarding" className="rounded-lg bg-ted-red px-4 py-3 text-sm font-bold text-white">Track team onboarding →</Link></div>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             {[
               ['Candidates',candidates.length,'text-blue-400'],
@@ -2575,7 +2600,7 @@ export default function InterviewSlots() {
               </div>
               <button onClick={importCandidateDecisions} disabled={!decisionFile || decisionImporting} className="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-sm font-bold">{decisionImporting ? 'Validating & queueing…' : 'Apply Decisions & Send Emails'}</button>
             </div>
-            <p className="text-amber-300/80 text-xs mt-3">The whole file is validated before any decision changes. Duplicate emails, unknown candidates, or invalid values stop the import. Approved and refused messages are queued in the background.</p>
+            <p className="text-amber-300/80 text-xs mt-3">The whole file is validated before any decision changes. Duplicate emails, unknown candidates, or invalid values stop the import. New approvals include organizer registration access in one welcome email. Refused messages are queued separately; unchanged decisions do not send duplicate messages.</p>
           </div>
 
           <div className={cardClass}>
@@ -2595,7 +2620,7 @@ export default function InterviewSlots() {
                     <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_.8fr_1fr_auto] gap-4 items-center">
                       <div className="min-w-0"><p className="text-white font-bold truncate">{candidate.name}</p><p className="text-gray-500 text-xs truncate">{candidate.email}</p>{meetingLabels && <p className="text-cyan-400/80 text-[11px] mt-1">{meetingLabels.dateStr} · {meetingLabels.timeStr}</p>}</div>
                       <div><span className={`px-2 py-1 rounded-full border text-[10px] font-bold uppercase ${candidate.meeting_status==='completed' ? 'text-cyan-400 border-cyan-500/20 bg-cyan-500/10' : candidate.meeting_status==='not_scheduled' ? 'text-amber-400 border-amber-500/20 bg-amber-500/10' : 'text-gray-300 border-zinc-700 bg-zinc-800'}`}>{candidate.meeting_status.replace('_',' ')}</span><p className="text-[10px] text-gray-500 mt-2">Email: {candidate.notification_status.replace('_',' ')}</p></div>
-                      <div className="space-y-2"><select value={draft.status} onChange={e=>setDecisionDrafts(prev=>({ ...prev,[candidate.id]:{ ...draft,status:e.target.value as typeof draft.status } }))} className={inputClass}><option value="pending">Pending decision</option><option value="approved">Approved — send welcome</option><option value="refused">Refused — send regret</option></select><input value={draft.notes} onChange={e=>setDecisionDrafts(prev=>({ ...prev,[candidate.id]:{ ...draft,notes:e.target.value } }))} placeholder="Private decision notes (optional)" maxLength={1000} className={inputClass} /></div>
+                      <div className="space-y-2"><select value={draft.status} onChange={e=>setDecisionDrafts(prev=>({ ...prev,[candidate.id]:{ ...draft,status:e.target.value as typeof draft.status } }))} className={inputClass}><option value="pending">Pending decision</option><option value="approved">Approved — welcome + registration</option><option value="refused">Refused — send regret</option></select><input value={draft.notes} onChange={e=>setDecisionDrafts(prev=>({ ...prev,[candidate.id]:{ ...draft,notes:e.target.value } }))} placeholder="Private decision notes (optional)" maxLength={1000} className={inputClass} /></div>
                       <button onClick={()=>saveCandidateDecision(candidate)} disabled={!changed || decisionSavingId===candidate.id} className="px-4 py-2.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white rounded-lg text-xs font-bold whitespace-nowrap">{decisionSavingId===candidate.id ? 'Saving…' : draft.status==='approved' ? 'Save & Welcome' : draft.status==='refused' ? 'Save & Notify' : 'Save Pending'}</button>
                     </div>
                   </div>;
@@ -3220,7 +3245,7 @@ export default function InterviewSlots() {
                 <div className="flex gap-3 pt-2">
                   <button
                     onClick={handleCancelDateSchedule}
-                    disabled={cancelDateProcessing || !cancelDateStr || (selectedDateBreakdown?.total === 0)}
+                    disabled={cancelDateProcessing || !selectedRoundId || !cancelDateStr || (selectedDateBreakdown?.total === 0)}
                     className="flex-1 py-3 bg-ted-red hover:bg-red-700 text-white rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg shadow-ted-red/30"
                     id="iv-confirm-cancel-date-btn">
                     {cancelDateProcessing ? (
@@ -3231,7 +3256,7 @@ export default function InterviewSlots() {
                     ) : (
                       <>
                         <CalendarX size={16} />
-                        Confirm Date Cancellation &amp; Send Apologies
+                        {cancelDateSendEmail ? 'Confirm Cancellation & Send Emails' : 'Confirm Date Cancellation'}
                       </>
                     )}
                   </button>

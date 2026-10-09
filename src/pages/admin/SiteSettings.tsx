@@ -1,3 +1,4 @@
+import { CONFERENCE_2027_DRAFT } from '../../content/conference2027';
 import { adminFetch } from '../../utils/admin-fetch';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -15,17 +16,8 @@ import {
   useSiteSettings,
 } from '../../context/SiteSettingsContext';
 
-/** The approved 2027 BEYOND WHY theme content for the quick-fill button */
-const BEYOND_WHY_DEFAULTS = {
-  themeName: 'BEYOND WHY',
-  themeTagline: 'The question was only the beginning.',
-  themeDetails:
-    'TEDxAmman 2027: BEYOND WHY is the next chapter in our conference story.\n\nIn 2025, we asked why. We questioned assumptions, challenged limits, and discovered that the most powerful ideas begin with a single question. That question was only the beginning.\n\nIn 2027, we go beyond the question.\n\nBeyond Why is built on three conference pillars:\n\n• BEYOND TECH (BUILD): AI, agentic systems, and emerging technologies are not just tools; they are reshaping how we work, create, and live. What will we build with them?\n\n• BEYOND YPS (SHAPE): Youth, Peace and Security: moving beyond having a voice toward meaningful leadership, influence, and community change. What will we shape together?\n\n• BEYOND SELF (BECOME): Identity, psychology, resilience, and human potential. Beyond who we are today. Who will we become?\n\nTEDxAmman 2027 brings together the region\'s most compelling ideas across these three pillars for an unforgettable conference in Amman.',
-  conferenceDate: '2027-07-10',
-  dateSurpriseMode: false,
-  activeEdition: '2027' as '2025' | '2027',
-  pillarsJson: DEFAULT_2027_PILLARS,
-};
+/** Quick-fill draft; loading it does not publish to the database. */
+const BEYOND_WHY_DEFAULTS = { ...CONFERENCE_2027_DRAFT, conferenceDate: '2027-07-10' };
 
 const dateInputValue = (isoDate: string) => isoDate.slice(0, 10);
 
@@ -55,6 +47,11 @@ export default function SiteSettingsPage() {
     if (!response.ok) throw new Error(payload.error || 'Unable to load private conference settings');
 
     const nextSettings = payload.settings as SiteSettings;
+    if (!nextSettings || typeof nextSettings.conferenceDate !== 'string' || !Number.isFinite(Date.parse(nextSettings.conferenceDate))
+      || !['COMING_SOON','OPEN','WAITLIST','SOLD_OUT'].includes(nextSettings.statusTicketSales)
+      || typeof nextSettings.themeName !== 'string' || typeof nextSettings.venueName !== 'string') {
+      throw new Error('Conference settings are incomplete. Retry loading before making changes.');
+    }
     setForm(nextSettings);
     setConferenceDate(dateInputValue(nextSettings.conferenceDate));
   }, [token]);
@@ -133,9 +130,9 @@ export default function SiteSettingsPage() {
     setError('');
   };
 
-  /** Apply the approved BEYOND WHY 2027 defaults with one click */
+  /** Apply the planned BEYOND WHY 2027 defaults with one click */
   const applyBeyondWhyDefaults = () => {
-    if (!window.confirm('Apply all BEYOND WHY 2027 defaults? This will update the theme, tagline, details, pillars, date (10 July 2027), and conference edition to 2027. You still need to Save Changes to publish.')) return;
+    if (!window.confirm('Apply all BEYOND WHY 2027 defaults? This will update the theme, tagline, details, pillars, planned date (10 July 2027), planned venues, and conference edition to 2027. You still need to Save Changes to publish.')) return;
     setConferenceDate(BEYOND_WHY_DEFAULTS.conferenceDate);
     setForm((current) => ({
       ...current,
@@ -145,6 +142,8 @@ export default function SiteSettingsPage() {
       dateSurpriseMode: BEYOND_WHY_DEFAULTS.dateSurpriseMode,
       activeEdition: BEYOND_WHY_DEFAULTS.activeEdition,
       pillarsJson: BEYOND_WHY_DEFAULTS.pillarsJson,
+      venueName: BEYOND_WHY_DEFAULTS.venueName,
+      venueUrl: BEYOND_WHY_DEFAULTS.venueUrl,
     }));
     setMessage('BEYOND WHY 2027 defaults applied. Review below and select Save Changes to publish.');
     setError('');
@@ -277,7 +276,7 @@ export default function SiteSettingsPage() {
           Apply BEYOND WHY 2027 Defaults
         </button>
         <p className="text-[11px] text-zinc-600">
-          Fills in the approved 2027 theme name, tagline, full narrative, date (10 July 2027), and all three Beyond Why pillars. You still need to click Save Changes.
+          Fills in the 2027 theme, three pillars, planned date (10 July 2027), and planned venues. These details remain subject to confirmation. You still need to click Save Changes.
         </p>
 
         {/* TED Global Idea Search Label */}
@@ -747,7 +746,7 @@ export default function SiteSettingsPage() {
                 type="email"
                 value={form.contactEmail}
                 onChange={(event) => updateField('contactEmail', event.target.value)}
-                placeholder="info@tedxamman.org"
+                placeholder="contact@tedxamman.org"
                 className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-white text-sm outline-none focus:border-ted-red"
               />
             </div>
