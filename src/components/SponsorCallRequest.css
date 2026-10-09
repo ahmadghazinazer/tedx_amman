@@ -1,0 +1,19 @@
+.sponsor-call-dialog{width:min(640px,calc(100% - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #343030;border-radius:16px;background:#0b0b0b;color:#f5f5f5;box-shadow:0 28px 90px #0009;overflow:auto;text-align:left}
+.sponsor-call-dialog::backdrop{background:#000b;backdrop-filter:blur(8px)}
+.sponsor-call-content{position:relative;padding:36px;background:radial-gradient(ellipse at top right,#e62b1e12,transparent 60%)}
+.sponsor-call-close{position:absolute;right:16px;top:16px;padding:9px;border-radius:50%;color:#bbb;border:1px solid #333;transition:color .2s,border-color .2s}
+.sponsor-call-close:hover{color:white;border-color:#e62b1e}.sponsor-call-close:focus-visible{outline:2px solid #e62b1e;outline-offset:3px}
+.sponsor-call-eyebrow{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:#f45b50;margin:0 32px 18px 0}
+.sponsor-call-content h2{font-size:clamp(30px,5vw,40px);letter-spacing:-1.5px;line-height:1.12;font-weight:700;margin:0 0 14px}.sponsor-call-content h2 span{color:#e62b1e}
+.sponsor-call-intro{color:#aaa;font-size:14px;line-height:1.7;max-width:470px;margin-bottom:25px}
+.sponsor-call-form fieldset{min-width:0;border:0;padding:0;margin:0}.sponsor-call-fields{display:grid;grid-template-columns:1fr 1fr;gap:17px 20px}
+.sponsor-call-fields label{font-size:12px;color:#d5d5d5;font-weight:500;display:flex;flex-direction:column;gap:7px;min-width:0}.sponsor-call-wide{grid-column:1/-1}
+.sponsor-call-fields input,.sponsor-call-fields textarea{width:100%;min-width:0;border:1px solid #383838;border-radius:6px;background:#141414;padding:11px 13px;font:inherit;font-size:14px;color:white;outline:none;transition:border-color .2s,box-shadow .2s}
+.sponsor-call-fields textarea{resize:vertical;min-height:88px}.sponsor-call-fields input:focus,.sponsor-call-fields textarea:focus{border-color:#e62b1e;box-shadow:0 0 0 2px #e62b1e20}
+.sponsor-call-fields input::placeholder,.sponsor-call-fields textarea::placeholder{color:#808080}.sponsor-call-note{color:#999;font-size:11px;line-height:1.65;margin:18px 0 20px}.sponsor-call-note a,.sponsor-call-success a{text-decoration:underline;text-underline-offset:3px}
+.sponsor-call-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.sponsor-call-error{color:#ff8b83;background:#e62b1e0d;border-left:2px solid #e62b1e;font-size:13px;line-height:1.6;padding:10px 13px;margin-bottom:16px}
+.sponsor-call-submit{display:inline-flex;align-items:center;gap:12px}.sponsor-call-form fieldset:disabled{opacity:.65}
+.sponsor-call-check{width:54px;height:54px;border:1px solid #e62b1e55;border-radius:50%;display:grid;place-items:center;color:#e62b1e;margin:26px 0}
+.sponsor-call-success p{font-size:14px;color:#bbb;line-height:1.8;margin-bottom:18px}.sponsor-call-success .ted-action{display:inline-flex;gap:12px;align-items:center;margin-top:8px}
+@media(max-width:520px){.sponsor-call-content{padding:28px 22px}.sponsor-call-fields{grid-template-columns:1fr;gap:14px}.sponsor-call-dialog{width:calc(100% - 24px);max-height:calc(100dvh - 24px)}.sponsor-call-submit{width:100%;justify-content:center}.sponsor-call-fields input,.sponsor-call-fields textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.sponsor-call-dialog *{transition:none!important;animation:none!important}}

@@ -1,4 +1,7 @@
-import React, { useEffect } from 'react';
+import { PILLAR_DETAILS } from '../content/conference2027';
+import React from 'react';
+import SponsorCallRequest from '../components/SponsorCallRequest';
+import './Sponsors.css';
 import { motion } from 'framer-motion';
 import { FiClock, FiUsers, FiGlobe, FiAward } from 'react-icons/fi';
 
@@ -13,23 +16,24 @@ import uncleOsakaLogo from '../assets/uncleosaka.png?optimized';
 import quillLogo from '../assets/quill-dga4d77-.png?optimized';
 import sponsorHero from '../assets/hero_venue.jpg?optimized';
 import { SEO } from '../components/SEO';
-import { formatConferenceDate, getConferenceYear, useSiteSettings } from '../context/SiteSettingsContext';
+import { formatConferenceDate, getConferenceYear, getActivePillars, isPlanned2027Conference, useSiteSettings } from '../context/SiteSettingsContext';
 
 export default function Sponsors() {
   const { settings } = useSiteSettings();
   const conferenceYear = getConferenceYear(settings);
   const conferenceDateLabel = formatConferenceDate(settings, { month: 'long', day: 'numeric', year: 'numeric' });
+  const planned = isPlanned2027Conference(settings);
   const sponsorshipSubject = `Sponsorship Inquiry - TEDxAmman ${conferenceYear}`;
 
   return (
     <>
       <SEO title="Our Sponsors & Partners - TEDxAmman" description="Meet the sponsors and partners who make TEDxAmman possible. Join leading organizations supporting Ideas Change Everything." />
-      <div className="bg-[#0a0a0a] font-sans text-gray-100 pb-24 overflow-x-hidden">
+      <div className="sponsors-page bg-[#0a0a0a] font-sans text-gray-100 overflow-x-hidden">
 
         {/* ═══════════════════════════════════════════════════════════════
           2026 PARTNERSHIP HERO
           ═══════════════════════════════════════════════════════════════ */}
-        <section className="relative min-h-[100dvh] flex flex-col items-center justify-center text-center px-6 bg-[#0a0a0a] text-white overflow-hidden">
+        <section className="sponsors-hero relative min-h-[100dvh] flex flex-col items-center justify-center text-center px-6 bg-[#0a0a0a] text-white overflow-hidden">
           {/* Background Image */}
           <div className="absolute inset-0 w-full h-full">
             <img src={sponsorHero} alt="TEDxAmman Venue" className="w-full h-full object-cover opacity-30" />
@@ -43,10 +47,10 @@ export default function Sponsors() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6 }}
-            className="relative z-10 inline-flex items-center gap-2 px-5 py-2 rounded-full bg-ted-red/10 backdrop-blur-md border border-ted-red/20 text-white text-sm font-medium tracking-wide mb-8 shadow-[0_0_20px_rgba(230,43,30,0.2)]"
+            className="relative z-10 inline-flex items-center gap-2 text-white text-sm font-medium mb-8"
           >
             <FiGlobe className="w-4 h-4 text-ted-red" />
-            {conferenceDateLabel} · Partnerships Open
+            {conferenceDateLabel} · {settings.statusSponsorships === 'OPEN' ? 'Partnership enquiries open' : 'Partnership information'}
           </motion.div>
 
           <motion.h1
@@ -64,7 +68,7 @@ export default function Sponsors() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="relative z-10 text-lg md:text-xl text-gray-400 font-light max-w-2xl leading-relaxed mb-10"
           >
-            Align your brand with the largest TEDx event in the MENA region. Reach 4,000+ innovators, leaders, and changemakers at the historic Roman Theater.
+            {planned ? 'Partner with the largest TEDx conference in MENA. Connect your work with BEYOND WHY: youth, technology and community. Our developing 2027 conference plans to welcome 4,000+ attendees across three spaces in downtown Amman.' : 'Connect your organization with ideas and conversations at TEDxAmman. Explore partnership opportunities for the upcoming conference.'}
           </motion.p>
 
           {/* Stats row */}
@@ -72,14 +76,14 @@ export default function Sponsors() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="relative z-10 flex flex-wrap items-center justify-center gap-6 mb-12"
+            className="sponsors-hero-stats relative z-10 flex flex-wrap items-center justify-center gap-6 mb-12"
           >
             {[
-              { icon: FiUsers, label: '4,000+ Attendees' },
-              { icon: FiGlobe, label: 'MENA\'s Largest TEDx' },
-              { icon: FiAward, label: 'Global TED Partnership' },
+              { icon: FiUsers, label: planned ? '4,000+ expected attendees' : '4,000+ attendees in 2025' },
+              { icon: FiGlobe, label: 'Three conference pillars' },
+              { icon: FiAward, label: '2025 Global Idea Search host' },
             ].map((item, i) => (
-              <div key={i} className="flex items-center gap-2 bg-white/5 backdrop-blur-sm px-5 py-2.5 rounded-full border border-white/10 text-sm text-gray-300">
+              <div key={i} className="flex items-center gap-2 text-sm text-gray-300">
                 <item.icon className="text-ted-red w-4 h-4" />
                 <span>{item.label}</span>
               </div>
@@ -91,38 +95,42 @@ export default function Sponsors() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
-            className="relative z-10 flex flex-col sm:flex-row items-center gap-4"
+            className="relative z-10 flex flex-wrap items-center justify-center gap-4"
           >
             <a
               href={`mailto:sponsorship@tedxamman.org?subject=${encodeURIComponent(sponsorshipSubject)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-8 py-3.5 bg-ted-red hover:bg-[#e62b1e]/90 text-white rounded-full font-semibold transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.3)] hover:shadow-[0_15px_40px_rgba(230,43,30,0.4)] hover:-translate-y-0.5"
+              className="ted-action flex items-center gap-2 px-8 py-3.5 bg-ted-red hover:bg-[#e62b1e]/90 text-white rounded-full font-semibold transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.3)] hover:shadow-[0_15px_40px_rgba(230,43,30,0.4)] hover:-translate-y-0.5"
             >
-              Become a {conferenceYear} Partner
+              <span className="ted-action-label">Become a {conferenceYear} Partner</span>
               <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
             </a>
             <a
               href="#legacy"
-              className="flex items-center gap-2 px-8 py-3.5 bg-transparent border border-gray-600 hover:border-gray-400 text-gray-300 hover:text-white rounded-full font-semibold transition-colors duration-300"
+              className="ted-action flex items-center gap-2 px-8 py-3.5 bg-transparent border border-gray-600 hover:border-gray-400 text-gray-300 hover:text-white rounded-full font-semibold transition-colors duration-300"
             >
-              View 2025 Partners
+              <span className="ted-action-label">View 2025 Partners</span>
               <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
               </svg>
             </a>
+            <SponsorCallRequest />
           </motion.div>
         </section>
+
+        {planned && <section className="sponsors-collaboration bg-white text-zinc-950 px-6 py-20"><div className="max-w-6xl mx-auto"><p className="text-ted-red text-sm font-bold uppercase tracking-[0.15em]">Potential collaboration</p><h2 className="mt-4 text-4xl font-bold tracking-tight">A purpose for every partnership.</h2><p className="mt-5 max-w-3xl text-zinc-600 leading-relaxed">Help create conversations, practical experiences and lasting community connections. These are proposed collaboration areas; organizations are not being presented as confirmed 2027 partners.</p><div className="grid gap-10 lg:grid-cols-3 mt-12">{getActivePillars(settings).map(pillar => <article key={pillar.id} className="border-t border-zinc-300 pt-6"><h3 className="text-xl font-black">{pillar.title}</h3><p className="mt-4 text-zinc-600 leading-relaxed">{pillar.description}</p><h4 className="mt-6 font-bold">Potential collaborators</h4><p className="mt-2 text-zinc-600">{PILLAR_DETAILS[pillar.id].partners}.</p></article>)}</div></div></section>}
 
         {/* ═══════════════════════════════════════════════════════════════
           2026 SPONSORSHIP TIERS
           ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-24 bg-white border-t border-gray-100 relative">
+        {!planned && (
+        <section className="sponsors-section py-24 bg-white border-t border-gray-100 relative">
           <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ted-red to-transparent" />
           <div className="max-w-6xl mx-auto px-6">
-            <div className="text-center mb-16">
+            <div className="sponsors-section-heading text-center mb-16">
               <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
                 {conferenceYear} Partnership <span className="text-ted-red">Tiers</span>
               </h2>
@@ -218,11 +226,12 @@ export default function Sponsors() {
             </div>
           </div>
         </section>
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════
           2025 IMPACT BRIDGE - Proven Results → 2026 Opportunity
           ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-24 bg-[#0a0a0a] relative overflow-hidden">
+        <section className="sponsors-impact sponsors-section py-24 bg-[#0a0a0a] relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_50%,rgba(230,43,30,0.06),transparent_60%)] pointer-events-none" />
           <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ted-red/40 to-transparent" />
 
@@ -232,9 +241,9 @@ export default function Sponsors() {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="text-center mb-16"
+              className="sponsors-section-heading text-center mb-16"
             >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-ted-red/30 bg-ted-red/5 text-xs font-bold tracking-[0.2em] text-ted-red uppercase mb-6">
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-ted-red uppercase mb-6">
                 <FiAward className="w-3.5 h-3.5" />
                 Proven Impact
               </div>
@@ -247,7 +256,7 @@ export default function Sponsors() {
             </motion.div>
 
             {/* Impact Stats Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-16">
+            <div className="sponsors-impact-stats grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-16">
               {[
                 { stat: '4,000+', label: 'Live Attendees', sub: 'Sold-out capacity' },
                 { stat: '14', label: 'World-Class Speakers', sub: 'Including TED Global finalists' },
@@ -270,12 +279,12 @@ export default function Sponsors() {
             </div>
 
             {/* Highlights */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+            <div className="sponsors-impact-highlights grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
               {[
                 {
                   icon: '🌍',
                   title: 'TED Global Recognition',
-                  desc: 'One of our 2025 Global Idea Search speakers was selected as an official speaker at TED 2026 in Vancouver - a first for any TEDx event in the MENA region.',
+                  desc: 'One of our 2025 Global Idea Search speakers was selected as an official speaker at TED 2026 in Vancouver.',
                 },
                 {
                   icon: '📺',
@@ -284,8 +293,8 @@ export default function Sponsors() {
                 },
                 {
                   icon: '🎪',
-                  title: 'UNESCO Heritage Venue',
-                  desc: 'The 2,000-year-old Roman Theater - a 6,000-seat UNESCO World Heritage site - gave every sponsor a backdrop no other event in the region can offer.',
+                  title: 'Historic Amman Venue',
+                  desc: 'The Roman Theatre brought the 2025 conference into a historic setting in downtown Amman.',
                 },
               ].map((item, i) => (
                 <motion.div
@@ -308,7 +317,7 @@ export default function Sponsors() {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="bg-gradient-to-r from-ted-red/10 via-ted-red/5 to-ted-red/10 border border-ted-red/20 rounded-2xl p-8 md:p-12 text-center"
+              className="sponsors-opportunity bg-gradient-to-r from-ted-red/10 via-ted-red/5 to-ted-red/10 border border-ted-red/20 rounded-2xl p-8 md:p-12 text-center"
             >
               <h3 className="text-2xl md:text-3xl font-black text-white mb-4">
                 Why {conferenceYear} is an <span className="text-ted-red">Even Bigger</span> Opportunity
@@ -324,7 +333,7 @@ export default function Sponsors() {
                   '🌐 International Sponsor Interest',
                   '🏛️ Same Iconic Venue'
                 ].map((item, i) => (
-                  <span key={i} className="px-4 py-2 bg-white/5 border border-white/10 rounded-full text-sm text-gray-300">
+                  <span key={i} className="text-sm text-gray-300">
                     {item}
                   </span>
                 ))}
@@ -333,9 +342,9 @@ export default function Sponsors() {
                 href={`mailto:sponsorship@tedxamman.org?subject=${encodeURIComponent(sponsorshipSubject)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-10 py-4 bg-ted-red hover:bg-red-700 text-white rounded-full font-bold text-lg tracking-wide transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.4)] hover:shadow-[0_16px_40px_rgba(230,43,30,0.5)] hover:-translate-y-1"
+                className="ted-action inline-flex items-center gap-2 px-10 py-4 bg-ted-red hover:bg-red-700 text-white rounded-full font-bold text-lg tracking-wide transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.4)] hover:shadow-[0_16px_40px_rgba(230,43,30,0.5)] hover:-translate-y-1"
               >
-                Secure Your {conferenceYear} Partnership
+                <span className="ted-action-label">Secure Your {conferenceYear} Partnership</span>
                 <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
               </a>
             </motion.div>
@@ -345,14 +354,14 @@ export default function Sponsors() {
         {/* ═══════════════════════════════════════════════════════════════
           2025 ARCHIVE DIVIDER
           ═══════════════════════════════════════════════════════════════ */}
-        <div id="legacy" className="pt-24 bg-gray-50 border-t-2 border-ted-red/20">
+        <div id="legacy" className="sponsors-legacy pt-24 bg-gray-50 border-t-2 border-ted-red/20">
           <div className="max-w-4xl mx-auto px-6 text-center">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-gray-200 bg-white text-xs font-bold tracking-[0.2em] text-gray-500 uppercase mb-6 shadow-sm">
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-gray-500 uppercase mb-6">
                 <FiClock className="w-3.5 h-3.5 text-ted-red" />
                 2025 Edition
               </div>
@@ -370,7 +379,7 @@ export default function Sponsors() {
         <div id="partners" className="bg-gray-50">
 
           {/* 3. VIP Premium Sponsor */}
-          <section className="py-12 px-6 max-w-6xl mx-auto">
+          <section className="sponsors-vip py-12 px-6 max-w-6xl mx-auto">
             <div className="flex items-center justify-center gap-4 mb-10">
               <div className="w-20 md:w-32 h-px bg-gradient-to-r from-transparent to-yellow-400" />
               <span className="text-xl md:text-2xl font-bold text-yellow-600">VIP Premium Sponsor</span>
@@ -389,10 +398,10 @@ export default function Sponsors() {
                 VIP PREMIUM
               </div>
 
-              <div className="p-8 md:p-14 flex flex-col md:flex-row gap-10 md:gap-14 items-center">
+              <div className="sponsors-vip-layout p-8 md:p-14 flex flex-col md:flex-row gap-10 md:gap-14 items-center">
                 {/* Logo */}
                 <div className="w-full md:w-1/3 flex-shrink-0">
-                  <div className="bg-gray-50 border border-gray-100 w-full aspect-square rounded-2xl shadow-sm flex items-center justify-center p-8">
+                  <div className="sponsors-vip-logo bg-gray-50 border border-gray-100 w-full aspect-square rounded-2xl shadow-sm flex items-center justify-center p-8">
                     <img src={ingotLogo} alt="INGOT Financial Brokers" className="w-full h-auto max-w-[200px] object-contain" />
                   </div>
                 </div>
@@ -414,7 +423,7 @@ export default function Sponsors() {
             </motion.div>
           </section>
 
-          <section className="py-12 px-6 max-w-4xl mx-auto text-center">
+          <section className="sponsors-empty-category py-12 px-6 max-w-4xl mx-auto text-center">
             <div className="inline-flex items-center gap-4 mb-8">
               <div className="w-16 h-px bg-gradient-to-r from-transparent to-gray-300" />
               <h2 className="text-xl md:text-2xl font-bold text-gray-400 tracking-wide">Industry Exclusive</h2>
@@ -426,7 +435,7 @@ export default function Sponsors() {
           </section>
 
           {/* 5. Official Sponsors */}
-          <section className="py-16 px-6 max-w-6xl mx-auto">
+          <section className="sponsors-partner-section py-16 px-6 max-w-6xl mx-auto">
             <div className="flex items-center justify-center gap-4 mb-10">
               <div className="w-20 md:w-32 h-px bg-gradient-to-r from-transparent to-ted-red" />
               <span className="text-xl md:text-2xl font-bold text-ted-red">Official Sponsors</span>
@@ -434,16 +443,16 @@ export default function Sponsors() {
             </div>
             <p className="text-center text-gray-500 mb-14 -mt-8">Strategic Partnerships</p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 auto-rows-fr">
+            <div className="sponsors-partner-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 auto-rows-fr">
               {/* PSUT */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
                 className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
               >
-                <div className="w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
+                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
                   <img src={psutLogo} alt="Princess Sumaya University for Technology (PSUT)" className="w-auto h-20 max-w-[80%] object-contain" />
                 </div>
-                <div className="p-6 flex flex-col flex-grow">
+                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
                   <h3 className="text-lg font-bold text-gray-900 mb-1">Princess Sumaya University for Technology (PSUT)</h3>
                   <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Educational Partner</p>
                   <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
@@ -462,10 +471,10 @@ export default function Sponsors() {
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }}
                 className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
               >
-                <div className="w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
+                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
                   <img src={mercedesLogo} alt="Mercedes-Benz by T. Gargour & Fils" className="w-auto h-20 max-w-[80%] object-contain" />
                 </div>
-                <div className="p-6 flex flex-col flex-grow">
+                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
                   <h3 className="text-lg font-bold text-gray-900 mb-1">Mercedes-Benz by T. Gargour & Fils</h3>
                   <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Automotive Sponsor</p>
                   <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
@@ -484,10 +493,10 @@ export default function Sponsors() {
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 }}
                 className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
               >
-                <div className="w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
+                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
                   <img src={signiaLogo} alt="Signia by Hilton Amman" className="w-auto h-20 max-w-[80%] object-contain" />
                 </div>
-                <div className="p-6 flex flex-col flex-grow">
+                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
                   <h3 className="text-lg font-bold text-gray-900 mb-1">Signia by Hilton Amman</h3>
                   <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Hospitality Partner</p>
                   <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
@@ -506,10 +515,10 @@ export default function Sponsors() {
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
                 className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
               >
-                <div className="w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
+                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
                   <img src={smartLogo} alt="Smart by Mercedes-Benz" className="w-auto h-20 max-w-[80%] object-contain" />
                 </div>
-                <div className="p-6 flex flex-col flex-grow">
+                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
                   <h3 className="text-lg font-bold text-gray-900 mb-1">Smart by Mercedes-Benz</h3>
                   <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Automotive Sponsor</p>
                   <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
@@ -528,10 +537,10 @@ export default function Sponsors() {
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }}
                 className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
               >
-                <div className="w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
+                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
                   <img src={almamlakaLogo} alt="Al Mamlaka TV" className="w-auto h-20 max-w-[80%] object-contain" />
                 </div>
-                <div className="p-6 flex flex-col flex-grow">
+                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
                   <h3 className="text-lg font-bold text-gray-900 mb-1">Al Mamlaka TV</h3>
                   <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Media Partner</p>
                   <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
@@ -545,13 +554,11 @@ export default function Sponsors() {
                 </div>
               </motion.div>
 
-
-
             </div>
           </section>
 
           {/* 6. Supporting Sponsors */}
-          <section className="py-16 px-6 max-w-6xl mx-auto">
+          <section className="sponsors-partner-section py-16 px-6 max-w-6xl mx-auto">
             <div className="flex items-center justify-center gap-4 mb-10">
               <div className="w-20 md:w-32 h-px bg-gradient-to-r from-transparent to-ted-red" />
               <span className="text-xl md:text-2xl font-bold text-ted-red">Supporting Sponsors</span>
@@ -559,16 +566,16 @@ export default function Sponsors() {
             </div>
             <p className="text-center text-gray-500 mb-14 -mt-8">Valuable Contributors</p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 auto-rows-fr">
+            <div className="sponsors-partner-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 auto-rows-fr">
               {/* Uncle Osaka */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
                 className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
               >
-                <div className="w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
+                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
                   <img src={uncleOsakaLogo} alt="Uncle Osaka" className="w-auto h-20 max-w-[80%] object-contain" />
                 </div>
-                <div className="p-6 flex flex-col flex-grow">
+                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
                   <h3 className="text-lg font-bold text-gray-900 mb-1">Uncle Osaka</h3>
                   <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Coffee & Sweets Sponsor</p>
                   <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">Jordan's beloved coffee brand, bringing authentic Arabic coffee culture and premium quality to every cup.</p>
@@ -583,10 +590,10 @@ export default function Sponsors() {
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }}
                 className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
               >
-                <div className="w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
+                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
                   <img src={jeenyLogo} alt="Jeeny" className="w-auto h-20 max-w-[80%] object-contain" />
                 </div>
-                <div className="p-6 flex flex-col flex-grow">
+                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
                   <h3 className="text-lg font-bold text-gray-900 mb-1">Jeeny</h3>
                   <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Transportation Sponsor</p>
                   <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">Revolutionizing urban transportation with smart, accessible, and community-focused mobility solutions.</p>
@@ -601,10 +608,10 @@ export default function Sponsors() {
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 }}
                 className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
               >
-                <div className="w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
+                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
                   <img src={quillLogo} alt="Quill" className="w-auto h-20 max-w-[80%] object-contain" />
                 </div>
-                <div className="p-6 flex flex-col flex-grow">
+                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
                   <h3 className="text-lg font-bold text-gray-900 mb-1">Quill</h3>
                   <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Robotics Sponsor</p>
                   <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
@@ -621,7 +628,7 @@ export default function Sponsors() {
           </section>
 
           {/* 7. Closing Gratitude -2025 Edition */}
-          <section className="py-20 px-6 bg-gray-50">
+          <section className="sponsors-gratitude sponsors-section py-20 px-6 bg-gray-50">
             <div className="max-w-4xl mx-auto text-center">
               <h2 className="text-3xl font-bold text-gray-900 mb-8">Thank You - <span className="text-ted-red">2025 Edition</span></h2>
               <div className="space-y-4 text-gray-600 text-lg leading-relaxed">
@@ -632,7 +639,7 @@ export default function Sponsors() {
           </section>
 
           {/* 8. Final CTA -2026 */}
-          <section className="py-24 px-6 bg-gradient-to-br from-[#0a0a0a] via-[#150303] to-[#0a0a0a] relative overflow-hidden">
+          <section className="sponsors-final sponsors-section py-24 px-6 bg-gradient-to-br from-[#0a0a0a] via-[#150303] to-[#0a0a0a] relative overflow-hidden">
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(230,43,30,0.15),transparent_70%)] pointer-events-none" />
             <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ted-red/60 to-transparent" />
             <div className="max-w-4xl mx-auto text-center relative z-10">
@@ -647,9 +654,9 @@ export default function Sponsors() {
                   : 'Partner with us to create the largest TEDx event in the MENA region and help spread ideas worth sharing to 4,000+ changemakers.'}
               </p>
               {settings.statusSponsorships !== 'CLOSED' && (
-                <a href={`mailto:sponsors@TEDxAmman.org?subject=${encodeURIComponent(sponsorshipSubject)}`} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-10 py-4 bg-ted-red hover:bg-red-700 text-white rounded-full font-bold text-lg tracking-wide transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.4)] hover:shadow-[0_16px_40px_rgba(230,43,30,0.5)] hover:-translate-y-1">
-                  Become a {conferenceYear} Partner
+                <a href={`mailto:sponsorship@tedxamman.org?subject=${encodeURIComponent(sponsorshipSubject)}`} target="_blank" rel="noopener noreferrer"
+                  className="ted-action inline-flex items-center gap-2 px-10 py-4 bg-ted-red hover:bg-red-700 text-white rounded-full font-bold text-lg tracking-wide transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.4)] hover:shadow-[0_16px_40px_rgba(230,43,30,0.5)] hover:-translate-y-1">
+                  <span className="ted-action-label">Become a {conferenceYear} Partner</span>
                   <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
                 </a>
               )}
