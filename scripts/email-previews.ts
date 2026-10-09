@@ -1,3 +1,5 @@
+import {renderSponsorCallConfirmation} from '../netlify/shared/sponsor-call';
+import {renderTeamAnnouncement,renderTeamRequirementReminder} from '../netlify/shared/team-communication-emails';
 import { mkdirSync,writeFileSync } from 'node:fs';
 import { prepareEmailPresentation,renderAnnouncementEmail } from '../netlify/shared/email-presentation';
 import { renderInvitationEmail } from '../netlify/shared/invitation-email-templates';
@@ -7,6 +9,9 @@ import { buildInterviewAcceptanceEmail } from '../netlify/shared/interview-decis
 const folder = 'tmp/email-previews';
 mkdirSync(folder,{recursive:true});
 const previews:Record<string,string> = {
+  'sponsor-call-confirmation':renderSponsorCallConfirmation({requestKey:'11111111-1111-4111-8111-111111111111',name:'Alex Morgan',email:'alex@example.test',phone:'+962 7 9000 0000',company:'Example Studio',position:'Partnerships Director',message:'We would like to explore supporting the Partners Village and experiences around responsible technology.'}),
+  'team-requirements':renderTeamRequirementReminder('Synthetic Team Member',['ted_profile','signedNdaEnglish']),
+  'team-2027-announcement':renderTeamAnnouncement('TEDxAmman 2027 — Beyond Why','Thank you for helping turn curiosity into action. Please review the planned event information below.','Synthetic Team Member'),
   broadcast:renderAnnouncementEmail('An update from TEDxAmman','Hello from the organizing team,\n\nThank you for being part of our community. We will share the next conference announcements through our official website: https://tedxamman.org/\n\nSee you in Amman,\nThe TEDxAmman team'),
   'organizer-broadcast':renderAnnouncementEmail('TEDxAmman 2027 Organizers Update','Dear team,\n\nThank you for the care and energy you continue to bring to TEDxAmman. Please review this week\'s priorities and reply to your team lead with any questions.\n\nWith appreciation,\nTEDxAmman Management Team',{organizerAudience:true}),
   'announcement-arabic':renderAnnouncementEmail('أخبار TEDxAmman','أهلاً بكم،\n\nيسعدنا أن نشارككم آخر أخبار TEDxAmman. تابعوا التفاصيل عبر موقعنا الرسمي:\nhttps://tedxamman.org/\n\nنراكم قريباً في عمّان،\nفريق TEDxAmman'),

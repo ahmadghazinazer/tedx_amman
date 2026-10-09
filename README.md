@@ -66,7 +66,7 @@ Deploy the frontend and Functions together using `netlify.toml`:
 
 Configure credentials in Netlify environment settings and enable Netlify Forms detection. A static `dist` upload alone does not include the backend changes.
 
-For the existing database, **apply phase 27, then phase 28 before deploying this version**. They depend on the earlier project migrations; they are not standalone database installers. Follow the [deployment checklist](docs/NETLIFY_UPLOAD_2026-10-04.md) for migration verification, environment setup and controlled integration checks. GitHub upload does not apply SQL migrations or deploy the website.
+For the existing database, **ensure phases 27–31 are installed before deploying this version**. They were applied to the existing TEDxAmman database on 3 October 2026. Other installations must apply them in order. They depend on the earlier project migrations; they are not standalone database installers. Phase 29 prevents overlapping interview slots and saves new slots together with their audit record. Phase 30 hardens database permissions and adds missing foreign-key indexes. Phase 31 keeps interview overlap locks separate from invitation processing. Follow the [deployment checklist](docs/NETLIFY_UPLOAD_2026-10-04.md) for migration verification, environment setup and controlled integration checks. GitHub upload does not apply SQL migrations or deploy the website.
 
 Public card/wallet checkout remains pending until an authorized admin verifies payment; an authenticated bank-settlement callback is not implemented. Webhook configuration and signed test pings work, while automatic event delivery is not implemented. Volunteer and talk submissions use Netlify Forms. These limits are documented in the audit.
 

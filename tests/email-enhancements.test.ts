@@ -329,3 +329,26 @@ test('TOTP authentication accepts normal drift but only diagnoses a two-minute c
   assert.equal(verifyTotpCode(secret, drifted), false);
   assert.equal(verifyTotpCode(secret, drifted, 6), true);
 });
+
+test('retried interview reminders skip booked, used, expired and changed candidates before SMTP',async()=>{
+  const original={email:'candidate@example.test',decision_status:'pending',invitation_job_id:'original-job',invitation_token_id:'token'};
+  const activeToken={id:'token',token_type:'interview',status:'active',use_count:0,last_used_at:null,expires_at:null};
+  const encrypted=encryptEmailPayload({subject:'Reminder',html:'<p>Original personal code</p>',audience:'INTERVIEW_REMINDER'},'reminder-batch');
+  for(const scenario of ['eligible','booked','used','expired','decision','replaced','lookup-error','missing-context']){
+    let smtpCalls=0;let status='';
+    const db={from:(table:string)=>{
+      const candidate={...original,decision_status:scenario==='decision'?'approved':'pending',invitation_job_id:scenario==='replaced'?'different-job':'original-job'};
+      const token={...activeToken,use_count:scenario==='used'?1:0,expires_at:scenario==='expired'?'2020-01-01':null};
+      const data=table==='email_delivery_batches'?{payload:null,requested_by:'admin',email_type:'INTERVIEW_SCHEDULING_REMINDER'}:
+        table==='interview_candidates'?candidate:table==='invitation_tokens'?token:
+        table==='interview_slots'?(scenario==='booked'?[{id:'booked-slot'}]:[]):[];
+      const result={data,error:scenario==='lookup-error'&&table==='interview_slots'?{message:'unavailable'}:null};
+      const chain={select:()=>chain,eq:()=>chain,ilike:()=>chain,limit:async()=>result,maybeSingle:async()=>result,single:async()=>result};
+      return chain;
+    },rpc:async(_name:string,args:{p_status:string})=>{status=args.p_status;return {data:true,error:null};}} as unknown as SupabaseClient;
+    await processEmailJob(db,{id:'reminder-job',batch_id:'reminder-batch',recipient:'candidate@example.test',lease_token:'lease',attempts:2,payload:encrypted,
+      context:scenario==='missing-context'?{}:{kind:'INTERVIEW_REMINDER',candidateId:'candidate',tokenId:'token',originalJobId:'original-job'}},async()=>{smtpCalls++;return {success:true,deliveryStatus:'SENT',attempts:1};});
+    assert.equal(smtpCalls,scenario==='eligible'?1:0,scenario);
+    assert.equal(status,scenario==='eligible'?'SENT':['lookup-error','missing-context'].includes(scenario)?'FAILED':'SKIPPED',scenario);
+  }
+});
