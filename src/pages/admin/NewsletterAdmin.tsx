@@ -2,13 +2,14 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Newspaper, Download, Loader2, Copy, Send, Search,
-  Check, Mail, Eye, EyeOff, X, Users, AlertCircle, CheckCircle2
+  Check, Mail, Eye, EyeOff, X, Users, AlertCircle, CheckCircle2, RefreshCw
 } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { fetchNetlifyFunction } from '../../utils/api';
 import { broadcastRequestKey,completeBroadcastRequest } from '../../utils/broadcast-request';
 import EmailPreview from '../../components/admin/EmailPreview';
+import EmailDeliveryQueue from '../../components/admin/EmailDeliveryQueue';
 
 interface Subscriber {
   id: string;
@@ -21,6 +22,7 @@ interface Subscriber {
 export default function NewsletterAdmin() {
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'active' | 'subscribed' | 'unsubscribed'>('ALL');
   const [copied, setCopied] = useState(false);
@@ -52,8 +54,9 @@ export default function NewsletterAdmin() {
       });
       if (!response.ok) throw new Error('Unable to load subscribers.');
       setSubscribers(await response.json());
+      setError('');
     } catch {
-      showToast('Unable to load subscribers. Please try again.', 'error');
+      setError('Unable to load subscribers. Displayed data may be out of date.');
     } finally { setLoading(false); }
   };
 
@@ -74,13 +77,14 @@ export default function NewsletterAdmin() {
   }, [subscribers, searchTerm, statusFilter]);
 
   // Extraction: Copy All Emails to Clipboard
-  const handleCopyEmails = () => {
+  const handleCopyEmails = async () => {
     const emails = activeSubscribers.map(s => s.email).join(', ');
     if (!emails) {
       showToast('No active subscriber emails to copy.', 'info');
       return;
     }
-    navigator.clipboard.writeText(emails);
+    try { await navigator.clipboard.writeText(emails); }
+    catch { showToast('Clipboard access was denied. Use CSV or Excel export instead.', 'error'); return; }
     setCopied(true);
     showToast(`Copied ${activeSubscribers.length} email addresses to clipboard!`, 'success');
     setTimeout(() => setCopied(false), 2500);
@@ -257,10 +261,11 @@ export default function NewsletterAdmin() {
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-3">
+          <button disabled={loading} onClick={fetchSubscribers} className="bg-zinc-800 text-white px-3.5 py-2 rounded-lg flex items-center gap-2 text-sm disabled:opacity-50"><RefreshCw size={16} /> Refresh</button>
           {/* Copy All Emails */}
           <button
             onClick={handleCopyEmails}
-            disabled={loading || activeSubscribers.length === 0}
+            disabled={loading || !!error || activeSubscribers.length === 0}
             className="bg-zinc-800 hover:bg-zinc-700 text-white px-3.5 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 text-sm disabled:opacity-50"
             title="Copy all active subscriber emails as comma-separated list"
           >
@@ -271,7 +276,7 @@ export default function NewsletterAdmin() {
           {/* Export CSV */}
           <button
             onClick={exportToCsv}
-            disabled={loading || subscribers.length === 0}
+            disabled={loading || !!error || filteredSubscribers.length === 0}
             className="bg-zinc-800 hover:bg-zinc-700 text-white px-3.5 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 text-sm disabled:opacity-50"
           >
             <Download size={16} />
@@ -281,7 +286,7 @@ export default function NewsletterAdmin() {
           {/* Export Excel */}
           <button
             onClick={exportToExcel}
-            disabled={loading || subscribers.length === 0}
+            disabled={loading || !!error || filteredSubscribers.length === 0}
             className="bg-zinc-800 hover:bg-zinc-700 text-white px-3.5 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 text-sm disabled:opacity-50"
           >
             <Download size={16} />
@@ -291,7 +296,7 @@ export default function NewsletterAdmin() {
           {/* Send Broadcast */}
           <button
             onClick={() => setIsBroadcastOpen(true)}
-            disabled={loading || activeSubscribers.length === 0}
+            disabled={loading || !!error || activeSubscribers.length === 0}
             className="bg-ted-red hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold transition-all shadow-lg shadow-ted-red/20 flex items-center gap-2 text-sm disabled:opacity-50"
           >
             <Send size={16} />
@@ -301,6 +306,8 @@ export default function NewsletterAdmin() {
       </div>
 
       {/* Stats and Search Controls */}
+      {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-950/20 p-4 text-sm text-red-300">{error} Use Refresh to retry.</p>}
+      <div className="mb-6"><EmailDeliveryQueue /></div>
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl flex items-center justify-between">
           <div>

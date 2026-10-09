@@ -1,48 +1,57 @@
-import { useCallback,useEffect,useState } from 'react';
+import { useCallback,useEffect,useRef,useState } from 'react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { fetchNetlifyFunction } from '../../utils/api';
 
 interface Batch { id:string;subject:string;created_at:string;counts:Record<string,number>;issues:{id:string;recipient:string;status:string;last_error:string}[] }
 
-export default function EmailDeliveryQueue() {
+export default function EmailDeliveryQueue({scope}: {scope?: 'interviews' | 'onboarding' | 'team'} = {}) {
   const {token,user} = useAdminAuth();
-  const permitted = ['Super Admin','Communications Lead'].includes(user?.role || '');
+  const permitted = ['Super Admin','Communications Lead','Ticketing Manager'].includes(user?.role || '');
   const [batches,setBatches] = useState<Batch[]>([]);
   const [error,setError] = useState('');
   const [enabled,setEnabled] = useState(false);
   const [busy,setBusy] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const requestSequence = useRef(0);
+  const actionPending = useRef(false);
   const refresh = useCallback(async () => {
     if (!permitted) return;
+    const sequence = ++requestSequence.current;
     try {
-      const response = await fetchNetlifyFunction('admin-email-jobs',{headers:{Authorization:`Bearer ${token}`}});
+      const response = await fetchNetlifyFunction(`admin-email-jobs${scope ? `?scope=${scope}` : ''}`,{headers:{Authorization:`Bearer ${token}`}});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to load email queue');
+      if (sequence !== requestSequence.current) return;
+      if (!Array.isArray(data.batches)) throw new Error('Invalid email queue response');
       setBatches(data.batches);setEnabled(data.enabled);setError('');
-    } catch (error) {setError(error instanceof Error ? error.message : 'Unable to load queue');}
-  },[token,permitted]);
+    } catch (error) {if (sequence === requestSequence.current) setError(error instanceof Error ? error.message : 'Unable to load queue');}
+    finally { if (sequence === requestSequence.current) setLoading(false); }
+  },[token,permitted,scope]);
   useEffect(() => {
     void refresh();
     const timer = window.setInterval(() => { if (!document.hidden) void refresh(); },30_000);
-    return () => clearInterval(timer);
+    return () => { clearInterval(timer); requestSequence.current++; };
   },[refresh]);
   if (!permitted) return null;
   const act = async (batch:Batch,action:'retry'|'cancel') => {
     const prompt = action === 'retry' ? 'Retry failed deliveries? Resolve the underlying problem first. Messages needing review will not be resent.' : 'Cancel messages that are still queued? Messages already being sent cannot be recalled.';
-    if (!window.confirm(prompt)) return;
+    if (actionPending.current || !window.confirm(prompt)) return;
+    actionPending.current = true; requestSequence.current++;
     setBusy(true);
     try {
-      const response = await fetchNetlifyFunction('admin-email-jobs',{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({batchId:batch.id,action})});
+      const response = await fetchNetlifyFunction(`admin-email-jobs${scope ? `?scope=${scope}` : ''}`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({batchId:batch.id,action})});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to update queue');
       await refresh();
     } catch(error) { setError(error instanceof Error ? error.message : 'Unable to update queue'); }
-    finally { setBusy(false); }
+    finally { actionPending.current = false; setBusy(false); }
   };
-  return <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-4 space-y-4" aria-label="Broadcast delivery queue">
-    <div className="flex items-center justify-between gap-3"><h2 className="font-bold text-white">Broadcast delivery queue</h2><button type="button" onClick={() => void refresh()} className="text-sm text-gray-300 underline">Refresh</button></div>
+  return <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-4 space-y-4" aria-label="Email delivery queue">
+    <div className="flex items-center justify-between gap-3"><h2 className="font-bold text-white">{scope === 'team' ? 'Team email delivery' : scope === 'onboarding' ? 'Onboarding email delivery' : scope ? 'Interview email delivery' : 'Email delivery queue'}</h2><button type="button" disabled={busy} onClick={() => void refresh()} className="text-sm text-gray-300 underline">Refresh queue</button></div>
     <p className="text-sm text-gray-400">{enabled ? 'Delivery continues in the background. If SMTP verification fails, messages wait here until it is fixed in SMTP Profiles. Sent means accepted by the mail server; inbox delivery may differ.' : 'Queue delivery is paused until enabled in the server settings.'}</p>
     {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-    {!error && !batches.length && <p className="text-sm text-gray-500">No broadcasts queued yet.</p>}
+    {loading && <p role="status" className="text-sm text-gray-400">Loading delivery status…</p>}
+    {!loading && !error && !batches.length && <p className="text-sm text-gray-500">No email batches to display.</p>}
     {batches.map(batch => <article key={batch.id} className="border-t border-zinc-800 pt-4 space-y-2">
       <h3 className="font-semibold text-white break-words">{batch.subject}</h3>
       <p className="text-xs text-gray-500">{new Date(batch.created_at).toLocaleString()}</p>

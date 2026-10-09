@@ -73,6 +73,7 @@ export default function AuditLogs() {
       if (!response.ok) throw new Error('Failed to fetch audit logs');
       const data = await response.json();
       setLogs(data || []);
+      setError('');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to fetch audit logs');
     } finally {
@@ -232,7 +233,7 @@ export default function AuditLogs() {
             <History size={22} className="text-ted-red" /> System Audit Logs
           </h1>
           <p className="text-gray-500 text-xs mt-1">
-            Immutable ledger · {filteredLogs.length} records{hasActiveFilters ? ' (filtered)' : ''}
+            Audit history · {filteredLogs.length} of the latest 500 records{hasActiveFilters ? ' (filtered)' : ''}
           </p>
         </div>
         <div className="flex gap-2">

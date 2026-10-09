@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { downloadExcel } from '../../utils/excel-export';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2, ChevronRight, Download, ExternalLink, FileCheck2, FileText,
   Image as ImageIcon, Loader2, Megaphone, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../components/Toast';
 import { fetchNetlifyFunction } from '../../utils/api';
 
 type DocumentMeta = { path: string; name: string; type: string; size: number; sha256: string };
 type Registration = {
-  id: string; first_name: string; last_name: string; email: string; phone: string; address: string;
+  updated_at:string; id: string; first_name: string; last_name: string; email: string; phone: string; address: string;
   gender: string; date_of_birth: string; tshirt_size: string; hoodie_size: string; pants_size: string;
   shoe_size: string; attended_tedx: string; attended_details?: string; organized_tedx: string;
   organized_event_name?: string; preferred_position: string; motivation: string; linkedin?: string;
@@ -38,6 +39,8 @@ const statusClass = (status: string) => status === 'verified' || status === 'sen
 
 export default function OrganizerRegistrations() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const deepLinkOpened = useRef(false);
   const { token, user } = useAdminAuth();
   const { showToast } = useToast();
   const [items, setItems] = useState<Registration[]>([]);
@@ -67,9 +70,17 @@ export default function OrganizerRegistrations() {
   }, [token, showToast, auth]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const id = searchParams.get('registrationId');
+    if (id && items.length && !deepLinkOpened.current) {
+      const file = items.find(item => item.id === id);
+      if (file) { setSelected(file); deepLinkOpened.current = true; }
+    }
+  }, [items, searchParams]);
 
   useEffect(() => {
     if (!selected) return;
+    let cancelled = false;
     setReviewStatus(selected.review_status);
     setNdaEnglishStatus(selected.nda_english_status);
     setNdaArabicStatus(selected.nda_arabic_status);
@@ -80,10 +91,11 @@ export default function OrganizerRegistrations() {
         try {
           const response = await fetchNetlifyFunction(`admin-organizer-registrations?id=${encodeURIComponent(selected.id)}&document=formalPhoto`, { headers: auth });
           const payload = await response.json().catch(() => ({}));
-          if (response.ok) setPhotoUrl(payload.url || '');
-        } catch { setPhotoUrl(''); }
+          if (response.ok && !cancelled) setPhotoUrl(payload.url || '');
+        } catch { if (!cancelled) setPhotoUrl(''); }
       })();
     }
+    return () => { cancelled = true; };
   }, [selected, auth]);
 
   const filtered = useMemo(() => items.filter(item => {
@@ -109,9 +121,19 @@ export default function OrganizerRegistrations() {
     } catch (error) { showToast(error instanceof Error ? error.message : 'Unable to open this document.', 'error'); }
   }
 
+  const exportEndpoint=(format:string)=>`admin-organizer-registrations?${new URLSearchParams({export:format,search:search.trim(),status:filter})}`;
+  async function exportXlsx() {
+    try {
+      const response=await fetchNetlifyFunction(exportEndpoint('excel'),{headers:auth});const data=await response.json();if(!response.ok)throw new Error(data.error || 'Export was not authorized.');const rows:Registration[]=data.registrations || [];
+      const fields: Array<[string,keyof Registration]> = [['Reference','id'],['First name','first_name'],['Last name','last_name'],['Email','email'],['Phone','phone'],['Address','address'],['Gender','gender'],['Date of birth','date_of_birth'],['T-shirt','tshirt_size'],['Hoodie','hoodie_size'],['Pants','pants_size'],['Shoes','shoe_size'],['Attended TEDx','attended_tedx'],['Attended details','attended_details'],['Organized TEDx','organized_tedx'],['Organized event','organized_event_name'],['Preferred role','preferred_position'],['Motivation','motivation'],['LinkedIn','linkedin'],['TED profile name','ted_profile_name'],['TED profile URL','ted_profile_url'],['Notes','notes'],['Review status','review_status'],['Review notes','review_notes'],['English NDA','nda_english_status'],['Arabic NDA','nda_arabic_status'],['Submitted','submitted_at']];
+      const received=['formalPhoto','cvResume','signedNdaEnglish','signedNdaArabic'];
+      await downloadExcel(`TEDxAmman_Organizer_Files_${new Date().toISOString().slice(0,10)}.xlsx`,[...fields.map(([label])=>label),...received.map(key=>`${key} received`)],rows.map(item=>[...fields.map(([,key])=>item[key]),...received.map(key=>item.documents?.[key]?.path?'Yes':'No')]));
+      showToast('Organizer files exported to Excel. Keep this private file secure.','success');
+    } catch(error){showToast(error instanceof Error?error.message:'Export failed','error');}
+  }
   async function exportCsv() {
     try {
-      const response = await fetchNetlifyFunction('admin-organizer-registrations?export=csv', { headers: auth });
+      const response = await fetchNetlifyFunction(exportEndpoint('csv'), { headers: auth });
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Unable to export registrations.');
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
@@ -166,7 +188,7 @@ export default function OrganizerRegistrations() {
     try {
       const response = await fetchNetlifyFunction('admin-organizer-registrations', {
         method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: selected.id, reviewStatus, ndaEnglishStatus, ndaArabicStatus, reviewNotes, requestKey: needsCorrection ? crypto.randomUUID() : undefined }),
+        body: JSON.stringify({ id: selected.id, reviewStatus, ndaEnglishStatus, ndaArabicStatus, reviewNotes, previousUpdatedAt:selected.updated_at, requestKey: needsCorrection ? crypto.randomUUID() : undefined }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || 'Unable to save the review.');
@@ -188,7 +210,7 @@ export default function OrganizerRegistrations() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <button onClick={() => void load()} disabled={loading} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-50"><RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh</button>
           <button onClick={() => navigate('/admin/broadcast?audience=ORGANIZERS_VERIFIED')} disabled={!stats.verified} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-ted-red/40 bg-ted-red/10 px-4 text-sm font-bold text-red-200 hover:bg-ted-red/20 disabled:opacity-50"><Megaphone size={16} /> Email verified organizers</button>
-          <button onClick={() => void exportCsv()} disabled={!items.length} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-ted-red px-4 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50"><Download size={16} /> Export all data</button>
+          <button onClick={() => void exportXlsx()} disabled={!filtered.length} className="inline-flex min-h-11 gap-2 items-center rounded-xl border border-white/10 px-4 text-sm"><Download size={16}/>Export Excel (filtered)</button><button onClick={() => void exportCsv()} disabled={!filtered.length} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-ted-red px-4 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50"><Download size={16} /> CSV (filtered)</button>
         </div>
       </div>
 

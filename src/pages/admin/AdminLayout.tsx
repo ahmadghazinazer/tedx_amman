@@ -1,6 +1,6 @@
 import { adminFetch } from '../../utils/admin-fetch';
-import { canAccessAdminRoute } from '../../utils/admin-permissions';
-import React, { useState, useEffect } from 'react';
+import { canAccessAdminRoute, adminLandingPage } from '../../utils/admin-permissions';
+import React, { useState, useEffect, useRef } from 'react';
 import { Navigate, Outlet, Link, useLocation } from 'react-router-dom';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { ToastProvider } from '../../components/Toast';
@@ -39,18 +39,23 @@ import {
   Search,
 } from 'lucide-react';
 import { formatConferenceDate, getConferenceYear, useSiteSettings } from '../../context/SiteSettingsContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 
 import MandatoryTotpSetupGate from '../../components/admin/MandatoryTotpSetupGate';
 import OmniSearch from '../../components/admin/OmniSearch';
+import '../../components/admin/OperationsUI.css';
 
 export default function AdminLayout() {
   const { isAuthenticated, user, logout, token, updateUser } = useAdminAuth();
   const { settings } = useSiteSettings();
   const conferenceYear = getConferenceYear(settings);
+  const reducedMotion = useReducedMotion();
   const location = useLocation();
+  const sidebarRef = useRef<HTMLElement | null>(null);
+  const navigationButtonRef = useRef<HTMLButtonElement | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false); // mobile
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false); // desktop
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {try{return localStorage.getItem('tedx-admin-sidebar')==='collapsed';}catch{return false;}});
+  const [navQuery,setNavQuery] = useState(''); // desktop
   const [lastRefreshed, setLastRefreshed] = useState(new Date());
 
   // Real-time 2FA Enforcement Check
@@ -71,7 +76,7 @@ export default function AdminLayout() {
       if (!res.ok || typeof data.totpEnabled !== 'boolean') throw new Error(data.error || 'Unable to verify two-factor authentication.');
       if (controller.signal.aborted) return;
       setTotpActive(data.totpEnabled);
-      updateUser?.({ totpEnabled: data.totpEnabled });
+      updateUser?.({ totpEnabled: data.totpEnabled, pageAccess: data.pageAccess ?? null });
       setTotpChecked(true);
     }).catch(err => {
       if (!controller.signal.aborted) setTotpError(err instanceof Error ? err.message : 'Unable to verify your session.');
@@ -82,6 +87,26 @@ export default function AdminLayout() {
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape' && sidebarOpen) { setSidebarOpen(false); navigationButtonRef.current?.focus(); } };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    const viewport = window.matchMedia('(max-width: 1023px)');
+    const update = () => {
+      const aside = sidebarRef.current;
+      if (!aside) return;
+      const hidden = viewport.matches && !sidebarOpen;
+      aside.toggleAttribute('inert', hidden);
+      aside.setAttribute('aria-hidden', String(hidden));
+      if (viewport.matches && sidebarOpen) aside.querySelector<HTMLButtonElement>('button')?.focus();
+    };
+    update(); viewport.addEventListener('change', update);
+    return () => viewport.removeEventListener('change', update);
+  }, [sidebarOpen,totpChecked,location.pathname,user?.role,user?.pageAccess]);
 
   useEffect(() => {
     setLastRefreshed(new Date());
@@ -115,9 +140,9 @@ export default function AdminLayout() {
     return <Navigate to="/admin/scanner" replace />;
   }
 
-  const readOnlyPaths = ['/admin', '/admin/registrations', '/admin/unpaid', '/admin/invoices'];
-  if (user?.role === 'Read-only Viewer' && !readOnlyPaths.includes(location.pathname)) {
-    return <Navigate to="/admin" replace />;
+  if (!canAccessAdminRoute(user?.role, location.pathname, user?.pageAccess)) {
+    const landing=adminLandingPage(user?.role,user?.pageAccess);
+    return landing ? <Navigate to={landing} replace /> : <div className="p-8 bg-zinc-950 text-white">No dashboard pages are assigned. Contact a Super Admin.<button onClick={logout} className="block mt-4">Sign out</button></div>;
   }
 
   const isActive = (path: string) => location.pathname.replace(/\/$/, '') === path;
@@ -125,6 +150,8 @@ export default function AdminLayout() {
   const getPageTitle = () => {
     const pathMap: Record<string, string> = {
       '/admin': 'Dashboard Overview',
+      '/admin/operations': 'Operations Centre',
+      '/admin/tasks': 'Tasks & Deadlines',
       '/admin/registrations': 'Registrations',
       '/admin/unpaid': 'Unpaid & Abandoned',
       '/admin/promo-codes': 'Promo Codes',
@@ -132,6 +159,7 @@ export default function AdminLayout() {
       '/admin/broadcast': 'Broadcast Email',
       '/admin/sponsor-outreach': 'Sponsor Outreach',
       '/admin/sponsor-pipeline': 'Sponsor Pipeline CRM',
+      '/admin/sponsor-call-requests': 'Sponsor Call Requests',
       '/admin/invoices': 'Invoice Management',
       '/admin/email-logs': 'Email Logs',
       '/admin/inventory': 'Ticket Inventory',
@@ -142,6 +170,8 @@ export default function AdminLayout() {
       '/admin/team-registry': 'Team Registry',
       '/admin/invitations': 'Invitation Tokens',
       '/admin/interview-slots': 'Interview Slots',
+      '/admin/team-onboarding': 'Team Onboarding',
+      '/admin/team-communications': 'Team Communications',
       '/admin/organizer-registrations': 'Organizer Registrations',
       '/admin/admin-users': 'Administrator Users',
       '/admin/smtp-settings': 'SMTP Profiles',
@@ -155,6 +185,8 @@ export default function AdminLayout() {
   };
 
   const allMenuItems = [
+    { path:'/admin/operations',icon:LayoutDashboard,label:'Operations Centre',roles:[] },
+    { path:'/admin/tasks',icon:Briefcase,label:'Tasks & Deadlines',roles:[] },
     { path: '/admin', icon: LayoutDashboard, label: 'Overview', roles: ['Super Admin', 'Read-only Viewer', 'Ticketing Manager', 'Content Manager', 'Communications Lead'] },
     { path: '/admin/registrations', icon: Users, label: 'Registrations', roles: ['Super Admin', 'Read-only Viewer', 'Ticketing Manager'] },
     { path: '/admin/unpaid', icon: CreditCard, label: 'Unpaid & Abandoned', roles: ['Super Admin', 'Read-only Viewer', 'Ticketing Manager'] },
@@ -162,6 +194,7 @@ export default function AdminLayout() {
     { path: '/admin/issue-ticket', icon: Ticket, label: 'Issue Ticket', roles: ['Super Admin', 'Ticketing Manager'] },
     { path: '/admin/broadcast', icon: Mail, label: 'Broadcast', roles: ['Super Admin', 'Communications Lead'] },
     { path: '/admin/sponsor-outreach', icon: Mail, label: 'Sponsor Outreach', roles: ['Super Admin', 'Communications Lead'] },
+    { path: '/admin/sponsor-call-requests', icon: Contact, label: 'Call Requests', roles: ['Super Admin', 'Communications Lead'] },
     { path: '/admin/sponsor-pipeline', icon: Building2, label: 'Sponsor Pipeline', roles: ['Super Admin', 'Communications Lead'] },
     { path: '/admin/invoices', icon: FileText, label: 'Invoices', roles: ['Super Admin', 'Read-only Viewer'] },
     { path: '/admin/email-logs', icon: MailCheck, label: 'Email Logs', roles: ['Super Admin'] },
@@ -170,10 +203,12 @@ export default function AdminLayout() {
     { path: '/admin/site-settings', icon: Settings2, label: 'Website Settings', roles: ['Super Admin', 'Content Manager'] },
     { path: '/admin/page-controls', icon: PanelTop, label: 'Page Controls', roles: ['Super Admin', 'Content Manager'] },
     { path: '/admin/schedule-builder', icon: CalendarClock, label: 'Schedule Builder', roles: ['Super Admin', 'Content Manager'] },
-    { path: '/admin/speakers', icon: Mic, label: 'Speakers 2027', roles: ['Super Admin', 'Content Manager'] },
+    { path: '/admin/speakers', icon: Mic, label: `Speakers ${conferenceYear}`, roles: ['Super Admin', 'Content Manager'] },
     { path: '/admin/team-registry', icon: Contact, label: 'Team Registry', roles: ['Super Admin', 'Content Manager'] },
     { path: '/admin/invitations', icon: KeyRound, label: 'Invitations', roles: ['Super Admin', 'Ticketing Manager'] },
     { path: '/admin/interview-slots', icon: CalendarClock, label: 'Interview Slots', roles: ['Super Admin', 'Ticketing Manager'] },
+    { path: '/admin/team-communications', icon: Mail, label: 'Team Communications', roles: ['Super Admin', 'Communications Lead'] },
+    { path: '/admin/team-onboarding', icon: Users, label: 'Team Onboarding', roles: ['Super Admin', 'Ticketing Manager'] },
     { path: '/admin/organizer-registrations', icon: FileText, label: 'Organizer Files', roles: ['Super Admin'] },
     { path: '/admin/newsletter', icon: Newspaper, label: 'Newsletter Subs', roles: ['Super Admin', 'Communications Lead'] },
     { path: '/admin/contact-messages', icon: MessageSquare, label: 'Contact Msgs', roles: ['Super Admin', 'Communications Lead'] },
@@ -183,11 +218,7 @@ export default function AdminLayout() {
     { path: '/admin/audit-logs', icon: History, label: 'System Logs', roles: ['Super Admin'] },
   ];
 
-  const menuItems = allMenuItems.filter(item => canAccessAdminRoute(user?.role, item.path));
-  const currentMenuItem = allMenuItems.find(item => item.path === location.pathname.replace(/\/$/, ''));
-  if (currentMenuItem && !canAccessAdminRoute(user?.role, currentMenuItem.path)) {
-    return <Navigate to="/admin" replace />;
-  }
+  const menuItems = allMenuItems.filter(item => canAccessAdminRoute(user?.role, item.path, user?.pageAccess));
 
   const sidebarWidth = sidebarCollapsed ? 'w-[72px]' : 'w-64';
 
@@ -198,6 +229,8 @@ export default function AdminLayout() {
       <Link
         key={item.path}
         to={item.path}
+        aria-label={item.label}
+        aria-current={active ? 'page' : undefined}
         title={sidebarCollapsed ? item.label : undefined}
         className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 group relative ${active
             ? 'bg-ted-red/15 text-ted-red shadow-[inset_0_0_0_1px_rgba(230,43,30,0.2)]'
@@ -219,7 +252,8 @@ export default function AdminLayout() {
 
   return (
     <ToastProvider>
-      <div className="flex h-[100dvh] bg-[#0a0a0a] text-white overflow-hidden">
+      <div className="admin-shell flex h-[100dvh] bg-[#080808] text-white overflow-hidden">
+        <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:bg-zinc-900 focus:p-3">Skip to workspace</a>
         {/* Mobile Overlay */}
         {sidebarOpen && (
           <div
@@ -229,7 +263,13 @@ export default function AdminLayout() {
         )}
 
         {/* Sidebar */}
-        <aside className={`
+        <aside ref={sidebarRef} aria-label="Admin navigation" onKeyDown={event => {
+          if (!sidebarOpen || !window.matchMedia('(max-width: 1023px)').matches || event.key !== 'Tab') return;
+          const elements = Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])') || []).filter(element => element.getClientRects().length > 0);
+          const first = elements[0]; const last = elements.at(-1);
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+        }} className={`
         ${sidebarWidth}
         bg-zinc-950 border-r border-zinc-800/80 flex flex-col
         transition-all duration-300 ease-in-out shrink-0
@@ -244,7 +284,7 @@ export default function AdminLayout() {
                 <span className="font-black text-lg text-ted-red">T</span>
               ) : (
                 <>
-                  <span className="font-black text-lg tracking-tight whitespace-nowrap">TEDx<span className="text-ted-red">Amman</span></span>
+                  <span className="font-black text-lg tracking-tight whitespace-nowrap"><span className="text-ted-red">TEDx</span>Amman</span>
                   <span className="px-1.5 py-0.5 text-[9px] bg-red-900/30 text-ted-red rounded font-bold shrink-0">ADMIN</span>
                 </>
               )}
@@ -266,23 +306,34 @@ export default function AdminLayout() {
                 Welcome, <span className="font-semibold text-gray-300">{user?.username}</span>
               </p>
               <p className="text-[10px] text-gray-600 mt-0.5">
-                Role: <span className="text-blue-400 font-medium">{user?.role}</span>
+                Role: <span className="text-red-300 font-medium">{user?.role}</span>
               </p>
             </div>
           )}
 
           {/* Navigation */}
           <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto scrollbar-thin">
-            {menuItems.map(renderNavItem)}
+            {!sidebarCollapsed&&<label className="block mb-3"><span className="sr-only">Find an admin workspace</span><input type="search" className="ops-search !text-xs" placeholder="Find a workspace…" value={navQuery} onChange={e=>setNavQuery(e.target.value)}/></label>}
+            {sidebarCollapsed || navQuery ? menuItems.filter(item=>item.label.toLowerCase().includes(navQuery.toLowerCase())).map(renderNavItem) : <>
+              {menuItems.filter(item=>['/admin','/admin/operations','/admin/tasks'].includes(item.path)).map(renderNavItem)}
+              {[
+                {label:'Team & recruitment',paths:['team-onboarding','interview-slots','organizer-registrations','invitations','team-registry']},
+                {label:'Attendees & ticketing',paths:['registrations','unpaid','issue-ticket','promo-codes','inventory','scanner','invoices']},
+                {label:'Communications & partners',paths:['team-communications','broadcast','sponsor-pipeline','sponsor-call-requests','sponsor-outreach','newsletter','contact-messages','email-logs']},
+                {label:'Website & programme',paths:['site-settings','page-controls','schedule-builder','speakers']},
+                {label:'Administration',paths:['admin-users','smtp-settings','audit-logs','webhooks']},
+              ].map(group=>{const items=menuItems.filter(item=>group.paths.includes(item.path.split('/').at(-1)!));return items.length ? <details key={group.label} open={items.some(item=>isActive(item.path))} className="py-1"><summary className="cursor-pointer text-[11px] uppercase tracking-wide font-semibold text-gray-500 px-3 py-3 hover:text-white">{group.label}</summary><div className="space-y-0.5">{items.map(renderNavItem)}</div></details>:null;})}
+            </>}
           </nav>
 
           {/* Bottom Actions */}
           <div className="p-3 border-t border-zinc-800/80 space-y-1">
+            <Link to="/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 py-2 text-xs text-gray-500 hover:text-white" aria-label="View public website">{sidebarCollapsed?<PanelTop size={16}/>:<>View public website <PanelTop size={13}/></>}</Link>
             {/* Collapse Toggle (desktop only) */}
             <button
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              onClick={() => {const next=!sidebarCollapsed;setSidebarCollapsed(next);setNavQuery('');try{localStorage.setItem('tedx-admin-sidebar',next?'collapsed':'expanded');}catch{/* In-memory preference remains available. */}}}
               className="hidden lg:flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-gray-500 hover:bg-zinc-800/80 hover:text-white transition-colors justify-center"
-              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
               {!sidebarCollapsed && <span className="text-xs">Collapse</span>}
@@ -290,7 +341,7 @@ export default function AdminLayout() {
 
             <button
               onClick={logout}
-              title={sidebarCollapsed ? 'Logout' : undefined}
+              title={sidebarCollapsed ? 'Logout' : undefined} aria-label="Logout"
               className={`flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-gray-400 hover:bg-red-950/50 hover:text-red-400 transition-colors ${sidebarCollapsed ? 'justify-center' : ''}`}
             >
               <LogOut size={18} />
@@ -300,7 +351,7 @@ export default function AdminLayout() {
         </aside>
 
         {/* Main Content Area */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="min-w-0 flex-1 flex flex-col overflow-hidden">
           {/* Top Header Bar */}
           <header className="h-14 bg-zinc-950/90 backdrop-blur-sm border-b border-zinc-800/50 flex items-center justify-between px-4 lg:px-6 shrink-0 z-30">
             <div className="flex items-center gap-3">
@@ -308,7 +359,7 @@ export default function AdminLayout() {
               <button
                 onClick={() => setSidebarOpen(true)}
                 className="lg:hidden w-11 h-11 inline-flex items-center justify-center text-gray-400 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors"
-                aria-label="Open admin navigation"
+                aria-label="Open admin navigation" ref={navigationButtonRef} aria-expanded={sidebarOpen}
               >
                 <Menu size={20} />
               </button>
@@ -327,7 +378,7 @@ export default function AdminLayout() {
               {/* Last refreshed indicator */}
               <div className="hidden sm:flex items-center gap-1.5 text-[10px] text-gray-500">
                 <Clock size={12} />
-                <span>Last: {lastRefreshed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                <span>Opened: {lastRefreshed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
 
               {/* Search Button */}
@@ -346,11 +397,10 @@ export default function AdminLayout() {
               {/* Refresh */}
               <button
                 onClick={() => {
-                  setLastRefreshed(new Date());
-                  window.location.reload();
+                  if (window.confirm('Reload this dashboard page? Any unsaved changes will be lost.')) window.location.reload();
                 }}
                 className="p-1.5 text-gray-400 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors"
-                title="Refresh data"
+                title="Reload dashboard page" aria-label="Reload dashboard page"
               >
                 <RefreshCw size={16} />
               </button>
@@ -359,7 +409,7 @@ export default function AdminLayout() {
               <button
                 onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
                 className="p-1.5 text-gray-400 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors md:hidden"
-                title="Search"
+                title="Search" aria-label="Search dashboard"
               >
                 <Search size={16} />
               </button>
@@ -377,16 +427,16 @@ export default function AdminLayout() {
           <OmniSearch />
 
           {/* Page Content */}
-          <main className="flex-1 overflow-y-auto bg-[#121212] relative">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-ted-red/5 via-[#121212] to-[#121212] pointer-events-none opacity-50" />
+          <main id="admin-main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto bg-[#0e0e10] relative">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-ted-red/5 via-[#0e0e10] to-[#0e0e10] pointer-events-none opacity-50" />
             <AnimatePresence mode="wait">
               <motion.div
                 key={location.pathname}
-                initial={{ opacity: 0, y: 10 }}
+                initial={reducedMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className="relative z-10 p-4 sm:p-6 lg:p-8 min-h-full"
+                exit={reducedMotion ? undefined : { opacity: 0, y: -10 }}
+                transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeOut" }}
+                className="relative z-10 p-4 sm:p-6 lg:p-8 min-h-full max-w-[1680px] w-full mx-auto"
               >
                 <Outlet />
               </motion.div>

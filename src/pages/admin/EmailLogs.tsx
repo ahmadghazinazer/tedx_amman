@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { Mail, Search, RefreshCw, AlertCircle, Clock, Filter, ChevronDown, ChevronLeft, ChevronRight, Download, Calendar } from 'lucide-react';
 import { fetchNetlifyFunction } from '../../utils/api';
@@ -12,6 +12,8 @@ export default function EmailLogs() {
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('ALL');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [knownTypes, setKnownTypes] = useState<string[]>([]);
+  const latestRequest = useRef(0);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -21,21 +23,29 @@ export default function EmailLogs() {
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
 
-  const fetchLogs = async (showLoading = true) => {
+  const fetchLogs = useCallback(async (showLoading = true) => {
+    const request = ++latestRequest.current;
     if (showLoading) setLoading(true);
     try {
       let endpoint = 'admin-api/email-logs?limit=500';
-      if (filterType !== 'ALL') endpoint += `&emailType=${filterType}`;
+      if (filterType !== 'ALL') endpoint += `&emailType=${encodeURIComponent(filterType)}`;
       if (search) endpoint += `&recipient=${encodeURIComponent(search)}`;
 
       const response = await fetchNetlifyFunction(endpoint, { headers: { 'Authorization': `Bearer ${token}` } });
       if (!response.ok) throw new Error('Failed to fetch email logs');
-      setLogs(await response.json());
-    } catch (err: any) { setError(err.message); }
-    finally { setLoading(false); setIsRefreshing(false); }
-  };
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error('Invalid email logs response');
+      if (request !== latestRequest.current) return;
+      setLogs(data); setError(''); setCurrentPage(1);
+      setKnownTypes(current => [...new Set([...current,...data.map(log => String(log.email_type))])].sort());
+    } catch (err: unknown) { if (request === latestRequest.current) setError(err instanceof Error ? err.message : 'Unable to load email logs'); }
+    finally { if (request === latestRequest.current) { setLoading(false); setIsRefreshing(false); } }
+  }, [token, filterType, search]);
 
-  useEffect(() => { fetchLogs(); }, [token, filterType]);
+  useEffect(() => {
+    const timer = setTimeout(() => { void fetchLogs(false); }, 300);
+    return () => { clearTimeout(timer); latestRequest.current++; };
+  }, [fetchLogs]);
 
   const exportLogs = async () => {
     const ExcelJS = (await import('exceljs')).default;
@@ -48,7 +58,7 @@ export default function EmailLogs() {
       { header: 'Resend Count', key: 'resend_count', width: 12 },
       { header: 'Sent At', key: 'created_at', width: 22 },
     ];
-    logs.forEach(log => {
+    filteredByDate.forEach(log => {
       sheet.addRow({
         sent_to: log.sent_to,
         email_type: log.email_type,
@@ -68,7 +78,7 @@ export default function EmailLogs() {
   };
 
   // Get unique email types for filter
-  const emailTypes = [...new Set(logs.map(l => l.email_type))].sort();
+  const emailTypes = knownTypes;
 
   const getTypeColor = (type: string) => {
     if (type.includes('TICKET')) return 'text-blue-400 bg-blue-900/20 border-blue-900/30';
@@ -91,18 +101,18 @@ export default function EmailLogs() {
   const filteredByDate = useMemo(() => {
     return logs.filter(l => {
       if (filterDateFrom) {
-        const d = l.created_at ? new Date(l.created_at).toISOString().split('T')[0] : '';
+        const d = l.created_at ? new Date(l.created_at).toLocaleDateString('en-CA', {timeZone:'Asia/Amman'}) : '';
         if (d < filterDateFrom) return false;
       }
       if (filterDateTo) {
-        const d = l.created_at ? new Date(l.created_at).toISOString().split('T')[0] : '';
+        const d = l.created_at ? new Date(l.created_at).toLocaleDateString('en-CA', {timeZone:'Asia/Amman'}) : '';
         if (d > filterDateTo) return false;
       }
       return true;
     });
   }, [logs, filterDateFrom, filterDateTo]);
 
-  const totalPages = Math.ceil(filteredByDate.length / itemsPerPage);
+  const totalPages = Math.max(1, Math.ceil(filteredByDate.length / itemsPerPage));
   const paginatedLogs = filteredByDate.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   if (loading) return (
@@ -122,7 +132,7 @@ export default function EmailLogs() {
           <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
             <Mail size={22} className="text-blue-400" /> Email Logs
           </h1>
-          <p className="text-gray-500 text-xs mt-1">{logs.length} email records</p>
+          <p className="text-gray-500 text-xs mt-1">{logs.length} email records · Latest 500 matching records · Date filters use Amman time</p>
           <p className="text-gray-600 text-[10px] mt-1">Resend from the originating module so the actual message is rebuilt, delivered, and tracked.</p>
         </div>
         <div className="flex gap-2">
@@ -130,7 +140,7 @@ export default function EmailLogs() {
             className="flex items-center gap-1.5 px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-50">
             <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} /> Refresh
           </button>
-          <button onClick={exportLogs}
+          <button onClick={exportLogs} disabled={!!error || !filteredByDate.length}
             className="flex items-center gap-1.5 px-3 py-2 bg-green-700 hover:bg-green-600 text-white text-xs font-bold rounded-lg transition-colors">
             <Download size={14} /> Export
           </button>
@@ -168,17 +178,17 @@ export default function EmailLogs() {
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={14} />
           <input type="text" placeholder="Search by recipient email..." value={search} onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && fetchLogs(false)}
+            aria-label="Search email recipients"
             className="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-9 pr-3 py-2 text-white text-xs focus:border-ted-red outline-none" />
         </div>
-        <select value={filterType} onChange={(e) => setFilterType(e.target.value)}
+        <select aria-label="Email type" value={filterType} onChange={(e) => setFilterType(e.target.value)}
           className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
           <option value="ALL">All Types</option>
           {emailTypes.map(t => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}
         </select>
-        <input type="date" value={filterDateFrom} onChange={(e) => { setFilterDateFrom(e.target.value); setCurrentPage(1); }} placeholder="From"
+        <input type="date" aria-label="Emails from date" value={filterDateFrom} onChange={(e) => { setFilterDateFrom(e.target.value); setCurrentPage(1); }} placeholder="From"
           className="bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-2 text-white text-xs focus:border-ted-red outline-none w-32" />
-        <input type="date" value={filterDateTo} onChange={(e) => { setFilterDateTo(e.target.value); setCurrentPage(1); }} placeholder="To"
+        <input type="date" aria-label="Emails to date" value={filterDateTo} onChange={(e) => { setFilterDateTo(e.target.value); setCurrentPage(1); }} placeholder="To"
           className="bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-2 text-white text-xs focus:border-ted-red outline-none w-32" />
       </div>
 
