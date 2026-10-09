@@ -66,7 +66,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
 
       {/* Toast Container */}
-      <div className="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm pointer-events-none">
+      <div aria-live="polite" aria-atomic="false" className="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm pointer-events-none">
         {toasts.map((toast) => (
           <div
             key={toast.id}
@@ -79,7 +79,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             {getIcon(toast.type)}
             <p className="text-sm text-white font-medium flex-1">{toast.message}</p>
-            <button onClick={() => removeToast(toast.id)} className="text-gray-500 hover:text-white transition-colors shrink-0">
+            <button aria-label="Dismiss notification" onClick={() => removeToast(toast.id)} className="text-gray-500 hover:text-white transition-colors shrink-0">
               <X size={14} />
             </button>
           </div>

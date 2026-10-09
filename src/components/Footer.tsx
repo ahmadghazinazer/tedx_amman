@@ -25,20 +25,20 @@ const Footer = () => {
   ];
 
   const ticketLabel = settings.dateSurpriseMode ? 'Waitlist & Questions' : 'Tickets';
-  const ticketPath = settings.dateSurpriseMode ? '/contact' : '/tickets';
+  const ticketPath = settings.dateSurpriseMode ? '/about#waitlist' : '/tickets';
 
   const links = [
     { label: 'Home', to: '/' },
+    { label: 'Theme', to: '/theme' },
     { label: 'Speakers', to: '/speakers' },
+    { label: 'TEDxAmman 2025', to: '/legacy' },
     { label: 'Schedule', to: '/schedule' },
     { label: ticketLabel, to: ticketPath },
     { label: 'Venue', to: '/location' },
-    { label: 'AI Agent', to: '/ai-agent' },
-    { label: 'About', to: '/about' },
+    { label: 'Ask Nashmi', to: '/ai-agent' },
+    { label: 'About & Connect', to: '/about' },
     { label: 'Sponsors', to: '/sponsors' },
     { label: 'Team', to: '/ourteam' },
-    { label: 'FAQ', to: '/faq' },
-    { label: 'Contact', to: '/contact' },
   ];
 
 
@@ -90,14 +90,14 @@ const Footer = () => {
             <p className="text-[0.6rem] font-black tracking-[0.25em] text-gray-600 uppercase">Contact</p>
             {settings.contactEmail && (
               <a href={`mailto:${settings.contactEmail}`}
-                className="flex min-w-0 items-center gap-2.5 text-gray-500 hover:text-white text-sm transition-colors duration-200 group">
-                <FiMail className="w-4 h-4 flex-shrink-0 group-hover:text-ted-red transition-colors" />
+                className="flex min-w-0 items-center gap-2.5 text-gray-300 hover:text-white text-sm transition-colors duration-200 group">
+                <FiMail aria-hidden="true" className="w-4 h-4 flex-shrink-0 group-hover:text-ted-red transition-colors" />
                 <span className="break-all">{settings.contactEmail}</span>
               </a>
             )}
             {settings.socialWhatsapp && (
               <a href={settings.socialWhatsapp} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-2.5 text-gray-500 hover:text-white text-sm transition-colors duration-200 group">
+                className="flex items-center gap-2.5 text-gray-300 hover:text-white text-sm transition-colors duration-200 group">
                 <FaWhatsapp className="w-4 h-4 flex-shrink-0 group-hover:text-ted-red transition-colors" />
                 WhatsApp Us
               </a>

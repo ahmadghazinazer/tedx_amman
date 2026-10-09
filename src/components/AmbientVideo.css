@@ -1,0 +1,6 @@
+.ambient-video { position: relative; width: 100%; height: 100%; overflow: hidden; background: #080808; }
+.ambient-video picture, .ambient-video img, .ambient-video video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ambient-video img, .ambient-video video { object-fit: cover; object-position: center; }
+.ambient-video video { opacity: 0; pointer-events: none; transition: opacity .65s ease; }
+.ambient-video video.ambient-video__playing { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ambient-video video { transition: none; } }

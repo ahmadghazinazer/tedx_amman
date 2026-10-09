@@ -108,3 +108,81 @@
 .safe-bottom {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
+
+/* Quiet, persistent affordance for the hero's in-page section links. */
+nav:is(.team-page-nav, .archive-hero-nav, .venue-hero-nav) a {
+  text-decoration-line: underline;
+  text-decoration-color: #e62b1e99;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 7px;
+  text-decoration-skip-ink: auto;
+  transition: color .2s, text-decoration-color .2s, text-shadow .2s;
+}
+
+nav:is(.team-page-nav, .archive-hero-nav, .venue-hero-nav) a:is(:hover, :focus-visible) {
+  color: #ff7568;
+  text-decoration-color: #ff7568;
+  text-shadow: 0 0 14px #e62b1e40;
+}
+
+/* Shared editorial action: a quiet outline, with colour moving through the label. */
+:is(a, button).ted-action.ted-action {
+  --action-ink: #f4f3f1;
+  --action-red: #ff685b;
+  background: transparent;
+  border: 1px solid #ffffff38;
+  border-radius: 999px;
+  color: var(--action-ink);
+  box-shadow: none;
+  text-decoration: none;
+  transition: border-color .5s, color .85s;
+}
+
+:is(a, button).ted-action.ted-action:is(:hover, :focus-visible, [aria-current=page]) {
+  background: transparent;
+  border-color: #e62b1eb3;
+  color: var(--action-red);
+  box-shadow: none;
+  transform: none;
+}
+
+.ted-action .ted-action-label {
+  display: inline-block;
+  color: inherit;
+}
+
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .ted-action .ted-action-label {
+    background-image: linear-gradient(90deg, var(--action-red) 0%, var(--action-red) 48%, var(--action-ink) 52%, var(--action-ink) 100%);
+    background-size: 210% 100%;
+    background-position: 100% 0;
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: ted-action-colour 9s ease-in-out infinite;
+  }
+
+  @keyframes ted-action-colour {
+    0%, 15%, 100% { background-position: 100% 0; }
+    45%, 65% { background-position: 0 0; }
+  }
+}
+
+.site-navbar--scrolled a.ted-action.ted-action {
+  --action-ink: #252528;
+  --action-red: #ba261a;
+  border-color: #17171930;
+}
+
+.site-navbar--scrolled a.ted-action.ted-action:is(:hover, :focus-visible, [aria-current=page]) {
+  border-color: #ba261a99;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ted-action, .ted-action .ted-action-label {
+    transition: none !important;
+    animation: none !important;
+  }
+}
