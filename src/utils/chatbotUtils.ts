@@ -1,3 +1,4 @@
+import { EVENT_2027 } from '../content/event2027';
 import { ChatbotResponse } from '../types/chat';
 
 export interface ChatbotSiteContext {
@@ -148,7 +149,7 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
         { label: '🚀 Apply to Join 2027 Team', onClickPrompt: 'How can I apply to join the TEDxAmman 2027 organizing team?' },
         { label: '🎤 Apply as a Speaker', onClickPrompt: 'How can I apply to be a speaker at TEDxAmman 2027?' },
         { label: '🤝 Sponsorship Packages', onClickPrompt: 'What sponsorship packages and benefits does TEDxAmman 2027 offer?' },
-        { label: '🎬 2025 Roman Theatre Legacy', onClickPrompt: 'Tell me about the 2025 conference and past talks.' }
+        { label: '🎬 TEDxAmman 2025', onClickPrompt: 'Tell me about the 2025 conference and past talks.' }
       ]
     };
   }
@@ -165,7 +166,7 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
       quickActions: [
         { label: '🚀 2027 Team Application', url: 'https://forms.gle/Sgt3xfvMjXngimydA', isExternal: true },
         { label: '👥 Meet the Team', url: '/ourteam' },
-        { label: '🎬 Watch Past Talks', url: '/past-talks' }
+        { label: '🎬 Watch Past Talks', url: '/legacy#talks' }
       ]
     };
   }
@@ -184,7 +185,7 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
       category: 'about',
       quickActions: [
         { label: '📖 About TEDxAmman', url: '/about' },
-        { label: '🏛️ 2025 Roman Theatre Legacy', url: '/legacy' },
+        { label: '🏛️ TEDxAmman 2025', url: '/legacy' },
         { label: '🚀 Join 2027 Organizing Team', url: 'https://forms.gle/Sgt3xfvMjXngimydA', isExternal: true }
       ]
     };
@@ -276,7 +277,7 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
       quickActions: [
         { label: '📨 Email contact@tedxamman.org', url: 'mailto:contact@tedxamman.org', isExternal: true },
         { label: '📋 Speaker Nomination Form', url: '/nominate' },
-        { label: '🎬 Explore 2025 Talks', url: '/past-talks' }
+        { label: '🎬 Explore 2025 Talks', url: '/legacy#talks' }
       ]
     };
   }
@@ -291,7 +292,7 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
     return {
       content:
         "📅 **TEDxAmman 2027 Conference Date:**<br/><br/>" +
-        "The exact TEDxAmman 2027 conference date has not been officially revealed yet. The announcement will be shared through <a href='https://tedxamman.org' class='text-ted-red font-bold hover:underline'>tedxamman.org</a> and our official <a href='https://instagram.com/tedx_amman' target='_blank' rel='noopener noreferrer' class='text-ted-red font-bold hover:underline'>@tedx_amman</a> Instagram.<br/><br/>" +
+        "The planned date is 10 July 2027 in Amman, Jordan, subject to confirmation. Further updates will be shared through <a href='https://tedxamman.org' class='text-ted-red font-bold hover:underline'>tedxamman.org</a> and our official <a href='https://instagram.com/tedx_amman' target='_blank' rel='noopener noreferrer' class='text-ted-red font-bold hover:underline'>@tedx_amman</a> Instagram.<br/><br/>" +
         "If you'd like, I can still help with organizing-team applications, speaker nominations, past talks, partnerships, or other currently available information.",
       category: 'conference',
       quickActions: [
@@ -309,13 +310,13 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
     return {
       content:
         "🎨 **TEDxAmman Theme Information:**<br/><br/>" +
-        "• **TEDxAmman 2027 Theme:** The official 2027 theme has not been publicly revealed yet. Stay tuned to <a href='https://tedxamman.org' class='text-ted-red font-bold hover:underline'>tedxamman.org</a> and <a href='https://instagram.com/tedx_amman' target='_blank' rel='noopener noreferrer' class='text-ted-red font-bold hover:underline'>@tedx_amman</a> for the official reveal!<br/><br/>" +
+        "• **TEDxAmman 2027 Theme:** Beyond Why — youth, peace and security; intelligence and technology; people, identity and community. Explore the theme at <a href='https://tedxamman.org' class='text-ted-red font-bold hover:underline'>tedxamman.org</a> and <a href='https://instagram.com/tedx_amman' target='_blank' rel='noopener noreferrer' class='text-ted-red font-bold hover:underline'>@tedx_amman</a> for confirmed programme updates!<br/><br/>" +
         "• **TEDxAmman 2025 Theme (Historical): *'The Power of Why?'***<br/>" +
         "Explored how asking *Why?* sparks innovation, fuels action, and challenges the status quo across technology, entrepreneurship, and human resilience.",
       category: 'conference',
       quickActions: [
         { label: '🚀 2027 Team Application', url: 'https://forms.gle/Sgt3xfvMjXngimydA', isExternal: true },
-        { label: '📜 Explore 2025 Legacy', url: '/legacy' }
+        { label: '📜 Explore TEDxAmman 2025', url: '/legacy' }
       ]
     };
   }
@@ -332,7 +333,7 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
       category: 'about',
       quickActions: [
         { label: '📖 About TEDxAmman', url: '/about' },
-        { label: '🎬 Watch Past Talks', url: '/past-talks' }
+        { label: '🎬 Watch Past Talks', url: '/legacy#talks' }
       ]
     };
   }
@@ -350,7 +351,7 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
         "Central break area for all 4,000+ attendees, featuring custom-designed sponsor activation booths, mega screens showcasing sponsor content, interactive product experiences, and brand installations. Opens 4 hours before the conference for maximum sponsor visibility.<br/><br/>" +
         "**3. The Odeon Theatre — VIP Lounge:**<br/>" +
         "Exclusive 300-person VIP lounge reserved for VIPs, speakers, and premium sponsors. Only ONE VIP sponsor receives exclusive branding rights here. High-touch networking with speakers and leaders.<br/><br/>" +
-        "🗓️ **TEDxAmman 2027 Venue:** The official 2027 venue will be announced alongside the conference date reveal.",
+        "🗓️ **TEDxAmman 2027 Venue:** Planned 2027 venues: Roman Theatre, Hashemite Square and Odeon Theatre, Amman. Subject to confirmation.",
       category: 'conference',
       quickActions: [
         { label: '🏛️ View Venue Page', url: '/location' },
@@ -371,10 +372,10 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
         "10 brilliant finalists were handpicked, coached, and curated by TED's global team. Each delivered a 6-minute talk at the Roman Theatre — competing for the chance to represent the MENA region at TED's flagship global conference.<br/><br/>" +
         "🏆 **The 2025 Global Winner — Nelly Attar:**<br/>" +
         "**Nelly Attar** — Lebanese-Saudi mountaineer, Guinness World Record holder, founder of MOVE (Saudi Arabia's first dance studio), and Laureus Sporting Moment Award winner — won the TED Global Idea Search. She was selected from all participants worldwide to deliver her talk at the giant **TED 2026 conference in Vancouver, Canada**, making history for the entire MENA region!<br/><br/>" +
-        "Stream all 8 Global Idea Search talks on our <a href='/past-talks' class='text-ted-red font-bold hover:underline'>Past Talks catalog</a>.",
+        "Stream all 8 Global Idea Search talks on our <a href='/legacy#talks' class='text-ted-red font-bold hover:underline'>TEDxAmman 2025 talks</a>.",
       category: 'about',
       quickActions: [
-        { label: '🎬 Watch Global Idea Search Talks', url: '/past-talks' },
+        { label: '🎬 Watch Global Idea Search Talks', url: '/legacy#talks' },
         { label: '▶ TEDxAmman Global Film', url: 'https://www.youtube.com/watch?v=zj1gx0yrz8o&t=2s', isExternal: true }
       ]
     };
@@ -519,11 +520,11 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
         "• **Prof. Saifur Rahman** — *Curiosity and Resilience Can Change Your Life* (2023 IEEE President & CEO)<br/><br/>" +
         "**TED Global Idea Search Talks (10 finalists, 8 talks published):**<br/>" +
         "• Ahmad Aburob · Reema Darras · Salah Hamed · Dina Halaseh · Nelly Attar *(Winner → TED Vancouver 2026)* · Paris Norriss · Tala Al Kurd · Ibrahim Aburajab.<br/><br/>" +
-        "Watch all 14 talks: <a href='/past-talks' class='text-ted-red font-bold hover:underline'>Past Talks catalog</a>.",
+        "Watch all 14 talks: <a href='/legacy#talks' class='text-ted-red font-bold hover:underline'>TEDxAmman 2025 talks</a>.",
       category: 'about',
       quickActions: [
-        { label: '🎬 Watch All 14 Talks', url: '/past-talks' },
-        { label: '🏛️ 2025 Roman Theatre Legacy', url: '/legacy' }
+        { label: '🎬 Watch All 14 Talks', url: '/legacy#talks' },
+        { label: '🏛️ TEDxAmman 2025', url: '/legacy' }
       ]
     };
   }
@@ -542,11 +543,11 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
         "The Roman Theatre was transformed with a spectacular light and color show illuminating its 2,000-year-old stone walls — merging ancient heritage with modern creativity under Amman's open sky.<br/><br/>" +
         "**Master of Ceremonies:**<br/>" +
         "• **Abdullah Al-Baghdadi** — Award-winning TV presenter, recipient of international awards from the New York Film Festival and Cannes Short Film Festival. Known as 'The Voice Behind Voices' and TEDx speaker coach across three editions.<br/>" +
-        "• **Rateel Al-Shehri** — The youngest MC in TEDxAmman history, at just 13 years old. A Saudi-Arab podcaster hosting *Rateel Alpha Talk* on youth leadership and digital well-being.",
+        "• **Rateel Al-Shehri** — The youngest MC to host a TEDx stage. A Saudi podcaster hosting *Rateel Alpha Talk* on youth leadership, sustainability and digital well-being.",
       category: 'conference',
       quickActions: [
         { label: '📸 View 2025 Media Gallery', url: '/media' },
-        { label: '📜 2025 Legacy Page', url: '/legacy' }
+        { label: '📜 TEDxAmman 2025', url: '/legacy' }
       ]
     };
   }
@@ -767,7 +768,7 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
         "• Talks at TEDxAmman are delivered in both **Arabic and English** by diverse regional and global thought leaders.<br/>" +
         "• All published talks on YouTube feature multilingual subtitles.",
       category: 'conference',
-      quickActions: [{ label: '🎬 Watch Talks', url: '/past-talks' }]
+      quickActions: [{ label: '🎬 Watch Talks', url: '/legacy#talks' }]
     };
   }
 
@@ -856,21 +857,34 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
       "• 🚀 **Join 2027 Team:** <a href='https://forms.gle/Sgt3xfvMjXngimydA' target='_blank' rel='noopener noreferrer' class='text-ted-red font-bold hover:underline'>Core Organizing Team Application</a><br/>" +
       "• 🎤 **Speaker Nominations:** Email <a href='mailto:contact@tedxamman.org' class='text-ted-red font-bold hover:underline'>contact@tedxamman.org</a> or use <a href='/nominate' class='text-ted-red font-bold hover:underline'>/nominate</a><br/>" +
       "• 🤝 **Sponsorship:** <a href='mailto:sponsorship@tedxamman.org' class='text-ted-red font-bold hover:underline'>sponsorship@tedxamman.org</a><br/>" +
-      "• 🎬 **2025 Talks (14 total):** <a href='/past-talks' class='text-ted-red font-bold hover:underline'>Past Talks catalog</a><br/>" +
+      "• 🎬 **2025 Talks (14 total):** <a href='/legacy#talks' class='text-ted-red font-bold hover:underline'>TEDxAmman 2025 talks</a><br/>" +
       "• 👥 **Leadership & Team:** <a href='/ourteam' class='text-ted-red font-bold hover:underline'>Meet Ahmad, Tareq and the Team</a><br/>" +
-      "• 📅 **TEDxAmman 2027:** Amman, Jordan — exact date is a surprise!<br/>" +
+      "• 📅 **TEDxAmman 2027:** Beyond Why — planned for 10 July 2027 in Amman, Jordan.<br/>" +
       "• 🌍 **Global Idea Search:** Nelly Attar won & spoke at **TED 2026 Vancouver**!<br/>" +
       "• 👤 **Speak to Management:** Click below to transfer your inquiry.",
     category: 'general',
     quickActions: [
       { label: '🚀 Apply to Join 2027 Team', onClickPrompt: 'How can I apply to join the TEDxAmman 2027 organizing team?' },
       { label: '🤝 Sponsorship Packages', onClickPrompt: 'What sponsorship packages and benefits does TEDxAmman 2027 offer?' },
-      { label: '🎬 Watch Past Talks', url: '/past-talks' },
+      { label: '🎬 Watch Past Talks', url: '/legacy#talks' },
       { label: '📨 Transfer to Management', onClickPrompt: 'Please transfer my conversation to TEDxAmman management.' }
     ]
   };
 };
 
+/** Use current public settings for conference facts instead of stale static answers. */
+export const getConferenceResponse = (question: string, site?: ChatbotSiteContext): ExtendedChatbotResponse | null => {
+  if (generateBaseResponse(question).autoEscalate) return null;
+  if (!site) return null;
+  const q = question.toLowerCase();
+  if (!/\b(theme|pillars?|beyond why|conference date|event date|venue|location|expected attendance|programme|program|afters|gala|impact)\b|when (is|will|does).*?(conference|tedx|event)|where (is|will|does).*?(conference|tedx|event)|محاور|موضوع المؤتمر|مكان المؤتمر|موعد المؤتمر/.test(q)) return null;
+  const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const planned = site.conferenceYear === 2027 && site.themeName.trim().toUpperCase() === 'BEYOND WHY';
+  const english = `<strong>TEDxAmman ${site.conferenceYear} — ${escape(site.themeName)}</strong><br/><br/>${escape(site.themeDetails).replace(/\n/g, '<br/>')}${planned && /\b(programme|program|afters|gala|impact)\b/.test(q) ? `<br/><br/>${escape(/afters|gala/.test(q) ? EVENT_2027.afters : /impact/.test(q) ? EVENT_2027.impact : EVENT_2027.programme)}` : ''}<br/><br/>${escape(site.conferenceDateLabel)}<br/>${planned ? 'Planned venues' : 'Venue'}: ${escape(site.venueName)}${planned ? '<br/>4,000+ expected attendees. Date and venues remain subject to confirmation. Programme and speakers will be announced separately.' : ''}`;
+  const arabic = `<strong>TEDxAmman ${site.conferenceYear} — ${escape(site.themeName)}</strong><br/><br/>${planned ? `المحاور: الشباب والسلام والأمن (المحور الرئيسي)، الذكاء الاصطناعي والتكنولوجيا والمستقبل، والهوية والرفاه والمجتمع.<br/>التاريخ: ${escape(site.conferenceDateLabel)}. الأماكن المخططة: ${escape(site.venueName)}.<br/>الحضور المتوقع: أكثر من 4,000 شخص. التاريخ والأماكن قيد التأكيد. سيُعلن البرنامج والمتحدثون لاحقاً.` : escape(site.themeDetails)}`;
+  return { content: /[\u0600-\u06ff]/.test(question) ? arabic : english, category: 'conference', quickActions: [{ label: 'Explore the theme', url: '/theme' }, { label: 'Planned venue information', url: '/location' }] };
+};
+
 export const generateResponse = (question: string, site?: ChatbotSiteContext): ExtendedChatbotResponse => {
-  return generateBaseResponse(question);
+  return getConferenceResponse(question, site) || generateBaseResponse(question);
 };
