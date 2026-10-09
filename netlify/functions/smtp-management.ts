@@ -98,7 +98,7 @@ export const handler: Handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: HEADERS, body: '' };
 
   try {
-    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin']);
+    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin'], { pages: ['/admin/smtp-settings'] });
 
     if (event.httpMethod === 'GET') {
       const { data, error } = await supabase.from('smtp_profiles').select('*').order('created_at', { ascending: false });

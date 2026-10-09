@@ -116,7 +116,7 @@ export const handler: Handler = async (event) => {
       let isAdmin = false;
       if (authHeader) {
         try {
-          await verifyAdminRequest(authHeader, supabase, ['Super Admin', 'Content Manager', 'Read-only Viewer']);
+          await verifyAdminRequest(authHeader, supabase, ['Super Admin', 'Content Manager', 'Read-only Viewer'], { pages: ['/admin/team-registry'] });
           isAdmin = true;
         } catch {
           isAdmin = false;
@@ -173,8 +173,7 @@ export const handler: Handler = async (event) => {
     const admin = await verifyAdminRequest(
       authHeader,
       supabase,
-      ['Super Admin', 'Content Manager'],
-    );
+      ['Super Admin', 'Content Manager'], { pages: ['/admin/team-registry'] });
 
     const body = parseBody(event);
 

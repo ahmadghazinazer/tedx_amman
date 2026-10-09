@@ -267,7 +267,6 @@ export default function Invitation() {
               <div className="absolute inset-0 bg-gradient-to-b from-black/90 via-black/85 to-black/95" />
             </div>
 
-            {/* Floating Particles */}
             {particles.map(p => (
               <div
                 key={p.id}
@@ -305,9 +304,9 @@ export default function Invitation() {
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.4, duration: 0.5 }}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/5 backdrop-blur-md border border-white/10 mb-10"
+                className="inline-flex items-center gap-2 mb-10"
               >
-                <span className="w-2 h-2 rounded-full bg-ted-red animate-pulse" />
+
                 <span className="text-xs md:text-sm font-semibold tracking-wider uppercase text-gray-300">
                   Exclusive Invitation Access
                 </span>
@@ -465,7 +464,7 @@ export default function Invitation() {
                 transition={{ delay: 2.5, duration: 0.8 }}
                 className="flex flex-col items-center gap-4 mt-2"
               >
-                <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-sm">
+                <div className="inline-flex items-center gap-2">
                   <span className="text-xs md:text-sm text-gray-400 font-medium tracking-wider uppercase">
                     The Largest TEDx Conference in the MENA Region
                   </span>
@@ -527,9 +526,9 @@ export default function Invitation() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 }}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-ted-red/10 border border-ted-red/20 backdrop-blur-sm mb-8"
+                  className="inline-flex items-center gap-2 mb-8"
                 >
-                  <span className="w-2 h-2 rounded-full bg-ted-red animate-pulse" />
+
                   <span className="text-sm font-semibold tracking-wider uppercase text-ted-red">
                     VIP Registration
                   </span>
@@ -965,7 +964,7 @@ export default function Invitation() {
                       : invitationResult?.emailWarning || 'Your ticket is securely recorded, but email delivery is pending. The TEDxAmman team can resend it from the ticket dashboard.'}
                 </p>
                 <div className="mt-4 flex items-center justify-center gap-2 text-ted-red text-sm font-semibold">
-                  <span className="w-2 h-2 rounded-full bg-ted-red animate-pulse" />
+
                   We are truly looking forward to welcoming you!
                 </div>
               </motion.div>

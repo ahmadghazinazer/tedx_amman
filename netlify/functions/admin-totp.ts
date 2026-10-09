@@ -203,7 +203,7 @@ export const handler: Handler = async (event) => {
             id: user.id,
             username: normalizeAdminUsername(user.username),
             role: user.role,
-            totpEnabled: true,
+            totpEnabled: true, pageAccess: user.page_access ?? null,
           },
           usedBackup,
           remainingBackupCodes: updatedBackupCodes.length,
@@ -327,7 +327,7 @@ export const handler: Handler = async (event) => {
           success: true,
           message: 'Authenticator App (TOTP) Two-Factor Authentication is now actively protecting your account.',
           token: sessionToken,
-          user: { id: user.id, username: normalizeAdminUsername(user.username), role: user.role, totpEnabled: true },
+          user: { id: user.id, username: normalizeAdminUsername(user.username), role: user.role, totpEnabled: true, pageAccess: user.page_access ?? null },
         }),
       };
     }
@@ -382,7 +382,7 @@ export const handler: Handler = async (event) => {
       statusCode: 200,
       headers: HEADERS,
       body: JSON.stringify({
-        totpEnabled: Boolean(user.totp_enabled),
+        totpEnabled: Boolean(user.totp_enabled), pageAccess: user.page_access ?? null,
         totpVerifiedAt: user.totp_verified_at || null,
         remainingBackupCodes: Array.isArray(user.totp_backup_codes) ? user.totp_backup_codes.length : 0,
       }),

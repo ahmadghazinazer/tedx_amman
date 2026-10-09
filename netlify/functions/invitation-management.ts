@@ -130,8 +130,7 @@ export const handler: Handler = async (event) => {
     const admin = await verifyAdminRequest(
       event.headers.authorization || event.headers.Authorization,
       supabase,
-      ['Super Admin', 'Ticketing Manager'],
-    );
+      ['Super Admin', 'Ticketing Manager'], { pages: ['/admin/invitations'] });
     const ip = getClientIp(event);
     const userAgent = event.headers['user-agent'] || 'unknown';
 

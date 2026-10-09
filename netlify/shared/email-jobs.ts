@@ -96,7 +96,66 @@ export async function processEmailJob(db: SupabaseClient, job: EmailDeliveryJob,
     if (error || (!batch?.payload && !job.payload)) throw new Error('Queued email content is unavailable.');
     const payload = decryptEmailPayload((job.payload || batch.payload) as EncryptedEmailPayload,job.batch_id);
     const context = job.context && typeof job.context === 'object' ? job.context : {};
-    if (context.kind === 'INTERVIEW_DECISION') {
+    if (batch.email_type === 'SPONSOR_CALL_CONFIRMATION') {
+      if (context.kind !== 'SPONSOR_CALL' || !context.requestId) throw new Error('Call-request eligibility context is missing.');
+      const { data: request, error: requestError } = await db.from('sponsor_call_requests').select('email,confirmation_job_id').eq('id',String(context.requestId)).maybeSingle();
+      if (requestError) throw new Error('Unable to verify the call request.');
+      if (!request || request.confirmation_job_id !== job.id || request.email !== job.recipient) state = 'SKIPPED';
+    }
+
+    if (batch.email_type === 'INTERVIEW_SCHEDULING_REMINDER' && context.kind !== 'INTERVIEW_REMINDER') {
+      throw new Error('Reminder eligibility context is missing.');
+    }
+    if (['TEAM_ONBOARDING','ORGANIZER_ONBOARDING_REMINDER'].includes(batch.email_type)
+      && !['ORGANIZER_ONBOARDING','ORGANIZER_REMINDER','INTERVIEW_DECISION'].includes(String(context.kind))) {
+      throw new Error('Onboarding eligibility context is missing.');
+    }
+    if (['TEAM_ANNOUNCEMENT','TEAM_REQUIREMENT_REMINDER'].includes(batch.email_type)) {
+      if(context.kind!=='TEAM_COMMUNICATION')throw new Error('Team eligibility context is missing.');
+      const {data:eligible,error:eligibilityError}=await db.rpc('team_communication_eligible',{p_job:job.id});
+      if(eligibilityError)throw new Error('Unable to verify current team requirements.');
+      if(eligible!==true)state='SKIPPED';
+    }
+    if (context.kind === 'ORGANIZER_ONBOARDING' || context.kind === 'ORGANIZER_REMINDER') {
+      if(context.ruleId) {
+        const {data:rule,error:ruleError}=await db.from('team_reminder_rules').select('enabled').eq('id',String(context.ruleId)).maybeSingle();
+        if(ruleError)throw new Error('Unable to verify reminder automation.');
+        if(!rule?.enabled)state='SKIPPED';
+      }
+      const [candidateResult,tokenResult,flowResult,registrationResult] = await Promise.all([
+        db.from('interview_candidates').select('email,decision_status').eq('id',String(context.candidateId || '')).maybeSingle(),
+        db.from('invitation_tokens').select('id,token_type,status,use_count,max_uses,expires_at,invitee_email').eq('id',String(context.tokenId || '')).maybeSingle(),
+        db.from('team_onboarding').select('token_id,invitation_job_id,reminder_job_id').eq('candidate_id',String(context.candidateId || '')).maybeSingle(),
+        db.from('organizer_registrations').select('id').eq('email',job.recipient.trim().toLowerCase()).limit(1),
+      ]);
+      if ([candidateResult,tokenResult,flowResult,registrationResult].some(r=>r.error)) throw new Error('Unable to verify organizer onboarding eligibility.');
+      const candidate=candidateResult.data,token=tokenResult.data,flow=flowResult.data;
+      const linkedJob=context.kind === 'ORGANIZER_REMINDER' ? flow?.reminder_job_id : flow?.invitation_job_id;
+      if (!candidate || !token || !flow || candidate.decision_status!=='approved'
+        || candidate.email?.trim().toLowerCase()!==job.recipient.trim().toLowerCase()
+        || token.invitee_email?.trim().toLowerCase()!==job.recipient.trim().toLowerCase()
+        || flow.token_id!==token.id || linkedJob!==job.id || token.token_type!=='organizer' || token.status!=='active'
+        || token.use_count>=token.max_uses || (token.expires_at && !(Date.parse(token.expires_at)>Date.now()))
+        || registrationResult.data?.length) state='SKIPPED';
+    } else if (context.kind === 'INTERVIEW_REMINDER') {
+      // Recheck eligibility on every attempt, including an admin retry. Never
+      // generate a new code: delivery uses the original encrypted message.
+      const emailPattern = job.recipient.trim().replace(/[\\%_]/g, '\\$&');
+      const [candidateResult,tokenResult,bookingResult,useResult] = await Promise.all([
+        db.from('interview_candidates').select('email,decision_status,invitation_job_id,invitation_token_id').eq('id',String(context.candidateId || '')).maybeSingle(),
+        db.from('invitation_tokens').select('id,token_type,status,use_count,last_used_at,expires_at').eq('id',String(context.tokenId || '')).maybeSingle(),
+        db.from('interview_slots').select('id').ilike('booked_by_email',emailPattern).limit(1),
+        db.from('invitation_token_uses').select('id').eq('token_id',String(context.tokenId || '')).eq('completion_status','COMPLETED').limit(1),
+      ]);
+      if ([candidateResult,tokenResult,bookingResult,useResult].some(result => result.error)) throw new Error('Unable to verify reminder eligibility.');
+      const candidate = candidateResult.data;
+      const token = tokenResult.data;
+      if (!candidate || !token || candidate.email?.trim().toLowerCase() !== job.recipient.trim().toLowerCase()
+        || candidate.decision_status !== 'pending' || candidate.invitation_job_id !== context.originalJobId
+        || candidate.invitation_token_id !== token.id || token.token_type !== 'interview' || token.status !== 'active'
+        || token.use_count !== 0 || token.last_used_at || (token.expires_at && !(Date.parse(token.expires_at) > Date.now()))
+        || bookingResult.data?.length || useResult.data?.length) state = 'SKIPPED';
+    } else if (context.kind === 'INTERVIEW_DECISION') {
       const { data: candidate, error: candidateError } = await db.from('interview_candidates')
         .select('decision_status,notification_job_id').eq('id',String(context.candidateId || '')).maybeSingle();
       if (candidateError) throw new Error('Unable to verify the current interview decision.');
@@ -160,7 +219,7 @@ export async function processEmailJob(db: SupabaseClient, job: EmailDeliveryJob,
   const { data: completed, error } = await db.rpc('finish_email_job', { p_id: job.id,p_lease: job.lease_token,p_status: state,p_error: errorMessage || null });
   if (error || !completed) throw new Error('Email delivery lease could not be finalized; reconciliation is required.');
   const context = job.context && typeof job.context === 'object' ? job.context : {};
-  if (context.kind === 'INTERVIEW_DECISION' && context.candidateId) {
+  if (['INTERVIEW_DECISION','ORGANIZER_ONBOARDING'].includes(String(context.kind)) && context.candidateId) {
     await db.from('interview_candidates').update({
       notification_status: state.toLowerCase(),
       notification_sent_at: state === 'SENT' ? new Date().toISOString() : null,

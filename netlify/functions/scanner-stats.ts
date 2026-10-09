@@ -17,8 +17,7 @@ export const handler: Handler = async (event) => {
     await verifyAdminRequest(
       event.headers.authorization || event.headers.Authorization,
       supabase,
-      ['Super Admin', 'Ticketing Manager', 'Check-in Scanner'],
-    );
+      ['Super Admin', 'Ticketing Manager', 'Check-in Scanner'], { pages: ['/admin/scanner'] });
 
     if (event.httpMethod !== 'GET') return { statusCode: 405, headers, body: 'Method not allowed' };
     // Get all valid tickets with type info

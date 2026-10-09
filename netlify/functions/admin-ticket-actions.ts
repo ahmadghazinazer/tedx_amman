@@ -24,7 +24,7 @@ export const handler: Handler = async (event) => {
   }
 
   try {
-    const decodedUser = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Ticketing Manager']);
+    const decodedUser = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Ticketing Manager'], { pages: ['/admin/registrations', '/admin/unpaid'] });
 
     const { action, ticketId, reason } = JSON.parse(event.body || '{}');
     if (!ticketId || !action) {

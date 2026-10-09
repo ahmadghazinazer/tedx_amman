@@ -11,7 +11,7 @@ export const handler: Handler = async event => {
   const headers = getCorsHeaders(event, 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers, body: '' };
   try {
-    await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase);
+    await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin'], { pages: ['/admin/webhooks'] });
     if (event.httpMethod === 'GET') {
       const { data, error } = await supabase.from('webhooks').select('*').order('created_at', { ascending: false });
       if (error) throw error;

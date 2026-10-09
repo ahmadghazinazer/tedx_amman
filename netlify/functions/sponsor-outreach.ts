@@ -709,7 +709,7 @@ export const handler: Handler = async (event) => {
   let adminUser: AuthorizedAdmin;
 
   try {
-    adminUser = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Communications Lead']);
+    adminUser = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Communications Lead'], { pages: ['/admin/sponsor-outreach'] });
   } catch (err: any) {
     const statusCode = err instanceof AdminAuthorizationError ? err.statusCode : 500;
     return jsonResponse(statusCode, headers, {

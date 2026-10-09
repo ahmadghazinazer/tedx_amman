@@ -60,9 +60,9 @@ const JoinTeam = () => {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6 }}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-ted-red/10 border border-ted-red/30 text-white text-sm font-medium tracking-wide mb-6"
+            className="inline-flex items-center gap-2 text-white text-sm font-medium mb-6"
           >
-            <span className="w-2 h-2 rounded-full bg-ted-red animate-pulse" />
+
             {isOpen ? `Applications Open · ${conferenceYear}` : `TEDxAmman ${conferenceYear}`}
           </motion.div>
 
@@ -231,7 +231,7 @@ const JoinTeam = () => {
                       {formStatus === 'error' && (
                         <div className="flex items-center gap-2 text-red-600 bg-red-50 rounded-xl px-4 py-3 text-sm font-medium">
                           <FiAlertCircle className="flex-shrink-0" />
-                          Something went wrong. Please email us directly at <a href={`mailto:${settings.contactEmail || 'info@tedxamman.org'}`} className="underline">{settings.contactEmail || 'info@tedxamman.org'}</a>
+                          Something went wrong. Please email us directly at <a href={`mailto:${settings.contactEmail || 'contact@tedxamman.org'}`} className="underline">{settings.contactEmail || 'contact@tedxamman.org'}</a>
                         </div>
                       )}
 
