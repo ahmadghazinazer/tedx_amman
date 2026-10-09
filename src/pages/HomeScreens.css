@@ -1,0 +1,103 @@
+/* Snap the document, not a nested scroller: links, the fixed navigation and
+   browser history keep using the normal page scroll. Applies only on Home. */
+html:has(.home-page) {
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: 0;
+}
+
+/* Horizontal clipping must not create an intermediate body scroll container,
+   otherwise the section snap points cannot belong to the document scroller. */
+body:has(.home-page) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.home-page > section {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  scroll-margin-top: 0;
+}
+
+/* Minimum height deliberately permits longer sections at higher browser zoom
+   or on phones. Their full content stays reachable without nested scrollbars. */
+.home-page > section:not(.conference-hero) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: clamp(96px, 11dvh, 136px);
+  padding-bottom: clamp(40px, 6dvh, 80px);
+}
+
+.home-page > section > :where(.container-padding, [class*="max-w-"]) {
+  width: 100%;
+}
+
+.home-page > .home-venue > .container-padding {
+  min-height: 0;
+}
+
+/* Preserve media aspect ratio and leave room for the title and navigation. */
+.home-page .home-video-frame {
+  width: min(100%, max(280px, calc((100dvh - 400px) * 16 / 9)));
+}
+
+html:has(.home-page) footer {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+html:has(.home-page) footer > :where([class*="max-w-"]) { width: 100%; }
+
+@media (min-width: 1024px) {
+  .home-page .home-moments__tile { height: clamp(160px, 24dvh, 260px); }
+}
+
+@media (min-width: 768px) {
+  .home-page .home-speaker-photo {
+    height: clamp(160px, 28dvh, 300px);
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-height: 750px) and (min-width: 768px) {
+  .home-page > section:not(.conference-hero) {
+    padding-top: 80px;
+    padding-bottom: 32px;
+  }
+  .home-page > section:not(.conference-hero) :where(.mb-16, .mb-14, .mb-10) {
+    margin-bottom: 28px;
+  }
+}
+
+/* A dialog may scroll independently while it is open. */
+html:has(.home-page > .fixed) { scroll-snap-type: none; }
+
+.home-speakers__year {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(100px, 20vw, 260px);
+  font-weight: 900;
+  letter-spacing: -0.07em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(230, 43, 30, 0.09);
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (max-height: 750px) and (min-width: 768px) {
+  .home-speakers__announcement { padding-block: 32px; }
+}

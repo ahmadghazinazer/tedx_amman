@@ -95,7 +95,7 @@ const CommunitySection = () => {
 
                     {/* Left: Text Content */}
                     <motion.div variants={itemVariants} className="flex-1 max-w-xl">
-                        <span className="inline-block px-4 py-1.5 rounded-full border border-ted-red/30 bg-ted-red/10 text-ted-red text-sm font-semibold mb-6">
+                        <span className="inline-block text-ted-red text-sm font-semibold mb-6">
                             Community
                         </span>
                         <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6 leading-tight">

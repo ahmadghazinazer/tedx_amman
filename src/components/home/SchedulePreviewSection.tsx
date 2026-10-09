@@ -103,7 +103,7 @@ const SchedulePreviewSection = () => {
                             </div>
 
                             <div className="flex flex-col items-center justify-center shrink-0 relative z-10">
-                                <span className="bg-orange-500 text-white font-bold py-2 px-6 rounded-full shadow-md text-sm whitespace-nowrap">
+                                <span className="text-orange-600 font-bold text-sm whitespace-nowrap">
                                     VIP Access
                                 </span>
                             </div>
@@ -141,7 +141,7 @@ const SchedulePreviewSection = () => {
                                 <div key={idx} className="bg-white border border-gray-100 rounded-3xl p-6 min-w-[280px] w-[280px] shrink-0 snap-start shadow-sm hover:shadow-md transition-shadow relative group cursor-pointer">
 
                                     {/* Time Badge */}
-                                    <div className="absolute top-6 right-6 bg-gray-100 text-gray-600 text-xs font-bold px-3 py-1.5 rounded-full">
+                                    <div className="absolute top-6 right-6 bg-gray-100 text-gray-600 text-xs font-bold px-3 py-1.5 rounded-sm">
                                         {item.time}
                                     </div>
 

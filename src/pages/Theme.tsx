@@ -1,7 +1,10 @@
+import { ConferencePillars } from '../components/conference/ConferenceAnnouncement';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { SEO } from '../components/SEO';
-import { formatConferenceDate, getConferenceYear, isPublishedSetting, useSiteSettings } from '../context/SiteSettingsContext';
+import { formatConferenceDate, getConferenceYear, isPublishedSetting, isPlanned2027Conference, useSiteSettings } from '../context/SiteSettingsContext';
+import { CONFERENCE_2027_PILLARS } from '../content/conference2027';
+import './Theme.css';
 import heroBg from '../assets/woow_stage.jpg?optimized';
 
 export default function Theme() {
@@ -10,6 +13,30 @@ export default function Theme() {
   const dateLabel = formatConferenceDate(settings);
   const isAnnounced = settings.themeName.trim().toLowerCase() !== 'to be announced';
   const venueLabel = isPublishedSetting(settings.venueName) ? settings.venueName : 'Venue To Be Announced';
+
+  if (isPlanned2027Conference(settings)) return (
+    <>
+      <SEO title="BEYOND WHY — TEDxAmman 2027 Theme" description="Discover BEYOND WHY: Youth, Peace & Security, AI and the future, and people, identity and community. Planned for July 10, 2027 in downtown Amman." />
+      <main className="theme-page">
+        <section className="theme-hero">
+          <span className="theme-hero__watermark" aria-hidden="true">WHY</span>
+          <div className="theme-shell theme-hero__content">
+            <p className="theme-eyebrow">TEDxAmman 2027 / The theme</p>
+            <h1>Beyond <span>Why.</span></h1>
+            <div className="theme-hero__story"><h2>We spent 2025 asking why.<br />In 2027, we explore what we do with the answer.</h2><p>How curiosity becomes action. How ideas shape our communities. How understanding changes who we become.</p></div>
+            <a href="#pillars" className="theme-hero__cta ted-action"><span className="ted-action-label">Discover the three pillars</span></a>
+            <nav className="theme-paths" aria-label="Explore the theme pillars">{CONFERENCE_2027_PILLARS.map((pillar,index) => <a key={pillar.id} href={`#pillar-${pillar.id}`}><span className="theme-paths__number">0{index+1}</span><div><span className="theme-paths__word">{pillar.editorialWord}</span><h3>{pillar.id === 'yps' ? 'Beyond YPS' : pillar.id === 'tech' ? 'Beyond Intelligence' : 'Beyond Self'}</h3><p>{pillar.id === 'yps' ? 'Youth, Peace & Security' : pillar.id === 'tech' ? 'AI, technology & the future' : 'People, identity & community'}</p></div></a>)}</nav>
+          </div>
+        </section>
+        <ConferencePillars settings={settings} expanded />
+        <section className="theme-context px-6 py-20 sm:py-28"><div className="max-w-7xl mx-auto grid gap-10 lg:grid-cols-2 lg:px-4">
+          <div><p className="text-ted-red text-sm font-bold uppercase tracking-[0.15em]">Beyond YPS / The context</p><h2 className="mt-4 text-4xl font-bold tracking-tight">Young people shape peace.</h2><p className="mt-6 text-zinc-400 leading-relaxed">The UN Security Council adopted Resolution 2250 in December 2015, recognizing young people’s positive role in peace and security. Earlier that year, Jordan’s Crown Prince chaired an April Security Council debate on youth — a distinct milestone from the resolution’s adoption.</p><a href="https://peacekeeping.un.org/en/promoting-youth-peace-and-security" target="_blank" rel="noopener noreferrer" className="inline-block mt-6 underline underline-offset-4 text-sm hover:text-ted-red">Explore the UN Youth, Peace & Security framework ↗</a></div>
+          <div><h3 className="text-xl font-bold">Five areas of the YPS framework</h3><ol className="mt-5 divide-y divide-white/20">{['Participation — young people in decision-making', 'Protection — safeguarding youth in conflict and crisis', 'Prevention — addressing violence and exclusion', 'Partnerships — working across institutions and generations', 'Disengagement & reintegration — supporting young people to rebuild'].map((area, index) => <li key={area} className="py-4 text-zinc-300 flex gap-4"><span className="text-ted-red tabular-nums">0{index + 1}</span><span>{area}</span></li>)}</ol></div>
+        </div></section>
+        <section className="theme-collaboration px-6 py-14 text-white"><div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-6 lg:px-4"><h2 className="text-3xl font-bold tracking-tight">Bring your perspective.</h2><Link to="/sponsors" className="rounded-full border border-white px-7 py-3.5 font-bold hover:bg-white hover:text-ted-red text-center transition-colors">Explore collaboration</Link></div></section>
+      </main>
+    </>
+  );
 
   return (
     <>
@@ -27,9 +54,9 @@ export default function Theme() {
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              className="inline-flex items-center gap-2 rounded-full border border-ted-red/40 bg-black/50 px-5 py-2 text-xs sm:text-sm font-bold uppercase tracking-[0.2em]"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold uppercase"
             >
-              <span className="w-2 h-2 rounded-full bg-ted-red" /> TEDxAmman {conferenceYear} Theme
+               TEDxAmman {conferenceYear} Theme
             </motion.div>
             <motion.h1
               initial={{ opacity: 0, y: 28 }}

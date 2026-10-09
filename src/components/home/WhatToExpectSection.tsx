@@ -90,7 +90,7 @@ const WhatToExpectSection = () => {
 
                     {/* Main Feature Card 2 (Highlight) */}
                     <motion.div variants={itemVariants} className="bg-white rounded-[2rem] p-10 shadow-lg border border-red-100 ring-1 ring-ted-red/10 hover:shadow-xl hover:ring-ted-red/30 transition-all duration-300 relative flex flex-col group">
-                        <div className="absolute top-6 right-6 bg-ted-red text-white text-xs font-bold px-3 py-1 rounded-full">
+                        <div className="absolute top-6 right-6 bg-ted-red text-white text-xs font-bold px-3 py-1 rounded-sm">
                             Historic First
                         </div>
                         <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center text-ted-red mb-8">
@@ -149,7 +149,7 @@ const WhatToExpectSection = () => {
                         </p>
                         <div className="flex flex-wrap gap-2 mt-auto">
                             {['Innovation', 'Culture', 'Design', 'Impact'].map(tag => (
-                                <span key={tag} className="bg-red-50 text-ted-red text-xs font-bold px-3 py-1 rounded-full">
+                                <span key={tag} className="text-ted-red text-xs font-bold">
                                     {tag}
                                 </span>
                             ))}

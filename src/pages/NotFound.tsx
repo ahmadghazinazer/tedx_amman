@@ -23,33 +23,6 @@ const NotFound = () => {
           <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
         </div>
 
-        {/* Floating embers */}
-        <div className="absolute inset-0 pointer-events-none z-0">
-          {[...Array(12)].map((_, i) => (
-            <motion.div
-              key={`ember-${i}`}
-              className="absolute rounded-full"
-              style={{
-                width: Math.random() * 3 + 1 + 'px',
-                height: Math.random() * 3 + 1 + 'px',
-                left: Math.random() * 100 + '%',
-                top: 60 + Math.random() * 40 + '%',
-                background: i % 3 === 0 ? '#e62b1e' : 'rgba(255,255,255,0.3)',
-              }}
-              animate={{
-                y: [0, -(80 + Math.random() * 150)],
-                opacity: [0, 0.8, 0],
-              }}
-              transition={{
-                duration: Math.random() * 4 + 3,
-                repeat: Infinity,
-                ease: "easeOut",
-                delay: Math.random() * 6,
-              }}
-            />
-          ))}
-        </div>
-
         {/* Content */}
         <div className="relative z-10 text-center px-6 max-w-2xl mx-auto">
           {/* Giant 404 */}

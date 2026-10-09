@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   FiCalendar, FiMapPin, FiClock, FiStar,
   FiHeart, FiZap, FiMic, FiPlayCircle,
@@ -15,6 +15,8 @@ import imgGallery2 from '../../assets/tedxamman-conference_54984123942_o-ov7pl5m
 import imgGallery3 from '../../assets/tedxamman_54968944189_o-dypivjxk.jpg?optimized';
 import { SEO } from '../components/SEO';
 import { formatConferenceDate, getConferenceYear, is2027Edition, useSiteSettings } from '../context/SiteSettingsContext';
+
+import './Schedule.css';
 
 // Animation Variants
 const fadeIn = {
@@ -216,6 +218,10 @@ const Schedule = () => {
   const conferenceYear = getConferenceYear(settings);
   const conferenceDateLabel = formatConferenceDate(settings, { month: 'long', day: 'numeric', year: 'numeric' });
   const is2027 = is2027Edition(settings);
+  const reducedMotion = useReducedMotion();
+  const dateDay = formatConferenceDate(settings, { day: 'numeric' }, true);
+  const dateMonth = formatConferenceDate(settings, { month: 'long' }, true);
+  const dateYear = formatConferenceDate(settings, { year: 'numeric' }, true);
 
   const [activeTab, setActiveTab] = React.useState<'main' | 'recess' | 'masterclasses'>('main');
   const [mainEventTimeline, setMainEventTimeline] = React.useState<any[]>(fallbackMainEventTimeline);
@@ -255,7 +261,7 @@ const Schedule = () => {
       <SEO
         title={is2027 ? `Schedule - TEDxAmman 2027` : `Conference Schedule - TEDxAmman ${conferenceYear}`}
         description={is2027
-          ? `The TEDxAmman 2027 conference program is being curated. Save the date: 10 July 2027 in Amman.`
+          ? `The TEDxAmman 2027 conference program is being curated. Explore the next chapter of Beyond Why in Amman.`
           : `Conference schedule for TEDxAmman ${conferenceYear} at the Roman Theater.`}
       />
       <div className="bg-gradient-to-br from-gray-50 to-gray-100 transition-colors duration-500 min-h-screen font-sans text-gray-800 overflow-x-hidden">
@@ -265,16 +271,16 @@ const Schedule = () => {
           /* ═══════════════════════════════════════════════════════════════════
              TEDxAmman 2027: Program Coming Soon Hero
              ═══════════════════════════════════════════════════════════════════ */
-          <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#030303] pt-16">
+          <section className="schedule-coming-soon relative flex items-center justify-center overflow-hidden bg-[#030303]">
             {/* Background layers */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
               <motion.div
-                animate={{ scale: [1, 1.25, 1], opacity: [0.1, 0.2, 0.1] }}
+                animate={reducedMotion ? { opacity: 0.15 } : { scale: [1, 1.25, 1], opacity: [0.1, 0.2, 0.1] }}
                 transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
                 className="absolute -top-[20%] left-[5%] w-[70vw] h-[70vw] bg-[#e62b1e]/12 blur-[200px] rounded-full"
               />
               <motion.div
-                animate={{ scale: [1.1, 0.9, 1.1], opacity: [0.07, 0.15, 0.07] }}
+                animate={reducedMotion ? { opacity: 0.1 } : { scale: [1.1, 0.9, 1.1], opacity: [0.07, 0.15, 0.07] }}
                 transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut', delay: 3 }}
                 className="absolute -bottom-[25%] -right-[15%] w-[55vw] h-[55vw] bg-red-700/10 blur-[180px] rounded-full"
               />
@@ -282,40 +288,11 @@ const Schedule = () => {
               <div className="absolute bottom-0 left-0 right-0 h-48 bg-gradient-to-t from-[#030303] to-transparent" />
             </div>
 
-            {/* Floating embers */}
             <div className="absolute inset-0 pointer-events-none">
-              {[...Array(18)].map((_, i) => (
-                <motion.div
-                  key={`sch-e-${i}`}
-                  className="absolute rounded-full"
-                  style={{
-                    width: Math.random() * 2.5 + 1 + 'px',
-                    height: Math.random() * 2.5 + 1 + 'px',
-                    left: Math.random() * 100 + '%',
-                    top: 55 + Math.random() * 45 + '%',
-                    background: i % 3 === 0 ? '#e62b1e' : 'rgba(255,255,255,0.3)',
-                  }}
-                  animate={{ y: [0, -(80 + Math.random() * 140)], opacity: [0, 0.7, 0] }}
-                  transition={{ duration: Math.random() * 4 + 5, repeat: Infinity, ease: 'easeOut', delay: Math.random() * 7 }}
-                />
-              ))}
+
             </div>
 
             <div className="relative z-20 w-full max-w-4xl mx-auto px-6 flex flex-col items-center text-center">
-              {/* Badge */}
-              <motion.div
-                initial={{ opacity: 0, y: -15, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: 0.2, duration: 0.7 }}
-                className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-ted-red/[0.08] border border-ted-red/20 backdrop-blur-md mb-8"
-              >
-                <motion.div
-                  animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                  className="w-2 h-2 rounded-full bg-ted-red shadow-[0_0_12px_rgba(230,43,30,0.8)]"
-                />
-                <span className="text-xs sm:text-sm font-bold tracking-[0.25em] text-ted-red/90 uppercase">TEDxAmman 2027</span>
-              </motion.div>
 
               {/* Year ghost */}
               <motion.div
@@ -344,31 +321,35 @@ const Schedule = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.6, duration: 0.8 }}
-                className="text-base sm:text-lg text-gray-400 max-w-lg mx-auto mb-10 leading-relaxed font-light"
+                className="text-base sm:text-lg text-gray-400 max-w-lg mx-auto mb-6 leading-relaxed font-light"
               >
-                The full conference program for TEDxAmman 2027 is being curated.
-                The complete schedule will be published here ahead of{' '}
-                <strong className="text-gray-300">{conferenceDateLabel}</strong>.
+                Ideas, conversations and new perspectives.
+                The full TEDxAmman 2027 program is being curated and will be revealed here.
               </motion.p>
 
-              {/* Date badge */}
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={reducedMotion ? false : { opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8, duration: 0.7 }}
-                className="inline-flex items-center gap-3 px-6 py-4 rounded-2xl"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)',
-                  border: '1px solid rgba(255,255,255,0.10)',
-                  backdropFilter: 'blur(24px)',
-                }}
+                className="schedule-date"
               >
-                <FiCalendar className="w-5 h-5 text-ted-red flex-shrink-0" />
-                <div className="text-left">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 mb-0.5">Save the Date</div>
-                  <div className="text-white font-black text-lg sm:text-xl">
-                    {settings.dateSurpriseMode ? settings.dateSurpriseText : conferenceDateLabel}
-                  </div>
+                <svg className="schedule-date__x" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+                  <path d="M28 20H80L120 82L160 20H212L150 120L212 220H160L120 158L80 220H28L90 120Z" />
+                </svg>
+                <div className="schedule-date__content">
+                  <p className="schedule-date__eyebrow">The next chapter</p>
+                  {settings.dateSurpriseMode ? (
+                    <p className="schedule-date__announcement">{conferenceDateLabel}</p>
+                  ) : (
+                    <p className="schedule-date__display" aria-label={`${dateMonth} ${dateDay}, ${dateYear}`}>
+                      <span className="schedule-date__day">{dateDay}</span>
+                      <span className="schedule-date__month-year">
+                        <span className="schedule-date__month">{dateMonth}</span>
+                        <span className="schedule-date__year">{dateYear}</span>
+                      </span>
+                    </p>
+                  )}
+                  <p className="schedule-date__location">Amman, Jordan <span aria-hidden="true">/</span> Beyond Why</p>
                 </div>
               </motion.div>
 
@@ -379,10 +360,10 @@ const Schedule = () => {
                 transition={{ delay: 1.1, duration: 0.8 }}
                 className="mt-10 flex flex-wrap items-center justify-center gap-3"
               >
-                {['BEYOND TECH · BUILD', 'BEYOND YPS · SHAPE', 'BEYOND SELF · BECOME'].map((label, i) => (
+                {['BEYOND INTELLIGENCE · BUILD', 'BEYOND YPS · SHAPE', 'BEYOND SELF · BECOME'].map((label, i) => (
                   <span
                     key={i}
-                    className="px-4 py-2 rounded-full border border-white/10 bg-white/[0.03] text-xs text-gray-500 font-bold tracking-wider uppercase"
+                    className="text-xs text-gray-500 font-bold uppercase"
                   >
                     {label}
                   </span>
@@ -409,7 +390,7 @@ const Schedule = () => {
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.6 }}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-black/60 backdrop-blur-md border border-ted-red/50 text-white text-sm md:text-base font-medium tracking-wide mb-8 shadow-[0_0_20px_rgba(230,43,30,0.2)]"
+                className="inline-flex items-center gap-2 text-white text-sm md:text-base font-medium mb-8"
               >
                 <FiCalendar className="w-4 h-4 text-ted-red" />
                 {conferenceDateLabel}
@@ -439,30 +420,13 @@ const Schedule = () => {
                 className="flex flex-wrap items-center justify-center gap-3"
               >
                 {['10+ Hours of Content', '14+ Speakers Expected', 'Global Idea Search', 'Live Entertainment'].map((s, i) => (
-                  <span key={i} className="px-4 py-2 bg-white/5 border border-white/10 rounded-full text-sm text-gray-400 font-medium backdrop-blur-sm">{s}</span>
+                  <span key={i} className="text-sm text-gray-400 font-medium">{s}</span>
                 ))}
               </motion.div>
             </div>
           </section>
         )}
 
-        {/* ═══════════════════════════════════════════════════════════════════
-          2025 ARCHIVE: preserved as historical record
-          When edition is 2027 this section is labelled clearly as legacy content.
-          ═══════════════════════════════════════════════════════════════════ */}
-        {is2027 && (
-          <div className="py-16 bg-white border-t border-gray-100">
-            <div className="max-w-4xl mx-auto px-6 text-center">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-xs font-black tracking-[0.25em] text-gray-400 uppercase mb-3">
-                <FiClock className="w-3.5 h-3.5 text-ted-red" />
-                TEDxAmman 2025: Archived Schedule
-              </div>
-              <p className="text-gray-500 text-sm max-w-xl mx-auto">
-                This is the official schedule from the TEDxAmman 2025 conference. It is preserved here for reference.
-              </p>
-            </div>
-          </div>
-        )}
         {!is2027 && (
           <>
           <div className="pt-24 bg-transparent border-t-2 border-ted-red/20 shadow-[0_-10px_40px_rgba(230,43,30,0.1)] relative z-20">
@@ -472,7 +436,7 @@ const Schedule = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-gray-700 bg-gray-900 text-xs font-bold tracking-[0.2em] text-gray-600 uppercase mb-6 shadow-lg">
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-gray-600 uppercase mb-6">
                 <FiClock className="w-3.5 h-3.5 text-ted-red" />
                 2025 Edition
               </div>
@@ -497,7 +461,7 @@ const Schedule = () => {
               className="space-y-8"
             >
               <motion.div variants={fadeIn}>
-                <span className="inline-block px-4 py-1.5 rounded-full border border-red-500/30 bg-red-500/10 text-ted-red text-xs font-bold tracking-wider uppercase mb-4 shadow-[0_0_15px_rgba(230,43,30,0.2)]">
+                <span className="inline-block text-ted-red text-xs font-bold uppercase mb-4">
                   Visual Experience
                 </span>
                 <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight mb-6">
@@ -552,7 +516,7 @@ const Schedule = () => {
         {/* ─── Gallery Teaser (3 Images Row) ─── */}
         <section className="py-4 bg-transparent">
           <div className="text-center mb-4 pt-6">
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-gray-700 bg-gray-900 text-xs font-bold tracking-[0.15em] text-gray-500 uppercase">📸 2025 Event Gallery</span>
+            <span className="inline-flex items-center gap-2 text-xs font-bold text-gray-500 uppercase">📸 2025 Event Gallery</span>
           </div>
           <div className="grid grid-cols-3 gap-2 md:gap-4 px-2 md:px-4">
             {[imgGallery1, imgGallery2, imgGallery3].map((img, i) => (
@@ -610,7 +574,7 @@ const Schedule = () => {
                         <p className="text-sm font-bold text-ted-red tracking-wide uppercase flex items-center gap-1.5">
                           <FiClock className="w-4 h-4" /> 07:00 PM-10:00 PM
                         </p>
-                        <span className="bg-yellow-400 text-yellow-900 text-xs font-bold px-3 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
+                        <span className="text-yellow-900 text-xs font-bold flex items-center gap-1">
                           ⭐ Exclusive
                         </span>
                       </div>
@@ -626,16 +590,16 @@ const Schedule = () => {
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex items-center gap-2 bg-white/10 border border-gray-300 text-gray-700 px-4 py-2 rounded-full text-sm font-semibold shadow-sm">
+                  <div className="flex items-center gap-2 text-gray-700 text-sm font-semibold">
                     <FiMapPin className="text-ted-red w-4 h-4" /> Signia by Hilton Hotel Amman
                   </div>
-                  <div className="flex items-center gap-2 py-2 px-4 rounded-full text-sm font-semibold bg-red-50 text-ted-red">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-ted-red">
                     VIP Networking
                   </div>
-                  <div className="flex items-center gap-2 py-2 px-4 rounded-full text-sm font-semibold bg-red-50 text-ted-red">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-ted-red">
                     Fine Dining
                   </div>
-                  <div className="flex items-center gap-2 py-2 px-4 rounded-full text-sm font-semibold bg-red-50 text-ted-red">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-ted-red">
                     Exclusive Access
                   </div>
                 </div>
@@ -686,10 +650,7 @@ const Schedule = () => {
                       >
                         {/* Timeline Dot */}
                         <div className="relative shrink-0 w-10 md:w-20 pt-8 flex justify-center">
-                          {item.highlight && (
-                            <div className="absolute top-[32px] w-8 h-8 bg-ted-red/20 rounded-full animate-ping z-0" />
-                          )}
-                          <div className={`w-4 h-4 rounded-full border-4 border-white z-10 transition-colors duration-300 ${item.highlight ? 'bg-ted-red shadow-[0_0_15px_rgba(230,43,30,1)]' : 'bg-gray-300'}`} />
+                          <div className={`w-3 h-3 border-2 border-white z-10 transition-colors duration-300 ${item.highlight ? 'bg-gray-900' : 'bg-gray-300'}`} />
                         </div>
 
                         {/* Card Content */}
@@ -723,11 +684,11 @@ const Schedule = () => {
                               {/* Right Area (Highlight + Time) */}
                               <div className="flex flex-row md:flex-col items-center md:items-end justify-start md:justify-start gap-3 md:gap-2 shrink-0">
                                 {item.highlight && (
-                                  <span className="bg-yellow-400 text-yellow-900 text-[10px] md:text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1 shadow-sm uppercase tracking-wide">
+                                  <span className="text-yellow-900 text-[10px] md:text-xs font-bold flex items-center gap-1 uppercase">
                                     ⭐ Highlight
                                   </span>
                                 )}
-                                <div className="bg-gray-100 text-gray-800 text-xs md:text-sm font-bold px-4 py-1.5 rounded-full border border-gray-200">
+                                <div className="text-gray-800 text-xs md:text-sm font-bold">
                                   {item.time}
                                 </div>
                               </div>
@@ -744,7 +705,7 @@ const Schedule = () => {
                                 {item.included.map((inc: string, i: number) => (
                                   <span
                                     key={i}
-                                    className="px-3 py-1.5 bg-white/80 border border-ted-red text-ted-red text-xs font-semibold rounded-full shadow-sm hover:bg-ted-red hover:text-gray-900 transition-colors cursor-default"
+                                    className="text-ted-red text-xs font-semibold hover:text-gray-900 transition-colors cursor-default"
                                   >
                                     {inc}
                                   </span>
@@ -812,7 +773,6 @@ const Schedule = () => {
         </section>
         </>
         )}
-
 
       </div >
     </>
