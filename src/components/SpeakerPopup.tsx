@@ -104,14 +104,14 @@ const SpeakerPopup = ({ isOpen, onClose, speaker }: SpeakerPopupProps) => {
                 >
                   {/* Meta pills row */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="bg-ted-red text-white text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider">
+                    <span className="text-white text-xs font-bold uppercase">
                       Talk Info
                     </span>
-                    <span className="inline-flex items-center gap-1.5 border border-gray-200 text-gray-600 text-xs font-semibold px-3 py-1.5 rounded-full">
+                    <span className="inline-flex items-center gap-1.5 text-gray-600 text-xs font-semibold">
                       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" /></svg>
                       {speaker.talk.language}
                     </span>
-                    <span className="border border-gray-200 text-gray-600 text-xs font-semibold px-3 py-1.5 rounded-full uppercase">
+                    <span className="text-gray-600 text-xs font-semibold uppercase">
                       Topic: {speaker.talk.topic}
                     </span>
                   </div>
@@ -149,7 +149,7 @@ const SpeakerPopup = ({ isOpen, onClose, speaker }: SpeakerPopupProps) => {
                     {speaker.talk.tags.map((tag, i) => (
                       <span
                         key={i}
-                        className="border border-gray-200 text-gray-500 text-xs px-3 py-1.5 rounded-full"
+                        className="text-gray-500 text-xs"
                       >
                         #{tag}
                       </span>
