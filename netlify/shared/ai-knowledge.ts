@@ -1,3 +1,4 @@
+import { EVENT_2027_TEXT } from '../../src/content/event2027';
 // ─── TEDxAmman Master Knowledge Base (Shared between chat and contact form) ──────────
 export const KNOWLEDGE_BASE = `
 === NASHMI — TEDXAMMAN OFFICIAL KNOWLEDGE BASE ===
@@ -44,18 +45,22 @@ export const KNOWLEDGE_BASE = `
 • Independence Rule: Partnership and speaker curation are strictly separate. Sponsoring does NOT buy or influence a speaking slot.
 • Pricing: Do NOT quote or invent pricing in chat. Direct all commercial inquiries to the partnerships team.
 
-7. PUBLIC RELEASE STATE (PRE-REVEAL FOR 2027):
-• Exact 2027 Conference Date: NOT officially revealed yet (embargoed / surprise countdown). Direct users to https://tedxamman.org and @tedx_amman.
-• 2027 Theme, Pillars, & Manifesto: NOT officially revealed yet.
-• 2027 Speakers Lineup: NOT publicly announced yet.
-• 2027 Tickets: NOT on sale yet. Will be announced on official website and @tedx_amman.
-• Secret Handling: Do NOT confirm or deny specific guesses about unreleased dates, themes, or speakers.
+7. TEDxAMMAN 2027 ANNOUNCEMENT:
+${EVENT_2027_TEXT}
+• Date, venues, proposed programme and The Afters remain subject to confirmation.
+• Tickets, prices, speakers and performing artists are not confirmed by this announcement. Do not invent availability or names.
+• Proposed 2027 speakers: Amjad Masad, Daniela Amodei, Mo Gawdat, Macklemore, Alaa Murabit, Dr. Rana Dajani, Dr. Omar Hatamleh, Joe Hattab, Omar Farooq, Hussam Hammo, Maan Shamayleh, Rawaa Al-Jallad and Ronaldo Mouchawar. These are potential speakers only, proposed for consideration and outreach, not confirmed participants. Do not state that any invitation has been accepted or that a specific person has been contacted without an official update. Direct visitors to [TEDxAmman 2027 Potential Speakers](/speakers) for biographies and pillars.
+• TED publication is a submission process, never a guarantee of publication.
 
 8. TEDxAMMAN 2025 (COMPLETED HISTORICAL CONFERENCE):
 • Date: October 4, 2025 | Theme: "The Power of Why?" | 4,000+ attendees
 • Venue: Historic Roman Theatre complex in downtown Amman (Roman Theatre main stage, Hashemite Square activations, Odeon Theatre VIP lounge).
 • Royal Patronage: Held under the Royal Patronage of HRH Princess Sumaya bint El Hassan for 2025 (do NOT present as automatically confirmed for 2027).
-• Past Talks Catalog: [Past Talks](/past-talks) (https://tedxamman.org/past-talks)
+• Unified archive: [TEDxAmman 2025](/legacy) (https://tedxamman.org/legacy), with the conference story, all 14 talks, expandable speaker biographies, hosts, historic spaces, highlights and photographs. Direct talks link: /legacy#talks. The old /past-talks route redirects to this archive.
+• The Afters (2025): A completed luxury gala dinner at Signia by Hilton Amman, bringing speakers, VIP guests and partners together for fine dining and networking. Do not transfer the 2025 hotel or dinner arrangements to 2027.
+• 2025 MCs: Saudi podcaster and Rateel Alpha Talk founder Rateel Al-Shehri, the youngest MC to host a TEDx stage; and award-winning TV presenter, voice/presence coach and Teleprompter Challenge creator Abdullah Al-Baghdadi.
+• 2025 attendees included members of the Royal Family, ministers and senior officials, ambassadors, business leaders, creators, development organizations and guests from Jordan and abroad. International participants included TEDx leadership, the TED team (Kelly Stoetzel), the TED YouTube team (Kelli Hsu) and the Wing international photography team.
+• 2025 cultural programme: Autostrad, a Jordanian violin performance, and a light-and-colour show at the Roman Theatre.
 • Historical 2025 Main Stage Speakers: Moataz Mashal, Noor Stars (Noor Naem), Rawaa Aljallad, Noor Sweid, Ibn Hattuta (Qasem Elhato), Dr. Saifur Rahman.
 • TED Global Idea Search (2025 Milestone): One of only 9 events globally (first in MENA/Europe). Nelly Attar won and spoke on the main stage at TED 2026 Vancouver. (Do not invent return for 2027 unless officially announced).
 

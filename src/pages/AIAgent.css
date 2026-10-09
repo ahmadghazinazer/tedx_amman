@@ -1,0 +1,176 @@
+.nashmi-root {
+  color: #f4f3f1;
+  font-family: inherit;
+  --nashmi-red: #e62b1e;
+  --nashmi-muted: #a3a1a6;
+  --nashmi-line: #ffffff12;
+}
+.nashmi-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 128px max(32px, env(safe-area-inset-right, 0px)) 28px max(32px, env(safe-area-inset-left, 0px));
+  background: radial-gradient(ellipse at 10% 10%, #41120e35, transparent 55%), radial-gradient(ellipse at 95% 95%, #e62b1e07, transparent 50%), #080808;
+  display: flex;
+  flex-direction: column;
+}
+.nashmi-layout {
+  width: min(1320px, 100%);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr);
+  gap: clamp(40px, 6vw, 100px);
+  align-items: center;
+}
+.nashmi-eyebrow { color: #ee4c40; font-size: 10px; letter-spacing: .18em; line-height: 1.7; font-weight: 650; text-transform: uppercase; }
+.nashmi-intro h1 { font-size: clamp(58px, 6.4vw, 92px); font-weight: 750; line-height: 1.06; letter-spacing: -.065em; margin-top: 24px; white-space: nowrap; }
+.nashmi-intro h1 span { color: var(--nashmi-red); }
+.nashmi-intro-lead { font-size: clamp(22px, 2vw, 29px); line-height: 1.5; letter-spacing: -.025em; margin-top: 25px; }
+.nashmi-intro-copy { color: var(--nashmi-muted); font-size: 15px; line-height: 1.85; max-width: 360px; margin-top: 15px; }
+.nashmi-topics { margin-top: 40px; }
+.nashmi-topics-label { color: #8b888e; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 13px; }
+.nashmi-topics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+.nashmi-topics-grid button { text-align: left; display: flex; gap: 12px; padding: 17px 0; border-top: 1px solid var(--nashmi-line); align-items: flex-start; transition: color .2s; }
+.nashmi-topic-number { font-size: 9px; color: #dd4d43; margin-top: 3px; }
+.nashmi-topics-grid strong { font-size: 13px; font-weight: 550; display: block; }
+.nashmi-topics-grid small { font-size: 10px; color: #908c94; display: block; margin-top: 6px; line-height: 1.5; }
+.nashmi-topics-grid button:hover strong { color: #f45e53; }
+.nashmi-topics-grid button:disabled { opacity: .4; cursor: wait; }
+.nashmi-intro-contact { margin-top: 29px; font-size: 12px; line-height: 1.7; display: flex; flex-wrap: wrap; gap: 5px 12px; }
+.nashmi-intro-contact > span { color: #89868f; }
+.nashmi-intro-contact button { border-bottom: 1px solid #e62b1e80; padding-bottom: 3px; }
+.nashmi-intro-contact button:hover { color: #f25f53; }
+.nashmi-chat {
+  min-width: 0;
+  height: clamp(580px, 70dvh, 780px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #ffffff19;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ffffff05, transparent 35%), #101010;
+  box-shadow: 0 24px 70px #00000025;
+}
+.nashmi-chat-header { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 23px 28px; border-bottom: 1px solid var(--nashmi-line); flex-shrink: 0; }
+.nashmi-identity { display: flex; align-items: center; gap: 14px; }
+.nashmi-monogram { width: 39px; height: 39px; display: flex; justify-content: center; align-items: center; font-size: 29px; letter-spacing: -.08em; font-weight: 750; line-height: 1; border: 1px solid #e62b1e40; border-radius: 50%; color: #eee; background: #e62b1e0a; }
+.nashmi-monogram > span { color: var(--nashmi-red); }
+.nashmi-identity h2 { font-size: 17px; line-height: 1.3; font-weight: 650; letter-spacing: -.025em; }
+.nashmi-identity p { color: #908e95; font-size: 10px; margin-top: 4px; }
+.nashmi-tools { display: flex; gap: 5px; }
+.nashmi-tools button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #a7a4aa; transition: background .2s, color .2s; }
+.nashmi-tools button:hover { color: #fff; background: #ffffff08; }
+.nashmi-tools button[aria-pressed=true] { background: #e62b1e14; color: #f85c4f; }
+.nashmi-tools button:disabled { opacity: .3; cursor: default; }
+.nashmi-tools svg { width: 16px; height: 16px; }
+.nashmi-messages { padding: 26px 28px; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 24px; scrollbar-width: thin; scrollbar-color: #4e4141 transparent; }
+.nashmi-messages.is-welcome { display: grid; place-items: center; }
+.nashmi-welcome { text-align: center; position: relative; width: 100%; padding: 24px 10px; }
+.nashmi-welcome-mark { font-size: clamp(90px, 10vw, 144px); color: #e62b1e; line-height: .9; font-weight: 800; letter-spacing: -.08em; margin-bottom: 24px; }
+.nashmi-welcome .nashmi-eyebrow { font-size: 8px; color: #8d7d7a; letter-spacing: .16em; }
+.nashmi-welcome h3 { font-size: clamp(23px, 2.2vw, 32px); font-weight: 600; letter-spacing: -.04em; line-height: 1.3; margin-top: 14px; }
+.nashmi-welcome > p:last-of-type { font-size: 13px; line-height: 1.9; color: var(--nashmi-muted); margin-top: 13px; }
+.nashmi-starters { display: flex; justify-content: center; gap: 8px; margin-top: 24px; flex-wrap: wrap; }
+.nashmi-starters button { border: 1px solid #ffffff18; border-radius: 6px; color: #d4d0d0; padding: 10px 15px; font-size: 11px; transition: border-color .2s, background .2s; }
+.nashmi-starters button:hover { border-color: #e62b1e80; background: #e62b1e0a; }
+.nashmi-starters button:nth-child(n+3) { display: none; }
+.nashmi-message { margin-bottom: 24px; max-width: 100%; overflow-wrap: anywhere; }
+.nashmi-message-meta { font-size: 10px; color: #89858d; display: flex; gap: 12px; margin-bottom: 10px; align-items: center; }
+.nashmi-message-meta span { font-weight: 600; color: #dfdad8; }
+.nashmi-message-meta time { font-size: 9px; }
+.nashmi-message-content { font-size: 14px; line-height: 1.85; color: #c5c1c5; }
+.nashmi-message--user { margin-left: auto; width: fit-content; max-width: 85%; padding: 14px 18px; background: #e62b1e14; border: 1px solid #e62b1e23; border-radius: 12px 12px 3px 12px; }
+.nashmi-message--user .nashmi-message-meta { margin-bottom: 5px; }
+.nashmi-message--user .nashmi-message-content { color: #eee7e5; white-space: pre-wrap; }
+.nashmi-message-content a { font-size: inherit; font-weight: 550; box-shadow: none; background: transparent; color: #fa6b60; text-transform: none; letter-spacing: normal; border-radius: 3px; padding: 0; margin: 0 2px; line-height: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.nashmi-message-content a:hover { transform: none; color: #ff9b92; background: transparent; box-shadow: none; }
+.nashmi-message-content a svg { width: 11px; height: 11px; }
+.nashmi-message-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 17px; }
+.nashmi-message-actions :is(a,button) { font-size: 11px; line-height: 1.5; color: #d7cccc; padding: 8px 12px; border: 1px solid #e62b1e38; border-radius: 5px; display: inline-flex; gap: 7px; align-items: center; }
+.nashmi-message-actions :is(a,button):hover { background: #e62b1e12; border-color: #e62b1e80; color: #fff; }
+.nashmi-message-actions button:disabled { opacity: .4; }
+.nashmi-message-footer { display: flex; gap: 15px; margin-top: 12px; }
+.nashmi-message-footer button { display: inline-flex; align-items: center; gap: 5px; color: #8d888e; font-size: 10px; min-height: 28px; }
+.nashmi-message-footer button:hover { color: #eee; }
+.nashmi-thinking { display: flex; gap: 10px; align-items: center; padding-block: 8px; font-size: 12px; color: #a6a0a1; }
+.nashmi-thinking > span { width: 5px; height: 5px; border-radius: 50%; background: #e62b1e; animation: nashmi-thinking 1.4s ease-in-out infinite; }
+@keyframes nashmi-thinking { 50% { opacity: .3; } }
+.nashmi-compose-area { padding: 15px 22px 20px; flex-shrink: 0; border-top: 1px solid var(--nashmi-line); background: #111; }
+.nashmi-composer { border: 1px solid #ffffff20; border-radius: 12px; padding: 8px; display: flex; gap: 8px; align-items: flex-end; background: #ffffff03; transition: border-color .2s; }
+.nashmi-composer:focus-within { border-color: #e62b1e88; }
+.nashmi-composer textarea { background: transparent; width: 100%; min-width: 0; min-height: 42px; max-height: 120px; font-family: inherit; color: #f0eeee; font-size: 14px; line-height: 1.65; outline: none; padding: 9px 8px; resize: none; scrollbar-width: thin; }
+.nashmi-composer textarea::placeholder { color: #858087; }
+.nashmi-composer > button { display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 85px; height: 42px; border-radius: 8px; font-size: 11px; font-weight: 650; color: #fff; background: #e62b1e; flex-shrink: 0; transition: background .2s; }
+.nashmi-composer > button:hover { background: #c9251a; }
+.nashmi-composer > button:disabled { background: #292323; color: #796c6a; cursor: default; }
+.nashmi-composer svg { width: 14px; height: 14px; }
+.nashmi-compose-note { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 9px; line-height: 1.7; color: #79757b; margin: 10px 4px 0; }
+.nashmi-compose-note button { color: #a6a1a1; text-decoration: underline; text-underline-offset: 3px; }
+.nashmi-keyboard-hint { font-size: 8px; }
+.nashmi-page-foot { width: min(1320px, 100%); margin: 40px auto 0; padding-top: 18px; border-top: 1px solid var(--nashmi-line); display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; color: #7c777f; font-size: 10px; line-height: 1.8; }
+.nashmi-page-foot a:hover { color: #d4cccc; }
+.nashmi-root :is(a,button):focus-visible { outline: 2px solid #ee685e; outline-offset: 4px; }
+.nashmi-messages:focus-visible { outline: 1px solid #e62b1e66; outline-offset: -2px; }
+.nashmi-root .nashmi-dialog { max-height: calc(100dvh - 40px); overflow-y: auto; background: #111; border-color: #e62b1e40; border-radius: 18px; }
+.nashmi-root .nashmi-dialog h3 { max-width: 290px; padding-right: 30px; }
+.nashmi-embedded { height: 540px; border: 0; background: transparent; }
+.nashmi-embedded .nashmi-layout { display: block; width: 100%; max-width: none; height: 100%; margin: 0; }
+.nashmi-embedded .nashmi-chat { height: 100%; box-shadow: none; }
+.nashmi-embedded .nashmi-chat-header { padding: 17px 20px; }
+.nashmi-embedded .nashmi-welcome { padding: 5px; }
+.nashmi-embedded .nashmi-welcome-mark { font-size: 70px; margin-bottom: 14px; }
+.nashmi-embedded .nashmi-welcome h3 { font-size: 25px; }
+.nashmi-embedded .nashmi-starters { display: none; }
+.nashmi-embedded .nashmi-welcome .nashmi-eyebrow { display: none; }
+.nashmi-embedded-topics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.nashmi-embedded-topics button { font-size: 10px; padding: 6px 9px; color: #b3acad; border: 1px solid var(--nashmi-line); border-radius: 5px; }
+.nashmi-embedded-topics button:hover { color: white; border-color: #e62b1e50; }
+.nashmi-mobile-topics { display: none; }
+@media (min-width: 1700px) { .nashmi-layout, .nashmi-page-foot { width: min(1480px, 100%); } .nashmi-intro h1 { font-size: 104px; } .nashmi-intro-copy { max-width: 390px; } .nashmi-chat { height: clamp(640px, 70dvh, 820px); } }
+@media (max-width: 1100px) { .nashmi-layout { gap: 35px; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); } .nashmi-intro h1 { font-size: 59px; } .nashmi-topic-number { display: none; } .nashmi-topics-grid { column-gap: 15px; } .nashmi-keyboard-hint { display: none; } }
+@media (max-width: 900px) {
+  .nashmi-page { padding: 112px 24px 24px; }
+  .nashmi-layout { grid-template-columns: 1fr; gap: 28px; max-width: 700px; }
+  .nashmi-intro h1 { font-size: clamp(48px,8vw,68px); margin-top: 13px; }
+  .nashmi-intro-lead { font-size: 22px; margin-top: 13px; }
+  .nashmi-intro-copy { max-width: 520px; font-size: 13px; margin-top: 8px; }
+  .nashmi-topics, .nashmi-intro-contact { display: none; }
+  .nashmi-chat { height: 600px; height: clamp(500px, 68dvh, 660px); }
+  .nashmi-starters { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); max-width: 350px; margin-inline: auto; gap: 8px; }
+  .nashmi-starters button:nth-child(n+3) { display: block; }
+  .nashmi-welcome-mark { font-size: 82px; margin-bottom: 20px; }
+  .nashmi-mobile-topics { display: block; font-size: 11px; color: #a79e9e; margin-bottom: 12px; }
+  .nashmi-mobile-topics summary { cursor: pointer; width: fit-content; }
+  .nashmi-mobile-topics > div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin-top: 10px; }
+  .nashmi-mobile-topics button { padding: 7px 5px; border: 1px solid var(--nashmi-line); border-radius: 4px; font-size: 10px; }
+  .nashmi-page-foot { max-width: 700px; margin-top: 26px; }
+}
+@media (max-width: 520px) {
+  .nashmi-page { padding: 98px 16px 24px; }
+  .nashmi-layout { gap: 22px; }
+  .nashmi-eyebrow { font-size: 9px; }
+  .nashmi-intro h1 { font-size: 53px; }
+  .nashmi-intro-lead { font-size: 20px; }
+  .nashmi-intro-copy { font-size: 12px; }
+  .nashmi-chat { border-radius: 14px; height: clamp(450px, calc(100dvh - 320px), 640px); }
+  .nashmi-chat-header { padding: 16px; }
+  .nashmi-identity { gap: 10px; }
+  .nashmi-identity h2 { font-size: 16px; }
+  .nashmi-monogram { width: 33px; height: 33px; font-size: 24px; }
+  .nashmi-messages { padding: 20px 17px; }
+  .nashmi-welcome { padding: 12px 0; }
+  .nashmi-welcome h3 { font-size: 25px; }
+  .nashmi-welcome .nashmi-eyebrow { display: none; }
+  .nashmi-welcome-mark { font-size: 68px; margin-bottom: 20px; }
+  .nashmi-starters { margin-top: 18px; gap: 6px; }
+  .nashmi-starters button { padding: 9px 8px; font-size: 10px; }
+  .nashmi-compose-area { padding: 12px; }
+  .nashmi-composer textarea { font-size: 16px; padding-inline: 5px; }
+  .nashmi-composer > button { min-width: 42px; }
+  .nashmi-composer > button span { display: none; }
+  .nashmi-compose-note { font-size: 8px; }
+  .nashmi-message-content { font-size: 13px; }
+  .nashmi-message--user { max-width: 92%; }
+  .nashmi-embedded .nashmi-chat-header { padding: 13px; }
+  .nashmi-embedded .nashmi-messages { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .nashmi-root * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
