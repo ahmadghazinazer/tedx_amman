@@ -111,15 +111,6 @@ const DeadSea = () => {
             style={{ opacity: heroOpacity }}
             className="relative z-10 px-6 max-w-7xl mx-auto flex flex-col items-center gap-7 pt-[7dvh]"
           >
-            {/* Badge */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1, delay: 0.25, ease: 'easeOut' }}
-              className="px-6 py-2.5 rounded-full border border-ted-red/45 bg-ted-red/12 text-white text-[10px] sm:text-xs md:text-sm font-black tracking-[0.36em] uppercase backdrop-blur-2xl shadow-[0_0_40px_rgba(230,43,30,0.25)]"
-            >
-              A Historic Venue Partnership
-            </motion.div>
 
             {/* Main headline */}
             <motion.h1

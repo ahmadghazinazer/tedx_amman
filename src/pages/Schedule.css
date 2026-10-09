@@ -1,0 +1,99 @@
+.schedule-coming-soon {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 120px 0 56px;
+}
+
+.schedule-date {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 470px);
+  padding: 30px 16px 20px;
+}
+
+.schedule-date__x {
+  position: absolute;
+  z-index: -1;
+  height: 260px;
+  width: 260px;
+  left: calc(50% - 130px);
+  top: calc(50% - 130px);
+  pointer-events: none;
+  stroke: #e62b1e;
+  stroke-width: 1;
+  fill: #e62b1e;
+  fill-opacity: .025;
+  opacity: .2;
+  animation: schedule-x-breathe 10s ease-in-out infinite;
+}
+
+.schedule-date__content { position: relative; }
+.schedule-date__eyebrow {
+  margin: 0 0 14px;
+  color: #e62b1e;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+}
+.schedule-date__display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 19px;
+  margin: 0;
+  line-height: 1;
+}
+.schedule-date__day {
+  color: #f4f4f4;
+  font-size: clamp(72px, 8vw, 96px);
+  font-weight: 750;
+  letter-spacing: -.075em;
+}
+.schedule-date__month-year {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 3px 0 0 19px;
+  border-left: 1px solid rgb(230 43 30 / 35%);
+}
+.schedule-date__month {
+  color: #e62b1e;
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+.schedule-date__year {
+  color: #c7c7c7;
+  font-size: 20px;
+  letter-spacing: .15em;
+}
+.schedule-date__announcement {
+  margin: 0;
+  color: #f4f4f4;
+  font-size: clamp(25px, 4vw, 36px);
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.schedule-date__location {
+  margin: 20px 0 0;
+  color: #ccc;
+  font-size: 12px;
+  letter-spacing: .025em;
+}
+.schedule-date__location span { margin: 0 10px; color: #e62b1e; }
+
+@keyframes schedule-x-breathe {
+  0%, 100% { transform: scale(.94) rotate(-5deg); opacity: .16; }
+  50% { transform: scale(1.04) rotate(3deg); opacity: .32; }
+}
+@media (max-width: 640px) {
+  .schedule-coming-soon { padding: 108px 0 44px; }
+  .schedule-date { padding-top: 24px; }
+  .schedule-date__x { width: 228px; height: 228px; left: calc(50% - 114px); top: calc(50% - 114px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .schedule-date__x { animation: none; }
+}

@@ -35,18 +35,18 @@ const HistoricCollaborationSection = () => {
                     {/* Left Column Content */}
                     <motion.div variants={itemVariants} className="flex-1 space-y-8">
                         <div>
-                            <span className="inline-block px-4 py-1.5 rounded-full border border-ted-red/30 bg-ted-red/10 text-ted-red text-sm font-semibold mb-6">
-                                Global Partnership
+                            <span className="inline-block text-ted-red text-sm font-semibold mb-6">
+                                2025 Global Idea Search
                             </span>
                             <h2 className="text-5xl lg:text-7xl font-bold mb-8 leading-tight">
                                 Historic <br />
                                 <span className="text-ted-red">Collaboration</span>
                             </h2>
                             <h3 className="text-xl lg:text-2xl font-semibold mb-4 text-gray-200">
-                                First MENA Partner with TED Global Team
+                                Amman joined TED’s Global Idea Search
                             </h3>
                             <p className="text-gray-400 text-lg leading-relaxed max-w-xl">
-                                TEDxAmman is one of only <strong className="text-white">9 TEDx conferences</strong> selected worldwide across <strong className="text-white">6 continents</strong> for this groundbreaking collaboration.
+                                In 2025, TEDxAmman was one of <strong className="text-white">9 host cities</strong> selected worldwide across <strong className="text-white">6 continents</strong> for this groundbreaking collaboration.
                             </p>
                         </div>
 

@@ -4,7 +4,10 @@ import { FiMapPin, FiClock, FiCheck, FiInfo, FiCalendar, FiAlertCircle, FiPlus, 
 import { supabase } from '../lib/supabase';
 
 // Hero
-import heroImg from '../../assets/audience-cq7cgpnr.jpg?optimized';
+import venueMobile from '../assets/venue/roman-theatre-flickr-mobile.webp';
+import venueDesktop from '../assets/venue/roman-theatre-flickr-1920.webp';
+import venueDesktop4k from '../assets/venue/roman-theatre-flickr-3840.webp';
+import venueDesktopOriginal from '../assets/venue/roman-theatre-flickr-5472.webp';
 
 // Main Speakers
 import imgMotaz from '../../assets/motaz.jpg?optimized';
@@ -511,11 +514,10 @@ export default function Tickets() {
         {/* ─── Hero Section ─── */}
         <section className="relative h-[100dvh] flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0 z-0">
-            <img
-              src={heroImg}
-              alt="TEDxAmman Tickets"
-              className="w-full h-full object-cover"
-            />
+            <picture>
+              <source media="(min-width: 768px)" srcSet={`${venueDesktop} 1920w, ${venueDesktop4k} 3840w, ${venueDesktopOriginal} 5472w`} sizes="(min-aspect-ratio: 3/2) 100vw, 150vh" />
+              <img src={venueMobile} alt="The TEDxAmman stage and audience at the Roman Theatre in downtown Amman" fetchPriority="high" decoding="async" width={1280} height={1707} className="w-full h-full object-cover object-[70%_center] md:object-[center_45%]" />
+            </picture>
             <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/90" />
           </div>
 
@@ -524,7 +526,7 @@ export default function Tickets() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.6 }}
-              className="inline-flex items-center gap-2 px-6 py-2 rounded-full bg-black/60 backdrop-blur-md border border-ted-red/50 text-white text-sm md:text-base font-semibold tracking-wide mb-6 shadow-2xl"
+              className="inline-flex items-center gap-2 text-white text-sm md:text-base font-semibold mb-6"
             >
               {conferenceDateLabel}
             </motion.div>
@@ -869,7 +871,7 @@ export default function Tickets() {
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {['Innovation', 'Culture', 'Design', 'Impact'].map(tag => (
-                      <span key={tag} className="border border-white/15 bg-white/5 text-[11px] px-3 py-1.5 rounded-full text-gray-400">
+                      <span key={tag} className="text-[11px] text-gray-400">
                         {tag}
                       </span>
                     ))}
@@ -940,7 +942,7 @@ export default function Tickets() {
                         <img src={speaker.image} alt={speaker.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-80" />
                         {speaker.isGlobal && (
-                          <div className="absolute top-4 right-4 bg-ted-red text-white text-[10px] md:text-xs font-bold px-3 py-1 rounded-full shadow-lg tracking-wider uppercase">
+                          <div className="absolute top-4 right-4 bg-ted-red text-white text-[10px] md:text-xs font-bold px-3 py-1 rounded-sm  tracking-wider uppercase">
                             Global Speaker
                           </div>
                         )}
@@ -961,7 +963,7 @@ export default function Tickets() {
                     key={index}
                     onClick={() => handleDotClick(index)}
                     aria-label={`Go to slide group ${index + 1}`}
-                    className={`w-3 h-3 rounded-full transition-all duration-300 ${activeSlide === index ? 'w-8 bg-ted-red' : 'bg-gray-300 hover:bg-gray-400'}`}
+                    className={`w-6 h-1 rounded-sm transition-all duration-300 ${activeSlide === index ? 'w-8 bg-ted-red' : 'bg-gray-300 hover:bg-gray-400'}`}
                   />
                 ))}
               </div>
@@ -1290,7 +1292,7 @@ export default function Tickets() {
                             <span className="text-xs bg-zinc-800 px-1.5 py-0.5 rounded font-bold text-gray-300">VISA</span>
                             <span className="text-xs bg-zinc-800 px-1.5 py-0.5 rounded font-bold text-gray-300">MC</span>
                           </div>
-                          {paymentMethod === 'credit_card' && <div className="w-2 h-2 rounded-full bg-ted-red shrink-0 animate-pulse" />}
+                          {paymentMethod === 'credit_card' && <span aria-hidden="true" className="text-ted-red font-bold shrink-0">✓</span>}
                         </button>
 
                         {/* Apple / Google Pay */}
@@ -1302,7 +1304,7 @@ export default function Tickets() {
                             <span className={`font-bold text-sm block ${paymentMethod === 'apple_pay' ? 'text-white' : 'text-gray-300'}`}>Apple Pay / Google Pay</span>
                             <span className="text-[11px] text-gray-500">Quick mobile checkout</span>
                           </div>
-                          {paymentMethod === 'apple_pay' && <div className="w-2 h-2 rounded-full bg-ted-red shrink-0 animate-pulse" />}
+                          {paymentMethod === 'apple_pay' && <span aria-hidden="true" className="text-ted-red font-bold shrink-0">✓</span>}
                         </button>
 
                         {/* CliQ */}
@@ -1314,7 +1316,7 @@ export default function Tickets() {
                             <span className={`font-bold text-sm block ${paymentMethod === 'cliq' ? 'text-white' : 'text-gray-300'}`}>CliQ Instant Transfer</span>
                             <span className="text-[11px] text-gray-500">Send payment request to your bank alias</span>
                           </div>
-                          {paymentMethod === 'cliq' && <div className="w-2 h-2 rounded-full bg-ted-red shrink-0 animate-pulse" />}
+                          {paymentMethod === 'cliq' && <span aria-hidden="true" className="text-ted-red font-bold shrink-0">✓</span>}
                         </button>
 
                         {/* Bank al Etihad Direct */}
@@ -1326,7 +1328,7 @@ export default function Tickets() {
                             <span className={`font-bold text-sm block ${paymentMethod === 'etihad' ? 'text-white' : 'text-gray-300'}`}>Bank al Etihad Transfer</span>
                             <span className="text-[11px] text-gray-500">Internal QR code transfer</span>
                           </div>
-                          {paymentMethod === 'etihad' && <div className="w-2 h-2 rounded-full bg-ted-red shrink-0 animate-pulse" />}
+                          {paymentMethod === 'etihad' && <span aria-hidden="true" className="text-ted-red font-bold shrink-0">✓</span>}
                         </button>
 
                         {/* Cash on Delivery */}

@@ -1,0 +1,308 @@
+.conference-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  /* Include browser chrome and zoom in the available first-screen height.
+     Keep this a minimum: large text and short windows must remain scrollable. */
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  isolation: isolate;
+  overflow: hidden;
+  background: #050505;
+  color: #fff;
+  padding: 112px 24px 36px;
+}
+
+.conference-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #e62b1e10, transparent 65%);
+}
+
+/* Soft stage lighting: only opacity and transforms animate, with no video,
+   canvas, moving blur filters or frame-by-frame React updates. */
+.conference-hero__light {
+  position: absolute;
+  width: min(100vw, 1100px);
+  aspect-ratio: 1.4;
+  background: radial-gradient(ellipse, #e62b1e32, #e62b1e12 42%, transparent 68%);
+  animation: conference-stage-light 12s ease-in-out infinite alternate;
+}
+.conference-hero__light--left { left: -34%; top: -28%; }
+.conference-hero__light--right { right: -30%; bottom: -30%; animation-delay: -9s; }
+
+.conference-hero__arcs {
+  position: absolute;
+  width: clamp(600px, 78vw, 1350px);
+  aspect-ratio: 1;
+  animation: conference-arc-drift 18s ease-in-out infinite alternate;
+}
+.conference-hero__arcs--left { left: -48%; top: 8%; transform: rotate(-24deg); }
+.conference-hero__arcs--right { right: -48%; top: -70%; animation-delay: -12s; }
+.conference-hero__arcs i {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #e62b1e42;
+  border-radius: 50%;
+}
+.conference-hero__arcs i:nth-child(2) { inset: 9%; border-color: #ffffff12; }
+.conference-hero__arcs i:nth-child(3) { inset: 18%; border-color: #e62b1e29; }
+.conference-hero__horizon {
+  position: absolute;
+  inset: auto 10% 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e62b1e55, transparent);
+}
+.conference-hero__backdrop[data-animated="false"] * { animation-play-state: paused; }
+
+.conference-hero__content { position: relative; width: 100%; min-width: 0; max-width: 1120px; margin: 0 auto; }
+.conference-hero__intro { text-align: center; }
+.conference-hero__eyebrow {
+  color: #a8a6aa;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.7;
+  letter-spacing: .21em;
+  text-transform: uppercase;
+}
+.conference-hero__eyebrow > span:first-child { margin: 0 12px; color: #e62b1e; }
+.conference-hero__brand { position: relative; isolation: isolate; margin-top: 46px; }
+.conference-hero__year {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -64%);
+  color: #e62b1e20;
+  -webkit-text-stroke: 1px #efac9433;
+  font-size: clamp(144px, 23vw, 268px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.08em;
+  pointer-events: none;
+  user-select: none;
+}
+/* A warm copper edge gives the year definition; the fill fades into the stage. */
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .conference-hero__year {
+    background: linear-gradient(160deg, #ff75523d 0%, #efb49c2e 34%, #e62b1e1a 66%, #e62b1e05 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+.conference-hero__wordmark {
+  font-size: clamp(44px, 10vw, 112px);
+  line-height: 1;
+  letter-spacing: -.055em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.conference-hero__theme {
+  margin-top: 26px;
+  font-size: clamp(38px, 5.8vw, 68px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+.conference-hero__why { position: relative; display: inline-block; color: #e62b1e; }
+.conference-hero__why::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 3px;
+  background: #e62b1e;
+  box-shadow: 0 0 24px #e62b1e33;
+}
+.conference-hero__tagline {
+  margin: 28px auto 0;
+  color: #d0cbd0;
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.5;
+  font-weight: 300;
+  text-wrap: balance;
+}
+.conference-hero__description {
+  max-width: 590px;
+  margin: 12px auto 0;
+  color: #a9a3aa;
+  font-size: 16px;
+  line-height: 1.7;
+  font-weight: 300;
+  text-wrap: pretty;
+}
+.conference-hero__cta {
+  margin-top: 24px;
+  padding: 14px 28px;
+  border: 1px solid #efac9447;
+  background: linear-gradient(135deg, #e62b1e14, #ffffff04);
+  box-shadow: inset 0 1px 0 #ffffff08, 0 10px 30px #00000024;
+  font-weight: 600;
+}
+.conference-hero__cta:hover { border-color: #efac9480; background: #e62b1e20; transform: translateY(-2px); }
+@keyframes conference-stage-light {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: .55; }
+  to { transform: translate3d(8%, 6%, 0) scale(1.1); opacity: 1; }
+}
+@keyframes conference-arc-drift {
+  from { transform: translate3d(0, 0, 0) rotate(-12deg); }
+  to { transform: translate3d(4%, -4%, 0) rotate(8deg); }
+}
+
+@media (min-width: 1600px) and (min-height: 850px) {
+  .conference-hero { padding-top: 140px; padding-bottom: 46px; }
+  .conference-hero__brand { margin-top: 58px; }
+}
+@media (max-height: 780px) and (min-width: 768px) {
+  .conference-hero { padding-top: 92px; padding-bottom: 28px; }
+  .conference-hero__brand { margin-top: 32px; }
+  .conference-hero__wordmark { font-size: clamp(64px, 9vw, 100px); }
+  .conference-hero__theme { margin-top: 20px; font-size: 58px; }
+  .conference-hero__tagline { margin-top: 22px; }
+}
+@media (max-height: 650px) and (min-width: 768px) {
+  .conference-hero { padding-top: 76px; padding-bottom: 22px; }
+  .conference-hero__brand { margin-top: 22px; }
+  .conference-hero__wordmark { font-size: clamp(60px, 8vw, 86px); }
+  .conference-hero__theme { margin-top: 16px; font-size: 48px; }
+  .conference-hero__tagline { margin-top: 22px; font-size: 18px; }
+  .conference-hero__description { margin-top: 8px; font-size: 14px; }
+  .conference-hero__cta { margin-top: 18px; }
+}
+@media (max-width: 767px) {
+  .conference-hero { padding: 104px 20px 30px; }
+  .conference-hero__eyebrow { font-size: 10px; letter-spacing: .16em; }
+  .conference-hero__eyebrow > span:first-child { display: none; }
+  .conference-hero__eyebrow > span:last-child { display: block; margin-top: 4px; font-size: 9px; color: #8f8892; }
+  .conference-hero__brand { margin-top: 42px; }
+  .conference-hero__theme { margin-top: 24px; }
+  .conference-hero__tagline { margin-top: 26px; }
+  .conference-hero__description { max-width: 440px; font-size: 14px; line-height: 1.7; }
+  .conference-hero__cta { margin-top: 22px; }
+  .conference-hero__arcs--left { left: -135%; top: 16%; }
+  .conference-hero__arcs--right { right: -120%; top: -54%; }
+  .conference-hero__light--left { width: 800px; left: -140%; top: -20%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .conference-hero__backdrop * { animation: none; }
+  .conference-hero__cta:hover { transform: none; }
+}
+
+/* Broad, slowly sweeping light ribbons frame the typography without particles. */
+.conference-hero__ribbon {
+  position: absolute;
+  width: 115%;
+  height: 160px;
+  left: -8%;
+  top: 32%;
+  background: linear-gradient(180deg, transparent, #e62b1e09 48%, #e62b1e18 50%, transparent 54%);
+  transform: rotate(-24deg);
+  animation: conference-ribbon-sweep 15s ease-in-out infinite alternate;
+}
+.conference-hero__ribbon--two {
+  top: 75%;
+  left: -25%;
+  opacity: .6;
+  animation-delay: -7s;
+  animation-direction: alternate-reverse;
+}
+@keyframes conference-ribbon-sweep {
+  from { transform: translate3d(-4%, 14%, 0) rotate(-24deg); opacity: .25; }
+  to { transform: translate3d(8%, -18%, 0) rotate(-16deg); opacity: .8; }
+}
+.conference-countdown { max-width: 540px; margin: 32px auto 0; text-align: center; }
+.conference-countdown__heading {
+  color: #b5adb6;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .22em;
+}
+.conference-countdown__digits { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 16px; }
+.conference-countdown__unit { display: flex; flex-direction: column-reverse; gap: 8px; position: relative; }
+.conference-countdown__unit + .conference-countdown__unit { border-left: 1px solid #ffffff12; }
+.conference-countdown__unit dt { font-size: 9px; color: #a69da8; text-transform: uppercase; letter-spacing: .18em; }
+.conference-countdown__unit dd {
+  color: #f4f1f4;
+  font-size: clamp(32px, 4vw, 46px);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+}
+.conference-countdown__unit:first-child dd { color: #e62b1e; }
+@media (max-width: 767px) {
+  .conference-countdown { margin-top: 30px; }
+  .conference-countdown__digits { margin-top: 18px; }
+  .conference-countdown__heading { font-size: 9px; }
+  .conference-countdown__unit dt { font-size: 8px; }
+}
+@media (max-height: 650px) and (min-width: 768px) {
+  .conference-countdown { margin-top: 20px; }
+  .conference-countdown__digits { margin-top: 12px; }
+  .conference-countdown__unit dd { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .conference-hero__ribbon { animation: none; }
+}
+
+/* The theme continues the stage palette with restrained, editorial spacing. */
+.conference-theme {
+  background: radial-gradient(ellipse at 12% 0, #e62b1e08, transparent 55%), #080808;
+}
+.conference-theme__introduction {
+  display: grid;
+  gap: 30px;
+  margin-bottom: 48px;
+}
+.conference-theme__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #c4afb0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+.conference-theme__eyebrow span { width: 28px; height: 1px; background: #e62b1e; }
+.conference-theme__heading {
+  margin-top: 22px;
+  font-size: clamp(38px, 4.6vw, 62px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+}
+.conference-theme__heading span { color: #e62b1e; }
+.conference-theme__story { max-width: 570px; }
+.conference-theme__lead { color: #e3dfe1; font-size: clamp(18px, 1.8vw, 22px); line-height: 1.6; font-weight: 300; text-wrap: pretty; }
+.conference-theme__story > p:nth-child(2) { margin-top: 18px; color: #a9a3aa; font-size: 15px; font-weight: 300; line-height: 1.8; }
+.conference-theme__caption { margin-top: 24px; color: #c4afb0; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+.conference-theme__pillar {
+  border-radius: 20px;
+  background: linear-gradient(150deg, #ffffff05, #ffffff01);
+}
+.conference-theme__pillar::before {
+  content: '';
+  position: absolute;
+  inset: -1px 28px auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #efac9445, transparent);
+  pointer-events: none;
+}
+.conference-theme__pillar:focus-within { border-color: #efac9470; }
+@media (min-width: 1024px) {
+  .conference-theme__introduction { grid-template-columns: 1fr 1.1fr; gap: 72px; align-items: center; margin-bottom: 56px; }
+  .conference-theme__story { border-left: 1px solid #ffffff12; padding-left: 40px; }
+}
+@media (max-width: 767px) {
+  .conference-theme__introduction { margin-bottom: 32px; }
+  .conference-theme__story { border-left: 1px solid #efac9433; padding-left: 20px; }
+}

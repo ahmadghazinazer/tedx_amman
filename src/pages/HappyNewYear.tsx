@@ -32,53 +32,8 @@ const HappyNewYear = () => {
           <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
         </div>
 
-        {/* Sparkle particles */}
-        <div className="absolute inset-0 pointer-events-none z-0">
-          {[...Array(30)].map((_, i) => (
-            <motion.div
-              key={`spark-${i}`}
-              className="absolute rounded-full"
-              style={{
-                width: Math.random() * 3 + 1 + 'px',
-                height: Math.random() * 3 + 1 + 'px',
-                left: Math.random() * 100 + '%',
-                top: 50 + Math.random() * 50 + '%',
-                background: i % 4 === 0 ? '#e62b1e' : i % 3 === 0 ? '#FFD700' : 'rgba(255,255,255,0.4)',
-              }}
-              animate={{
-                y: [0, -(120 + Math.random() * 250)],
-                x: [0, (Math.random() - 0.5) * 80],
-                opacity: [0, 0.9, 0],
-                scale: [0, 1.2, 0],
-              }}
-              transition={{
-                duration: Math.random() * 5 + 3,
-                repeat: Infinity,
-                ease: "easeOut",
-                delay: Math.random() * 10,
-              }}
-            />
-          ))}
-        </div>
-
         {/* Content */}
         <div className="relative z-10 text-center px-6 max-w-3xl mx-auto">
-          {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: -15, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ delay: 0.3, duration: 0.8 }}
-            className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-ted-red/[0.08] border border-ted-red/20 backdrop-blur-md mb-8"
-          >
-            <motion.div
-              animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
-              transition={{ duration: 1.5, repeat: Infinity }}
-              className="w-2 h-2 rounded-full bg-ted-red shadow-[0_0_12px_rgba(230,43,30,0.8)]"
-            />
-            <span className="text-xs sm:text-sm font-bold tracking-[0.2em] text-ted-red/90 uppercase">
-              TEDxAmman Wishes You
-            </span>
-          </motion.div>
 
           {/* Giant Year */}
           <motion.div

@@ -123,7 +123,7 @@ const NewsletterSignup = () => {
                         to="/contact"
                         className="inline-flex items-center gap-2 text-gray-500 hover:text-ted-red transition-colors font-semibold group"
                     >
-                        <span className="w-1.5 h-1.5 rounded-full bg-ted-red" />
+
                         Waitlist & Questions page
                         <span className="group-hover:translate-x-0.5 transition-transform">→</span>
                     </Link>
@@ -132,7 +132,7 @@ const NewsletterSignup = () => {
                         to="/contact#ai-agent"
                         className="inline-flex items-center gap-2 text-gray-500 hover:text-ted-red transition-colors font-semibold group"
                     >
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+
                         Ask our AI Agent
                         <span className="group-hover:translate-x-0.5 transition-transform">→</span>
                     </Link>
