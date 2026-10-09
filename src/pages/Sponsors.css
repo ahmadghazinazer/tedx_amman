@@ -1,0 +1,164 @@
+.sponsors-page {
+  --sponsors-space: clamp(3rem, 5vw, 4.5rem);
+}
+
+.sponsors-page .sponsors-section,
+.sponsors-page .sponsors-collaboration {
+  padding-block: var(--sponsors-space);
+}
+
+.sponsors-page .sponsors-hero {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-block: 8rem 4rem;
+}
+
+.sponsors-hero h1 {
+  max-width: 1100px;
+  font-size: clamp(2.6rem, 5.2vw, 4.5rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.sponsors-hero > p {
+  margin-bottom: 2rem;
+  text-wrap: pretty;
+}
+
+.sponsors-hero .sponsors-hero-stats {
+  gap: 1rem 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.sponsors-page h2 {
+  text-wrap: balance;
+}
+
+.sponsors-page .sponsors-section-heading,
+.sponsors-page .sponsors-impact-stats,
+.sponsors-page .sponsors-impact-highlights {
+  margin-bottom: clamp(2rem, 3.5vw, 2.75rem);
+}
+
+.sponsors-page .sponsors-impact-highlights > div {
+  padding: clamp(1.25rem, 2.2vw, 1.75rem);
+}
+
+.sponsors-page .sponsors-opportunity {
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.sponsors-page .sponsors-legacy {
+  padding-top: var(--sponsors-space);
+  scroll-margin-top: 100px;
+}
+
+.sponsors-page .sponsors-vip,
+.sponsors-page .sponsors-partner-section {
+  padding-block: clamp(2rem, 3.5vw, 3rem);
+}
+
+.sponsors-page .sponsors-vip-layout {
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.sponsors-vip-layout > div {
+  width: 100%;
+  min-width: 0;
+}
+
+.sponsors-page .sponsors-vip-logo {
+  aspect-ratio: 4 / 3;
+  max-height: 250px;
+}
+
+.sponsors-page .sponsors-empty-category {
+  padding-block: 1.5rem;
+}
+
+.sponsors-empty-category > div:first-child {
+  margin-bottom: 1rem;
+}
+
+.sponsors-empty-category > div:last-child {
+  padding: 1.5rem;
+  border-radius: 1rem;
+}
+
+.sponsors-page .sponsors-partner-grid {
+  grid-auto-rows: auto;
+  gap: 1.5rem;
+}
+
+.sponsors-page .sponsors-partner-logo {
+  height: 140px;
+  aspect-ratio: auto;
+  padding: 1.5rem;
+}
+
+.sponsors-partner-logo img {
+  max-height: 80px;
+  max-width: 85%;
+}
+
+.sponsors-page .sponsors-partner-content {
+  padding: 1.5rem;
+}
+
+.sponsors-partner-section > p {
+  margin-bottom: 2rem;
+}
+
+.sponsors-page a:focus-visible {
+  outline: 2px solid #e62b1e;
+  outline-offset: 5px;
+}
+
+@media (min-width: 768px) {
+  .sponsors-page .sponsors-vip-layout {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .sponsors-page .sponsors-hero {
+    padding: 7rem 1.25rem 3rem;
+  }
+
+  .sponsors-hero > div:last-child {
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .sponsors-hero > div:last-child a {
+    width: 100%;
+    justify-content: center;
+    padding-inline: 1rem;
+  }
+
+  .sponsors-page .sponsors-impact-stats > div {
+    padding: 1.25rem 0.75rem;
+  }
+
+  .sponsors-vip > div:first-child,
+  .sponsors-partner-section > div:first-child,
+  .sponsors-empty-category > div:first-child {
+    gap: 0.75rem;
+  }
+
+  .sponsors-vip > div:first-child > div,
+  .sponsors-partner-section > div:first-child > div,
+  .sponsors-empty-category > div:first-child > div {
+    width: 2rem;
+    flex-shrink: 1;
+  }
+
+  .sponsors-opportunity a,
+  .sponsors-final a {
+    font-size: 1rem;
+    padding-inline: 1.25rem;
+    letter-spacing: normal;
+  }
+}
