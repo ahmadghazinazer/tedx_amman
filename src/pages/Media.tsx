@@ -1,11 +1,15 @@
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiPlay, FiImage, FiVideo, FiAward } from 'react-icons/fi';
+import { FiPlay, FiImage, FiVideo } from 'react-icons/fi';
 import { SEO } from '../components/SEO';
+import { AmbientVideo } from '../components/AmbientVideo';
+import { performances2025 } from '../content/performances2025';
+import './Media.css';
 
 // Videos
 import highlightVideo from '../assets/tedxamman_highlight.mp4';
+import highlightPoster from '../../assets/audience-cq7cgpnr.jpg?optimized';
 
 // Gallery Images
 import slide1 from '../assets/slideshow/slide1.jpg?optimized';
@@ -65,7 +69,7 @@ export default function Media() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.6 }}
-              className="inline-flex items-center gap-2.5 px-6 py-2 rounded-full bg-white/5 backdrop-blur-md border border-white/10 text-gray-300 text-sm font-medium tracking-wide mb-8"
+              className="inline-flex items-center gap-2.5 text-gray-300 text-sm font-medium mb-8"
             >
               <FiImage className="w-4 h-4 text-ted-red" />
               2025 Legacy Media
@@ -149,11 +153,28 @@ export default function Media() {
                 className="w-full h-full object-cover bg-black"
                 controls
                 playsInline
-                preload="metadata"
+                preload="none"
+                poster={highlightPoster}
               />
             </motion.div>
           </div>
         </motion.section>
+
+        <section id="performances" className="media-performances" aria-labelledby="media-performances-title">
+          <div className="media-performances-shell">
+            <div className="media-performances-heading">
+              <div><p className="media-performances-eyebrow">TEDxAmman 2025 / Live performances</p><h2 id="media-performances-title">Ideas met <span>artistry.</span></h2></div>
+              <p>Music, light and shared moments from an unforgettable evening, seen from above.</p>
+            </div>
+            <div className="media-performances-grid">
+              {performances2025.map(performance => <article key={performance.id}>
+                <div className="media-performance-film"><AmbientVideo src={performance.video} poster={performance.poster} description={performance.description} /></div>
+                <div className="media-performance-caption"><span>{performance.label}</span><h3>{performance.title}</h3></div>
+                <p className="media-performance-description">{performance.text}</p>
+              </article>)}
+            </div>
+          </div>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════
             PHOTO GALLERY
