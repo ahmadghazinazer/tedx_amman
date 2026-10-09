@@ -1,5 +1,6 @@
+import { rolePages, ADMIN_PAGE_LABELS } from '../../utils/admin-permissions';
 import { adminFetch } from '../../utils/admin-fetch';
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState, useRef } from 'react';
 import { KeyRound, LockKeyhole, RefreshCw, Shield, ShieldCheck, UserPlus, Users, Smartphone } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import TotpSettingsModal from '../../components/admin/TotpSettingsModal';
@@ -15,6 +16,8 @@ interface ManagedUser {
   last_login_at?: string | null;
   created_at: string;
   totp_enabled?: boolean;
+  page_access?:string[] | null;
+  session_version:number;
 }
 
 export default function AdminUsers() {
@@ -28,6 +31,12 @@ export default function AdminUsers() {
   const [resetUser, setResetUser] = useState<ManagedUser | null>(null);
   const [resetPassword, setResetPassword] = useState('');
   const [form, setForm] = useState({ username: '', displayName: '', email: '', role: 'Check-in Scanner', password: '' });
+
+  const [pages,setPages]=useState<string[]>(rolePages('Check-in Scanner'));
+  const [accessUser,setAccessUser]=useState<ManagedUser|null>(null);
+  const [accessRole,setAccessRole]=useState('');
+  const [accessPages,setAccessPages]=useState<string[]>([]);
+  const createKey=useRef<{key:string;id:string;draft:string}|null>(null);
 
   // 2FA Modal state
   const [isTotpModalOpen, setIsTotpModalOpen] = useState(false);
@@ -69,7 +78,10 @@ export default function AdminUsers() {
     setError('');
     setMessage('');
     try {
-      const payload = await request({ method: 'POST', body: JSON.stringify(form) });
+      const draft=JSON.stringify({...form,pages});
+      if(createKey.current?.draft!==draft)createKey.current={key:crypto.randomUUID(),id:crypto.randomUUID(),draft};
+      const payload = await request({ method: 'POST', body: JSON.stringify({...form,pages,requestKey:createKey.current.key,newUserId:createKey.current.id}) });
+      createKey.current=null;setPages(rolePages('Check-in Scanner'));
       setForm({ username: '', displayName: '', email: '', role: 'Check-in Scanner', password: '' });
       setMessage(
         payload.notificationWarning
@@ -91,7 +103,7 @@ export default function AdminUsers() {
     try {
       const payload = await request({
         method: 'PUT',
-        body: JSON.stringify({ userId: user.id, action: 'set_status', status: user.status === 'active' ? 'inactive' : 'active' }),
+        body: JSON.stringify({ userId: user.id, action: 'set_status', status: user.status === 'active' ? 'inactive' : 'active',previousVersion:user.session_version,requestKey:crypto.randomUUID() }),
       });
       setMessage(
         `${user.username} was ${user.status === 'active' ? 'deactivated' : 'activated'} and existing sessions were revoked.${payload.notificationWarning ? ` Notification warning: ${payload.notificationWarning}` : ''}`,
@@ -113,7 +125,7 @@ export default function AdminUsers() {
     try {
       const payload = await request({
         method: 'PUT',
-        body: JSON.stringify({ userId: resetUser.id, action: 'reset_password', password: resetPassword }),
+        body: JSON.stringify({ userId: resetUser.id, action: 'reset_password', password: resetPassword,previousVersion:resetUser.session_version,requestKey:crypto.randomUUID() }),
       });
       setMessage(
         `${resetUser.username}'s password was reset and previous sessions were revoked.${payload.notificationWarning ? ` Notification warning: ${payload.notificationWarning}` : ''}`,
@@ -139,13 +151,6 @@ export default function AdminUsers() {
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setIsTotpModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-ted-red px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-ted-red/20 hover:bg-red-700 transition"
-          >
-            <Smartphone size={16} />
-            Two-Factor Auth (TOTP)
-          </button>
-          <button
             onClick={load}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-700 px-4 py-2.5 text-xs font-bold text-zinc-300 hover:text-white transition"
           >
@@ -160,9 +165,9 @@ export default function AdminUsers() {
           <div className="flex gap-3">
             <Shield className="shrink-0 text-ted-red" size={22} />
             <div>
-              <p className="font-bold text-white mb-0.5">Directorial Identity Protection</p>
+              <p className="font-bold text-white mb-0.5">Account security</p>
               <p className="text-xs text-red-300/80 leading-relaxed">
-                Full governance is restricted to <b>Ahmad Al-Nazer</b> and <b>Tareq Sarayji</b>. To protect against password leaks, Super Admins can configure offline <b>TOTP 2FA (Google Authenticator / Authy)</b>.
+                Full governance is restricted to <b>Ahmad Al-Nazer</b> and <b>Tareq Sarayji</b>. Every administrator must enroll in <b>TOTP 2FA (Google Authenticator / Authy)</b>.
               </p>
             </div>
           </div>
@@ -188,14 +193,14 @@ export default function AdminUsers() {
             required
             value={form.displayName}
             onChange={(e) => setForm({ ...form, displayName: e.target.value })}
-            placeholder="Full name"
+            placeholder="Full name" aria-label="Administrator full name" maxLength={160}
             className="rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm outline-none focus:border-ted-red text-white"
           />
           <input
             required
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '') })}
-            placeholder="Username"
+            placeholder="Username" aria-label="Administrator username" minLength={4} maxLength={100}
             className="rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm outline-none focus:border-ted-red text-white"
           />
           <input
@@ -203,12 +208,13 @@ export default function AdminUsers() {
             type="email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
-            placeholder="Email"
+            placeholder="Email" aria-label="Administrator email" maxLength={320}
             className="rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm outline-none focus:border-ted-red text-white"
           />
           <select
+            aria-label="New administrator role"
             value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
+            onChange={(e) => {setForm({ ...form, role: e.target.value });setPages(rolePages(e.target.value));}}
             className="rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm text-white"
           >
             {allowedRoles.map((role) => (
@@ -222,28 +228,38 @@ export default function AdminUsers() {
             maxLength={128}
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
-            placeholder="Temporary password (15+)"
+            placeholder="Password (15+)" aria-label="Administrator password"
             autoComplete="new-password"
             className="rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm outline-none focus:border-ted-red text-white"
           />
         </div>
+        <PageChoices role={form.role} pages={pages} onChange={setPages}/>
         <button
-          disabled={working === 'create'}
+          disabled={working === 'create' || !pages.length}
           className="mt-5 inline-flex items-center gap-2 rounded-lg bg-ted-red px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50"
         >
           <UserPlus size={15} /> {working === 'create' ? 'Creating...' : 'Create account'}
         </button>
       </form>
 
+      {/* Existing role ceilings stay in force; exact pages can be reduced per account. */}
+      {accessUser && <section className="rounded-xl border border-zinc-700 bg-zinc-900 p-5" aria-label="Edit page access">
+        <h2 className="font-bold">Page access for {accessUser.display_name || accessUser.username}</h2>
+        <label className="block mt-4 text-sm">Operational role<select aria-label="Access role" value={accessRole} onChange={e=>{setAccessRole(e.target.value);setAccessPages(rolePages(e.target.value));}} className="block bg-zinc-950 p-3 rounded-lg mt-2">{allowedRoles.map(r=><option key={r}>{r}</option>)}</select></label>
+        <PageChoices role={accessRole} pages={accessPages} onChange={setAccessPages}/>
+        <p className="text-xs text-zinc-400 my-4">Saving revokes existing sessions. The selected pages apply to navigation and server requests.</p>
+        <div className="flex gap-3"><button disabled={!!working || !accessPages.length} onClick={async()=>{setWorking(accessUser.id);setError('');try{await request({method:'PUT',body:JSON.stringify({userId:accessUser.id,action:'set_access',role:accessRole,pages:accessPages,previousVersion:accessUser.session_version,requestKey:crypto.randomUUID()})});setAccessUser(null);setMessage('Page access saved; previous sessions revoked.');await load();}catch(e){setError(e instanceof Error ? e.message : 'Unable to save access');}finally{setWorking('');}}} className="bg-ted-red rounded-lg px-4 py-2">Save access</button><button onClick={()=>setAccessUser(null)}>Cancel</button></div>
+      </section>}
       {/* Role Permissions Guide */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 sm:p-6">
-        <div className="mb-4 flex items-center gap-2 font-bold text-white">
-          <Shield size={18} className="text-ted-red" /> Role Permissions Guide
-        </div>
+      <details className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 sm:p-6">
+        <summary className="cursor-pointer flex items-center gap-2 font-bold text-white">
+          <Shield size={18} className="text-ted-red" /> Role permissions guide
+        </summary>
+        <p className="text-xs text-zinc-400 mt-3 mb-4">These are role limits. Each account only receives its selected pages.</p>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <div className="rounded-xl border border-zinc-700 bg-zinc-950 p-4">
             <h3 className="font-bold text-emerald-400 mb-1 text-sm">Ticketing Manager</h3>
-            <p className="text-xs text-zinc-400 leading-relaxed">Can issue new tickets, process ticket cancellations, and manage VIP invitations.</p>
+            <p className="text-xs text-zinc-400 leading-relaxed">Can issue new tickets, process ticket cancellations, manage invitations, interviews and team onboarding.</p>
           </div>
           <div className="rounded-xl border border-zinc-700 bg-zinc-950 p-4">
             <h3 className="font-bold text-blue-400 mb-1 text-sm">Content Manager</h3>
@@ -251,7 +267,7 @@ export default function AdminUsers() {
           </div>
           <div className="rounded-xl border border-zinc-700 bg-zinc-950 p-4">
             <h3 className="font-bold text-purple-400 mb-1 text-sm">Communications Lead</h3>
-            <p className="text-xs text-zinc-400 leading-relaxed">Can send mass email broadcasts and manage sponsor outreach data.</p>
+            <p className="text-xs text-zinc-400 leading-relaxed">Can send mass email broadcasts and manage sponsor outreach and targeted team communications.</p>
           </div>
           <div className="rounded-xl border border-zinc-700 bg-zinc-950 p-4">
             <h3 className="font-bold text-zinc-300 mb-1 text-sm">Check-in Scanner</h3>
@@ -262,7 +278,7 @@ export default function AdminUsers() {
             <p className="text-xs text-zinc-400 leading-relaxed">Can view the admin dashboard but cannot make any changes.</p>
           </div>
         </div>
-      </div>
+      </details>
 
       {/* User Registry Table */}
       <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/80">
@@ -325,6 +341,7 @@ export default function AdminUsers() {
                         <div className="flex justify-end gap-2">
                           {!isSuper && (
                             <>
+                              <button onClick={()=>{setAccessUser(user);setAccessRole(user.role);setAccessPages(user.page_access || rolePages(user.role));}} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs">Pages ({(user.page_access || rolePages(user.role)).length})</button>
                               <button
                                 disabled={working === user.id}
                                 onClick={() => setStatus(user)}
@@ -403,4 +420,9 @@ export default function AdminUsers() {
       <TotpSettingsModal isOpen={isTotpModalOpen} onClose={() => setIsTotpModalOpen(false)} />
     </div>
   );
+}
+
+function PageChoices({role,pages,onChange}:{role:string;pages:string[];onChange:(pages:string[])=>void}) {
+ const choices=rolePages(role);
+ return <fieldset className="mt-5"><legend className="text-sm font-bold">Exact dashboard pages</legend><p className="text-xs text-zinc-400 mt-1 mb-3">The role sets the maximum permissions. Select only the pages this person needs.</p><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">{choices.map(path=><label key={path} className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-sm"><input type="checkbox" checked={pages.includes(path)} onChange={e=>onChange(e.target.checked ? [...pages,path] : pages.filter(p=>p!==path))}/>{ADMIN_PAGE_LABELS[path]}</label>)}</div></fieldset>;
 }

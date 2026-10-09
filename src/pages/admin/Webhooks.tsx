@@ -27,6 +27,8 @@ export default function Webhooks() {
 
   const [webhooks, setWebhooks] = useState<WebhookItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [isCreating, setIsCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -41,10 +43,10 @@ export default function Webhooks() {
       });
       if (!response.ok) throw new Error('Failed to load webhooks');
       {
-        setWebhooks(await response.json());
+        setWebhooks(await response.json()); setError('');
       }
     } catch (e) {
-      showToast('Failed to load webhooks', 'error');
+      setError('Unable to load webhooks. Displayed data may be out of date.');
     } finally {
       setLoading(false);
     }
@@ -82,20 +84,21 @@ export default function Webhooks() {
         body: JSON.stringify(payload)
       });
 
-      if (!response.ok) throw new Error('Failed to save');
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Failed to save');
       showToast('Webhook saved', 'success');
       setEditingId(null);
       setIsCreating(false);
       fetchWebhooks();
     } catch (e) {
-      showToast('Error saving webhook', 'error');
+      showToast(e instanceof Error ? e.message : 'Error saving webhook', 'error');
     } finally {
       setIsSaving(false);
     }
   };
 
   const deleteWebhook = async (id: string) => {
-    if (!window.confirm('Delete this webhook? Integrations relying on it will break.')) return;
+    if (deletingId || !window.confirm('Permanently delete this webhook? Integrations relying on it will break.')) return;
+    setDeletingId(id);
     try {
       const response = await adminFetch('/.netlify/functions/admin-webhooks', {
         method: 'DELETE',
@@ -109,7 +112,7 @@ export default function Webhooks() {
       }
     } catch (e) {
       showToast('Failed to delete', 'error');
-    }
+    } finally { setDeletingId(null); }
   };
 
   const testWebhook = async (id: string) => {
@@ -142,6 +145,8 @@ export default function Webhooks() {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
+      <div className="flex items-center justify-between gap-3"><span className="text-sm text-gray-400">Integration controls</span><button disabled={isSaving || !!deletingId} onClick={fetchWebhooks} className="px-3 py-2 rounded-lg bg-zinc-800 text-sm">Refresh webhooks</button></div>
+      {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-950/20 p-3 text-sm text-red-300">{error} Use Refresh webhooks to retry.</p>}
       <p className="rounded-lg border border-blue-900/50 bg-blue-950/20 p-3 text-xs text-blue-200">Test signatures use HMAC-SHA256 over the exact JSON body. Verify X-TEDx-Signature with your signing key; the key itself is never sent.</p>
       <div className="flex items-center justify-between">
         <div>
@@ -224,9 +229,9 @@ export default function Webhooks() {
             <div className="md:w-64 shrink-0 flex flex-col justify-between border-t md:border-t-0 md:border-l border-zinc-800 pt-4 md:pt-0 md:pl-4">
               <div>
                 <p className="text-[10px] text-gray-500 uppercase font-bold mb-1 flex items-center gap-1"><Key size={10} /> Secret Key</p>
-                <div className="bg-zinc-950 px-2 py-1 rounded border border-zinc-800 flex items-center justify-between group cursor-pointer" onClick={() => { navigator.clipboard.writeText(wh.secret_key); showToast('Secret key copied', 'success'); }}>
+                <button type="button" aria-label={`Copy signing key for ${wh.name}`} className="bg-zinc-950 px-2 py-1 rounded border border-zinc-800 flex items-center justify-between group cursor-pointer" onClick={async () => { try { await navigator.clipboard.writeText(wh.secret_key); showToast('Secret key copied', 'success'); } catch { showToast('Clipboard access was denied. Copy the signing key manually.', 'error'); } }}>
                   <code className="text-xs text-gray-400 font-mono blur-[3px] group-hover:blur-none transition-all">{wh.secret_key.substring(0, 16)}...</code>
-                </div>
+                </button>
 
                 <p className="text-[10px] text-gray-500 mt-3 mb-1">Last Triggered</p>
                 <p className="text-xs text-gray-300 flex items-center gap-1">
@@ -242,10 +247,10 @@ export default function Webhooks() {
                 <button onClick={() => testWebhook(wh.id)} disabled={testingId === wh.id} className="p-2 text-blue-400 hover:bg-blue-400/10 rounded-lg transition-colors flex items-center gap-1 text-xs font-bold" title="Send Test Ping">
                   <Send size={14} className={testingId === wh.id ? 'animate-pulse' : ''} /> Test
                 </button>
-                <button onClick={() => { setEditingId(wh.id); setForm(wh); setIsCreating(false); }} className="p-2 text-gray-400 hover:bg-zinc-800 hover:text-white rounded-lg transition-colors">
+                <button onClick={() => { setEditingId(wh.id); setForm(wh); setIsCreating(false); }} disabled={!!deletingId || isSaving} aria-label={`Edit webhook ${wh.name}`} className="p-2 text-gray-400 hover:bg-zinc-800 hover:text-white rounded-lg transition-colors">
                   <Edit3 size={16} />
                 </button>
-                <button onClick={() => deleteWebhook(wh.id)} className="p-2 text-gray-400 hover:bg-red-500/10 hover:text-red-500 rounded-lg transition-colors">
+                <button onClick={() => deleteWebhook(wh.id)} disabled={!!deletingId || isSaving} aria-label={`Delete webhook ${wh.name}`} className="p-2 text-gray-400 hover:bg-red-500/10 hover:text-red-500 rounded-lg transition-colors">
                   <Trash2 size={16} />
                 </button>
               </div>

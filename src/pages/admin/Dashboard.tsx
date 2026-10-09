@@ -1,3 +1,4 @@
+import OperationsOverview from '../../components/admin/OperationsOverview';
 import { adminFetch } from '../../utils/admin-fetch';
 import { canAccessAdminRoute } from '../../utils/admin-permissions';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -10,7 +11,7 @@ import {
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
 
-const CHART_COLORS = ['#e62b1e', '#3b82f6', '#8b5cf6', '#f59e0b', '#22c55e', '#ec4899'];
+const CHART_COLORS = ['#e62b1e', '#eeeeef', '#993830', '#a1a1aa', '#67332f', '#53535b'];
 
 export default function Dashboard() {
   const { token, user } = useAdminAuth();
@@ -151,29 +152,30 @@ export default function Dashboard() {
 
       {error && <div role="alert" className="rounded-lg border border-amber-700 bg-amber-950/30 p-3 text-sm text-amber-200">Refresh failed: {error}. Showing the last successful update.</div>}
 
+      <OperationsOverview />
       {/* Quick Actions */}
       <div className="flex flex-wrap gap-2">
-        {canAccessAdminRoute(user?.role, '/admin/issue-ticket') && (
+        {canAccessAdminRoute(user?.role, '/admin/issue-ticket', user?.pageAccess) && (
         <Link to="/admin/issue-ticket" className="flex items-center gap-1.5 px-3 py-1.5 bg-ted-red/10 border border-ted-red/20 text-ted-red rounded-lg text-xs font-semibold hover:bg-ted-red/20 transition-colors">
           <Zap size={12} /> Issue Ticket
         </Link>
         )}
-        {canAccessAdminRoute(user?.role, '/admin/unpaid') && (
+        {canAccessAdminRoute(user?.role, '/admin/unpaid', user?.pageAccess) && (
         <Link to="/admin/unpaid" className="flex items-center gap-1.5 px-3 py-1.5 bg-yellow-900/10 border border-yellow-900/20 text-yellow-400 rounded-lg text-xs font-semibold hover:bg-yellow-900/20 transition-colors">
           <CreditCard size={12} /> Unpaid ({stats.unpaidRegistrations})
         </Link>
         )}
-        {canAccessAdminRoute(user?.role, '/admin/scanner') && (
+        {canAccessAdminRoute(user?.role, '/admin/scanner', user?.pageAccess) && (
         <Link to="/admin/scanner" className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-900/10 border border-blue-900/20 text-blue-400 rounded-lg text-xs font-semibold hover:bg-blue-900/20 transition-colors">
           <QrCode size={12} /> Open Scanner
         </Link>
         )}
-        {canAccessAdminRoute(user?.role, '/admin/promo-codes') && (
+        {canAccessAdminRoute(user?.role, '/admin/promo-codes', user?.pageAccess) && (
         <Link to="/admin/promo-codes" className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-900/10 border border-purple-900/20 text-purple-400 rounded-lg text-xs font-semibold hover:bg-purple-900/20 transition-colors">
           <Tags size={12} /> Promo Codes
         </Link>
         )}
-        {canAccessAdminRoute(user?.role, '/admin/sponsor-outreach') && (
+        {canAccessAdminRoute(user?.role, '/admin/sponsor-outreach', user?.pageAccess) && (
         <Link to="/admin/sponsor-outreach" className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-900/10 border border-emerald-900/20 text-emerald-400 rounded-lg text-xs font-semibold hover:bg-emerald-900/20 transition-colors">
           <Gift size={12} /> Sponsor Outreach
         </Link>

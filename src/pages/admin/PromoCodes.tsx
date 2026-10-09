@@ -29,6 +29,7 @@ export default function PromoCodes() {
       const response = await adminFetch('/.netlify/functions/admin-api/promo-codes', { headers: { 'Authorization': `Bearer ${token}` } });
       if (!response.ok) throw new Error('Failed to fetch promo codes');
       setPromoCodes(await response.json());
+      setError('');
     } catch (err: any) { setError(err.message); }
     finally { setLoading(false); }
   };
@@ -114,11 +115,12 @@ export default function PromoCodes() {
       setLoadingUsage(true);
       try {
         const response = await adminFetch(`/.netlify/functions/admin-api/promo-usage?promoId=${codeId}`, { headers: { 'Authorization': `Bearer ${token}` } });
-        if (response.ok) {
+        if (!response.ok) throw new Error('Unable to load promo usage. Close and reopen this section to retry.');
+        {
           const data = await response.json();
           setUsageData(prev => ({ ...prev, [codeId]: data }));
         }
-      } catch (e) { console.error(e); }
+      } catch (e) { setError(e instanceof Error ? e.message : 'Unable to load promo usage.'); }
       finally { setLoadingUsage(false); }
     }
   };

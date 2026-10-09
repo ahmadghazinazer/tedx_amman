@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import EmailDeliveryQueue from '../../components/admin/EmailDeliveryQueue';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { Send, Users, AlertCircle, Loader2, CheckCircle2, Type, Hash, ShieldAlert, Eye, EyeOff, TestTube2 } from 'lucide-react';
 import { useToast } from '../../components/Toast';
@@ -163,6 +164,7 @@ export default function Broadcast() {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
+      <EmailDeliveryQueue />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2">

@@ -6,6 +6,7 @@ export interface AdminUser {
   username: string;
   role: string;
   totpEnabled?: boolean;
+  pageAccess?: string[] | null;
 }
 
 export interface AdminAuthContextType {
@@ -68,8 +69,10 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const login = (newToken: string, newUser: AdminUser) => {
-    sessionStorage.setItem('adminToken', newToken);
-    sessionStorage.setItem('adminUser', JSON.stringify(newUser));
+    try {
+      sessionStorage.setItem('adminToken', newToken);
+      sessionStorage.setItem('adminUser', JSON.stringify(newUser));
+    } catch { /* Restricted browser storage still permits an in-memory session. */ }
     setToken(newToken);
     setUser(newUser);
   };
@@ -78,7 +81,7 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(prev => {
       if (!prev) return null;
       const next = { ...prev, ...updatedFields };
-      sessionStorage.setItem('adminUser', JSON.stringify(next));
+      try { sessionStorage.setItem('adminUser', JSON.stringify(next)); } catch { /* Preserve the in-memory session. */ }
       return next;
     });
   }, []);
