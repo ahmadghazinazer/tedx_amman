@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-09",
+  "testSuite": {
+    "passed": 131,
+    "failed": 0
+  },
+  "build": "passed",
+  "frontendTypeCheck": "passed",
+  "netlifyFunctionsTypeCheck": "passed",
+  "lint": {
+    "errors": 0,
+    "warnings": 390
+  },
+  "performance": {
+    "initialJsBytes": 288593,
+    "initialJsGzipBytes": 93637,
+    "budget": "passed"
+  },
+  "supabase": {
+    "appliedMigrations": [
+      "phase37_admin_operations",
+      "phase38_sponsor_followups"
+    ],
+    "privateTablesRls": true,
+    "ordinaryRolesDenied": true,
+    "reportsVerified": true,
+    "newTaskRows": 0,
+    "newHealthRows": 0,
+    "securityAdvisors": {
+      "warning": 0,
+      "error": 0,
+      "infoPrivateDenyAll": 22
+    },
+    "performanceAdvisors": {
+      "infoUnusedIndexes": 60
+    }
+  },
+  "netlifyDeployed": false,
+  "realEmailSent": false,
+  "productionCustomerOrCandidateRecordsChanged": false
+}

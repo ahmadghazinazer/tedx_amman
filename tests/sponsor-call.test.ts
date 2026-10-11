@@ -69,7 +69,7 @@ test('database atomically saves and queues once, rolls back invalid requests, re
     await db.exec('SET ROLE service_role');
     const report=(await db.query<{r:{items:Record<string,unknown>[];total:number}}>('SELECT admin_sponsor_call_requests($1,$2,0) r',[manager,'Example'])).rows[0].r;
     const batch = (await db.query<{id:string}>('SELECT id FROM email_delivery_batches')).rows[0].id;
-    await assert.rejects(()=>db.query('SELECT admin_email_queue_action($1,$2,$3)',[batch,manager,'cancel']),/Batch not found/);
+    await assert.rejects(()=>db.query('SELECT public.admin_email_queue_action($1,$2,$3)',[batch,manager,'cancel']),/Batch not found/);
     assert.equal(await count('email_delivery_jobs'),1);
     assert.equal(report.total,1);assert.equal(report.items[0].email_status,'QUEUED');assert.equal(report.items[0].fingerprint,undefined);
     const empty=(await db.query<{r:{items:unknown[];total:number}}>('SELECT admin_sponsor_call_requests($1,$2,0) r',[manager,"',%_ "])).rows[0].r;assert.equal(empty.total,0);

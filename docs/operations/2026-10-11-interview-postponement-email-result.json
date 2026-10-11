@@ -1,0 +1,13 @@
+{
+  "campaign": "INTERVIEW_POSTPONEMENT_2026_10_11",
+  "completedAt": "2026-10-11T15:35:13.229Z",
+  "from": "communication@tedxamman.org",
+  "subject": "TEDxAmman interview update — our apologies and next steps",
+  "individualEmailsSent": 8,
+  "cc": [],
+  "bcc": [],
+  "smtpAcceptanceVerified": true,
+  "emailLogsVerified": true,
+  "content": "Apology for postponed interviews; the team will contact each candidate by email when new dates are available to reschedule.",
+  "completionAuditRecorded": true
+}

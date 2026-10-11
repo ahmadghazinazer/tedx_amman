@@ -1,0 +1,44 @@
+[
+  {
+    "height": 568,
+    "heroHeight": 604.1796875,
+    "navbarTop": 0,
+    "overflow": [],
+    "width": 320
+  },
+  {
+    "height": 844,
+    "heroHeight": 844,
+    "navbarTop": 0,
+    "overflow": [],
+    "width": 390
+  },
+  {
+    "height": 1024,
+    "heroHeight": 1024,
+    "navbarTop": 0,
+    "overflow": [],
+    "width": 768
+  },
+  {
+    "height": 390,
+    "heroHeight": 579.46875,
+    "navbarTop": 0,
+    "overflow": [],
+    "width": 844
+  },
+  {
+    "height": 720,
+    "heroHeight": 720,
+    "navbarTop": 0,
+    "overflow": [],
+    "width": 1280
+  },
+  {
+    "height": 1080,
+    "heroHeight": 1080,
+    "navbarTop": 0,
+    "overflow": [],
+    "width": 1920
+  }
+]

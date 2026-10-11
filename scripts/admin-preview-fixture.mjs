@@ -10,6 +10,7 @@ const adminId = '11111111-1111-4111-8111-111111111111';
 const roundA = '22222222-2222-4222-8222-222222222222';
 const roundB = '33333333-3333-4333-8333-333333333333';
 const entityId = '44444444-4444-4444-8444-444444444444';
+let potentialSpeakers = JSON.parse((await readFile(path.resolve(root,'../setup_db_phase40_potential_speakers.sql'),'utf8')).match(/\$seed\$([\s\S]*?)\$seed\$/)[1]).map(row=>({...row,version:1}));
 const created = '2026-10-05T09:00:00Z';
 const settings = {conferenceName:'TEDxAmman',conferenceDate:'2027-07-10',activeConferenceYear:2027,conferenceTheme:'BEYOND WHY',conferenceDateStatus:'planned',venue:'Roman Theatre',expectedAttendance:4000,dateSurpriseMode:false,comingSoonMode:false,speakerNominationsOpen:true,ticketSalesStatus:'COMING_SOON',conferenceAnnouncement:{year:2027,theme:'BEYOND WHY',date:'2027-07-10',dateStatus:'planned',expectedAttendance:4000}};
 Object.assign(settings,{conferenceTimezone:'Asia/Amman',themeName:'BEYOND WHY',themeTagline:'The question was only the beginning.',themeDetails:'Youth, technology and the human experience.',dateSurpriseText:'Beyond Why',venueName:'Roman Theatre',venueUrl:'https://maps.google.com/?q=Roman+Theatre+Amman+Jordan',contactEmail:'contact@tedxamman.org',activeEdition:'2027',statusTicketSales:'COMING_SOON',statusSpeakerNominations:'OPEN',statusSponsorships:'OPEN',statusVolunteerApplications:'OPEN',pillarsJson:[],livestreamEnabled:false,livestreamUrl:'',tedGlobalIdeaSearchVideoUrl:'',announcementEnabled:false,announcementText:'',announcementUrl:'',socialInstagram:'',socialX:'',socialLinkedin:'',socialFacebook:'',socialYoutube:'',socialWhatsapp:''});
@@ -166,6 +167,16 @@ const server = http.createServer(async(req,res) => {
       }
       if (name==='admin-schedule/bulk-reorder') return json(res,200,{success:true});
       if (name==='admin-team') return json(res,200,{team:[]});
+      if (name==='potential-speakers') {
+        let actor;try{actor=JSON.parse(Buffer.from(req.headers.authorization.split('.')[1],'base64url').toString());}catch{actor={role:'anonymous'};}
+        if(req.method==='GET')return json(res,200,{speakers:potentialSpeakers.filter(row=>req.headers.authorization||row.is_visible).sort((a,b)=>a.display_order-b.display_order)});
+        if(!['Super Admin','Content Manager'].includes(actor.role))return json(res,403,{error:'Forbidden'});
+        const old=potentialSpeakers.find(row=>row.id===body.id);
+        if((old?.version||0)!==body.version)return json(res,409,{error:'This profile changed. Refresh before saving again.'});
+        const row=body.action==='visibility'?{...old,is_visible:body.is_visible,version:old.version+1}:{...body,version:body.version+1};
+        potentialSpeakers=[...potentialSpeakers.filter(row=>row.id!==body.id),row];
+        return json(res,200,{speaker:row});
+      }
       if (name==='admin-speakers') return json(res,200,{speakers:[]});
       if (name==='admin-speaker-nominations') return json(res,200,{nominations:[]});
       if(name==='admin-users') {

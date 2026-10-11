@@ -1,0 +1,467 @@
+[
+  {
+    "noHorizontalOverflow": true,
+    "sections": [
+      {
+        "fits": true,
+        "height": 900,
+        "i": 0,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 1,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 2,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 3,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 4,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 5,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 6,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 7,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 8,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 9,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 10,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 11,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 12,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 900,
+        "i": 13,
+        "minimumFullScreen": true
+      }
+    ],
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  {
+    "noHorizontalOverflow": true,
+    "sections": [
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 0,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 1,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 2,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 3,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 4,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 5,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 6,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 7,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 8,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 9,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 10,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 11,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 12,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 1200,
+        "i": 13,
+        "minimumFullScreen": true
+      }
+    ],
+    "viewport": [
+      1920,
+      1200
+    ]
+  },
+  {
+    "noHorizontalOverflow": true,
+    "sections": [
+      {
+        "fits": true,
+        "height": 600,
+        "i": 0,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1644,
+        "i": 1,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 600,
+        "i": 2,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 600,
+        "i": 3,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 946,
+        "i": 4,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 600,
+        "i": 5,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1076,
+        "i": 6,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 782,
+        "i": 7,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 643,
+        "i": 8,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 733,
+        "i": 9,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1360,
+        "i": 10,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 608,
+        "i": 11,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1609,
+        "i": 12,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 600,
+        "i": 13,
+        "minimumFullScreen": true
+      }
+    ],
+    "viewport": [
+      960,
+      600
+    ]
+  },
+  {
+    "noHorizontalOverflow": true,
+    "sections": [
+      {
+        "fits": true,
+        "height": 844,
+        "i": 0,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1905,
+        "i": 1,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 844,
+        "i": 2,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 844,
+        "i": 3,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1072,
+        "i": 4,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 844,
+        "i": 5,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1429,
+        "i": 6,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1051,
+        "i": 7,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 858,
+        "i": 8,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1006,
+        "i": 9,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1383,
+        "i": 10,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1230,
+        "i": 11,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1388,
+        "i": 12,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 844,
+        "i": 13,
+        "minimumFullScreen": true
+      }
+    ],
+    "viewport": [
+      390,
+      844
+    ]
+  },
+  {
+    "noHorizontalOverflow": true,
+    "sections": [
+      {
+        "fits": true,
+        "height": 800,
+        "i": 0,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 2054,
+        "i": 1,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 800,
+        "i": 2,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 800,
+        "i": 3,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1107,
+        "i": 4,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 800,
+        "i": 5,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1426,
+        "i": 6,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1129,
+        "i": 7,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 855,
+        "i": 8,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1033,
+        "i": 9,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1424,
+        "i": 10,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1338,
+        "i": 11,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": false,
+        "height": 1361,
+        "i": 12,
+        "minimumFullScreen": true
+      },
+      {
+        "fits": true,
+        "height": 800,
+        "i": 13,
+        "minimumFullScreen": true
+      }
+    ],
+    "viewport": [
+      320,
+      800
+    ]
+  }
+]

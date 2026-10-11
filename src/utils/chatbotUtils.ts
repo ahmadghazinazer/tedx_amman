@@ -1,4 +1,5 @@
 import { EVENT_2027 } from '../content/event2027';
+import { withPublished2027Content } from '../content/conference2027';
 import { ChatbotResponse } from '../types/chat';
 
 export interface ChatbotSiteContext {
@@ -304,7 +305,7 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
   }
 
   // ──────────────────────────────────────────────────────────────────────────
-  // 7. Conference Themes (Pre-Reveal)
+  // 7. Current conference theme and historical 2025 theme
   // ──────────────────────────────────────────────────────────────────────────
   if (has('theme', 'concept', 'power of why', 'موضوع', 'شعار', 'الثيم', 'قوة لماذا')) {
     return {
@@ -876,6 +877,7 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
 export const getConferenceResponse = (question: string, site?: ChatbotSiteContext): ExtendedChatbotResponse | null => {
   if (generateBaseResponse(question).autoEscalate) return null;
   if (!site) return null;
+  if (site.conferenceYear === 2027) site = withPublished2027Content({ ...site, activeEdition: '2027' });
   const q = question.toLowerCase();
   if (!/\b(theme|pillars?|beyond why|conference date|event date|venue|location|expected attendance|programme|program|afters|gala|impact)\b|when (is|will|does).*?(conference|tedx|event)|where (is|will|does).*?(conference|tedx|event)|محاور|موضوع المؤتمر|مكان المؤتمر|موعد المؤتمر/.test(q)) return null;
   const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

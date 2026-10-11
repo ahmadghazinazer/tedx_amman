@@ -209,7 +209,13 @@ test('admin website settings persist volunteer status and door times; failed rea
   }) as typeof fetch;
   try {
     const {handler}=await import('../netlify/functions/site-settings');
-    const response=await handler(request('site-settings','PUT',{conferenceDate:'2027-07-10',themeName:'To Be Announced',contactEmail:'local@example.org',doorsOpen:'9:00 AM',doorsClose:'5:00 PM',statusVolunteerApplications:'OPEN'}) as never,{} as never,()=>{});
+    for(const themeName of ['To Be Announced','Theme To Be Announced','TBA','Beyond Why Coming Soon']){
+      const rejected=await handler(request('site-settings','PUT',{conferenceDate:'2027-07-10',activeEdition:'2027',themeName,contactEmail:'local@example.org'}) as never,{} as never,()=>{});
+      assert.ok(rejected);assert.equal(rejected.statusCode,400);assert.deepEqual(saved,{});
+    }
+    const staleDescription=await handler(request('site-settings','PUT',{conferenceDate:'2027-07-10',activeEdition:'2027',themeName:'BEYOND WHY',themeDetails:'The conference theme will be announced soon.',contactEmail:'local@example.org'}) as never,{} as never,()=>{});
+    assert.ok(staleDescription);assert.equal(staleDescription.statusCode,400);assert.deepEqual(saved,{});
+    const response=await handler(request('site-settings','PUT',{conferenceDate:'2027-07-10',themeName:'BEYOND WHY',contactEmail:'local@example.org',doorsOpen:'9:00 AM',doorsClose:'5:00 PM',statusVolunteerApplications:'OPEN'}) as never,{} as never,()=>{});
     assert.ok(response);assert.equal(response.statusCode,200);assert.equal(saved.doors_open,'9:00 AM');assert.equal(saved.doors_close,'5:00 PM');assert.equal(saved.status_volunteer_applications,'OPEN');
     unavailable=true;
     const failed=await handler(request('site-settings','GET') as never,{} as never,()=>{});

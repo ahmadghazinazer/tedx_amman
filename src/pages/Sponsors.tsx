@@ -1,9 +1,8 @@
 import { PILLAR_DETAILS } from '../content/conference2027';
-import React from 'react';
 import SponsorCallRequest from '../components/SponsorCallRequest';
 import './Sponsors.css';
 import { motion } from 'framer-motion';
-import { FiClock, FiUsers, FiGlobe, FiAward } from 'react-icons/fi';
+import { FiUsers, FiGlobe, FiAward } from 'react-icons/fi';
 
 import ingotLogo from '../assets/ingot.png?optimized';
 import psutLogo from '../assets/psut.png?optimized';
@@ -17,6 +16,63 @@ import quillLogo from '../assets/quill-dga4d77-.png?optimized';
 import sponsorHero from '../assets/hero_venue.jpg?optimized';
 import { SEO } from '../components/SEO';
 import { formatConferenceDate, getConferenceYear, getActivePillars, isPlanned2027Conference, useSiteSettings } from '../context/SiteSettingsContext';
+
+type ArchivePartner = {
+  name: string;
+  role: string;
+  logo: string;
+  description: string;
+  thanks: string;
+};
+
+const officialPartners: ArchivePartner[] = [
+  { name: 'Princess Sumaya University for Technology (PSUT)', role: 'Educational Partner', logo: psutLogo,
+    description: "Jordan’s premier technology university, nurturing the next generation of innovators, leaders and entrepreneurs.",
+    thanks: 'For bringing academic insight and a spirit of innovation to the conversation.' },
+  { name: 'Mercedes-Benz by T. Gargour & Fils', role: 'Automotive Sponsor', logo: mercedesLogo,
+    description: 'Automotive excellence in Jordan, with a legacy of engineering, innovation and thoughtful experiences.',
+    thanks: 'For supporting an experience shaped by ambition, care and attention to detail.' },
+  { name: 'Signia by Hilton Amman', role: 'Hospitality Partner', logo: signiaLogo,
+    description: 'Exceptional hospitality in the heart of Amman, welcoming our speakers and guests with warmth and care.',
+    thanks: 'For creating a welcoming setting for meaningful connections and conversations.' },
+  { name: 'Smart by Mercedes-Benz', role: 'Automotive Sponsor', logo: smartLogo,
+    description: 'A fresh perspective on urban mobility through smart, sustainable and innovative transportation.',
+    thanks: 'For sharing our curiosity about smarter, more connected communities.' },
+  { name: 'Al Mamlaka TV', role: 'Media Partner', logo: almamlakaLogo,
+    description: 'Jordanian journalism and storytelling, bringing ideas and conversations to audiences across the region.',
+    thanks: 'For helping ideas travel beyond the stage and into the wider community.' },
+];
+
+const supportingPartners: ArchivePartner[] = [
+  { name: 'Uncle Osaka', role: 'Coffee & Sweets Sponsor', logo: uncleOsakaLogo,
+    description: 'Coffee, sweets and a warm welcome — bringing people together between the ideas.',
+    thanks: 'For the small moments of hospitality that made the evening feel shared.' },
+  { name: 'Jeeny', role: 'Transportation Sponsor', logo: jeenyLogo,
+    description: 'Accessible, technology-driven mobility, connecting people with the places and experiences that matter.',
+    thanks: 'For helping our community connect with the TEDxAmman experience.' },
+  { name: 'Quill', role: 'Robotics Sponsor', logo: quillLogo,
+    description: 'Innovative solutions and dedicated service, empowering businesses and communities.',
+    thanks: 'For bringing a collaborative spirit and a belief in the possibilities of innovation.' },
+];
+
+function ArchivePartnerCard({ partner }: { partner: ArchivePartner }) {
+  return (
+    <article className="sponsors-archive-card">
+      <div className="sponsors-archive-logo">
+        <img src={partner.logo} alt={partner.name} loading="lazy" decoding="async" />
+      </div>
+      <div className="sponsors-archive-card-body">
+        <p className="sponsors-archive-role">{partner.role}</p>
+        <h3>{partner.name}</h3>
+        <p className="sponsors-archive-description">{partner.description}</p>
+        <div className="sponsors-archive-thanks">
+          <span>Our thanks</span>
+          <p>{partner.thanks}</p>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export default function Sponsors() {
   const { settings } = useSiteSettings();
@@ -95,19 +151,9 @@ export default function Sponsors() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
+            id="sponsor-contact"
             className="relative z-10 flex flex-wrap items-center justify-center gap-4"
           >
-            <a
-              href={`mailto:sponsorship@tedxamman.org?subject=${encodeURIComponent(sponsorshipSubject)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ted-action flex items-center gap-2 px-8 py-3.5 bg-ted-red hover:bg-[#e62b1e]/90 text-white rounded-full font-semibold transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.3)] hover:shadow-[0_15px_40px_rgba(230,43,30,0.4)] hover:-translate-y-0.5"
-            >
-              <span className="ted-action-label">Become a {conferenceYear} Partner</span>
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-              </svg>
-            </a>
             <a
               href="#legacy"
               className="ted-action flex items-center gap-2 px-8 py-3.5 bg-transparent border border-gray-600 hover:border-gray-400 text-gray-300 hover:text-white rounded-full font-semibold transition-colors duration-300"
@@ -338,332 +384,90 @@ export default function Sponsors() {
                   </span>
                 ))}
               </div>
-              <a
-                href={`mailto:sponsorship@tedxamman.org?subject=${encodeURIComponent(sponsorshipSubject)}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <SponsorCallRequest
+                label={`Secure Your ${conferenceYear} Partnership`}
                 className="ted-action inline-flex items-center gap-2 px-10 py-4 bg-ted-red hover:bg-red-700 text-white rounded-full font-bold text-lg tracking-wide transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.4)] hover:shadow-[0_16px_40px_rgba(230,43,30,0.5)] hover:-translate-y-1"
-              >
-                <span className="ted-action-label">Secure Your {conferenceYear} Partnership</span>
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-              </a>
+              />
             </motion.div>
           </div>
         </section>
 
-        {/* ═══════════════════════════════════════════════════════════════
-          2025 ARCHIVE DIVIDER
-          ═══════════════════════════════════════════════════════════════ */}
-        <div id="legacy" className="sponsors-legacy pt-24 bg-gray-50 border-t-2 border-ted-red/20">
-          <div className="max-w-4xl mx-auto px-6 text-center">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-            >
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-gray-500 uppercase mb-6">
-                <FiClock className="w-3.5 h-3.5 text-ted-red" />
-                2025 Edition
+        <div className="sponsors-archive" id="legacy">
+          <header className="sponsors-archive-heading sponsors-archive-shell">
+            <div className="sponsors-archive-meta">
+              <p className="sponsors-archive-eyebrow">TEDxAmman 2025 / Our partners</p>
+              <span>Amman, Jordan · 4 October 2025</span>
+            </div>
+            <div className="sponsors-archive-intro">
+              <h2>Our 2025<br /><span>Visionary partners.</span></h2>
+              <p>A shared vision. An unforgettable gathering.<br />Meet the organizations that helped bring ideas to life at the Roman Theatre.</p>
+            </div>
+          </header>
+
+          <div id="partners" className="sponsors-archive-shell">
+            <section className="sponsors-archive-category" aria-labelledby="vip-partner-heading">
+              <div className="sponsors-archive-category-heading">
+                <span className="sponsors-archive-index">01</span>
+                <h2 id="vip-partner-heading">VIP Premium Sponsor</h2>
+                <p>A shared ambition</p>
               </div>
-              <h2 className="text-4xl md:text-5xl font-black mb-5 text-gray-900">
-                Our 2025 <span className="text-ted-red">Visionary Partners</span>
-              </h2>
-              <p className="text-gray-500 text-lg max-w-2xl mx-auto leading-relaxed">
-                The brands that made the inaugural TEDxAmman a reality. Their vision and support proved the immense value of Ideas Change Everything.
-              </p>
-            </motion.div>
+              <article className="sponsors-archive-feature">
+                <div className="sponsors-archive-feature-logo">
+                  <img src={ingotLogo} alt="INGOT Financial Brokers" loading="lazy" decoding="async" />
+                  <span>VIP Premium / 2025</span>
+                </div>
+                <div className="sponsors-archive-feature-body">
+                  <p className="sponsors-archive-eyebrow">VIP Premium Sponsor</p>
+                  <h3>INGOT<br />Financial Brokers</h3>
+                  <p>A leading global financial services company committed to empowering investors and fostering financial literacy across the MENA region.</p>
+                  <div className="sponsors-archive-feature-thanks">
+                    <span>Our thanks</span>
+                    <p>For believing in the power of ideas and supporting a platform where ambition, innovation and community meet.</p>
+                  </div>
+                </div>
+              </article>
+              <p className="sponsors-archive-note"><span>Industry Exclusive</span> No partners in this category for the 2025 edition.</p>
+            </section>
+
+            <section className="sponsors-archive-category" aria-labelledby="official-partners-heading">
+              <div className="sponsors-archive-category-heading">
+                <span className="sponsors-archive-index">02</span>
+                <h2 id="official-partners-heading">Official Sponsors</h2>
+                <p>Strategic partnerships</p>
+              </div>
+              <div className="sponsors-archive-grid sponsors-archive-grid-official">
+                {officialPartners.map(partner => <ArchivePartnerCard key={partner.name} partner={partner} />)}
+              </div>
+            </section>
+
+            <section className="sponsors-archive-category" aria-labelledby="supporting-partners-heading">
+              <div className="sponsors-archive-category-heading">
+                <span className="sponsors-archive-index">03</span>
+                <h2 id="supporting-partners-heading">Supporting Sponsors</h2>
+                <p>Every contribution matters</p>
+              </div>
+              <div className="sponsors-archive-grid">
+                {supportingPartners.map(partner => <ArchivePartnerCard key={partner.name} partner={partner} />)}
+              </div>
+            </section>
           </div>
+
+          <section className="sponsors-archive-gratitude" aria-labelledby="partner-gratitude-heading">
+            <span className="sponsors-archive-watermark" aria-hidden="true">2025</span>
+            <div className="sponsors-archive-shell sponsors-archive-gratitude-layout">
+              <div>
+                <p className="sponsors-archive-eyebrow">To every partner / Thank you</p>
+                <h2 id="partner-gratitude-heading">You helped<br /><span>make it happen.</span></h2>
+              </div>
+              <div className="sponsors-archive-gratitude-copy">
+                <p>From the first conversation to the final applause, your support made TEDxAmman 2025 a shared experience. Thank you for believing in ideas — and the people behind them.</p>
+                <p className="sponsors-archive-closing">The question was only the beginning.</p>
+                <a href="#sponsor-contact">Start a conversation <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </section>
         </div>
 
-        {/* Main 2025 Partners Container */}
-        <div id="partners" className="bg-gray-50">
-
-          {/* 3. VIP Premium Sponsor */}
-          <section className="sponsors-vip py-12 px-6 max-w-6xl mx-auto">
-            <div className="flex items-center justify-center gap-4 mb-10">
-              <div className="w-20 md:w-32 h-px bg-gradient-to-r from-transparent to-yellow-400" />
-              <span className="text-xl md:text-2xl font-bold text-yellow-600">VIP Premium Sponsor</span>
-              <div className="w-20 md:w-32 h-px bg-gradient-to-l from-transparent to-yellow-400" />
-            </div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="relative bg-white rounded-[2rem] border border-amber-200 overflow-hidden shadow-[0_8px_40px_rgba(212,160,23,0.12)] hover:shadow-[0_16px_60px_rgba(212,160,23,0.22)] transition-all duration-500"
-            >
-              <div className="h-1.5 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500" />
-              <div className="absolute top-1.5 right-0 bg-gradient-to-br from-amber-500 to-yellow-600 text-white text-xs font-black px-5 py-2.5 rounded-bl-2xl tracking-widest uppercase shadow-md">
-                VIP PREMIUM
-              </div>
-
-              <div className="sponsors-vip-layout p-8 md:p-14 flex flex-col md:flex-row gap-10 md:gap-14 items-center">
-                {/* Logo */}
-                <div className="w-full md:w-1/3 flex-shrink-0">
-                  <div className="sponsors-vip-logo bg-gray-50 border border-gray-100 w-full aspect-square rounded-2xl shadow-sm flex items-center justify-center p-8">
-                    <img src={ingotLogo} alt="INGOT Financial Brokers" className="w-full h-auto max-w-[200px] object-contain" />
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="w-full md:w-2/3 flex flex-col text-left space-y-5">
-                  <div>
-                    <span className="text-xs font-black tracking-[0.2em] text-amber-600 uppercase">VIP Premium Sponsor - 2025</span>
-                    <h3 className="text-3xl md:text-4xl font-bold text-gray-900 mt-1">INGOT Financial Brokers</h3>
-                  </div>
-                  <p className="text-gray-600 text-base leading-relaxed">
-                    A leading global financial services company committed to empowering investors and fostering financial literacy across the MENA region.
-                  </p>
-                  <blockquote className="border-l-4 border-amber-400 bg-amber-50 pl-5 py-4 pr-4 rounded-r-xl">
-                    <p className="text-gray-700 italic leading-relaxed text-sm">"We are deeply honored to have INGOT Financial Brokers as our exclusive VIP Premium Sponsor. Your unwavering commitment to financial excellence and innovation perfectly aligns with our mission to spread ideas worth sharing."</p>
-                  </blockquote>
-                </div>
-              </div>
-            </motion.div>
-          </section>
-
-          <section className="sponsors-empty-category py-12 px-6 max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center gap-4 mb-8">
-              <div className="w-16 h-px bg-gradient-to-r from-transparent to-gray-300" />
-              <h2 className="text-xl md:text-2xl font-bold text-gray-400 tracking-wide">Industry Exclusive</h2>
-              <div className="w-16 h-px bg-gradient-to-l from-transparent to-gray-300" />
-            </div>
-            <div className="border-2 border-dashed border-gray-200 rounded-3xl p-10 py-14 bg-white text-center">
-              <p className="text-gray-400 text-base italic">No Industry Exclusive Partners for TEDxAmman 2025.</p>
-            </div>
-          </section>
-
-          {/* 5. Official Sponsors */}
-          <section className="sponsors-partner-section py-16 px-6 max-w-6xl mx-auto">
-            <div className="flex items-center justify-center gap-4 mb-10">
-              <div className="w-20 md:w-32 h-px bg-gradient-to-r from-transparent to-ted-red" />
-              <span className="text-xl md:text-2xl font-bold text-ted-red">Official Sponsors</span>
-              <div className="w-20 md:w-32 h-px bg-gradient-to-l from-transparent to-ted-red" />
-            </div>
-            <p className="text-center text-gray-500 mb-14 -mt-8">Strategic Partnerships</p>
-
-            <div className="sponsors-partner-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 auto-rows-fr">
-              {/* PSUT */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
-              >
-                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
-                  <img src={psutLogo} alt="Princess Sumaya University for Technology (PSUT)" className="w-auto h-20 max-w-[80%] object-contain" />
-                </div>
-                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
-                  <h3 className="text-lg font-bold text-gray-900 mb-1">Princess Sumaya University for Technology (PSUT)</h3>
-                  <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Educational Partner</p>
-                  <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
-                    Jordan's premier technology university, dedicated to advancing innovation and nurturing the next generation of tech leaders and entrepreneurs.
-                  </p>
-                  <blockquote className="border-l-3 border-ted-red bg-red-50 pl-4 py-3 pr-3 rounded-r-xl">
-                    <p className="text-xs text-gray-600 italic leading-relaxed">
-                      "Thank you, PSUT, for being our Educational Partner. Your commitment to technological advancement and academic excellence enriches our event with cutting-edge insights and inspires the next generation of innovators to think boldly and act purposefully."
-                    </p>
-                  </blockquote>
-                </div>
-              </motion.div>
-
-              {/* Mercedes */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }}
-                className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
-              >
-                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
-                  <img src={mercedesLogo} alt="Mercedes-Benz by T. Gargour & Fils" className="w-auto h-20 max-w-[80%] object-contain" />
-                </div>
-                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
-                  <h3 className="text-lg font-bold text-gray-900 mb-1">Mercedes-Benz by T. Gargour & Fils</h3>
-                  <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Automotive Sponsor</p>
-                  <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
-                    Leading automotive excellence in Jordan, representing the pinnacle of luxury, innovation, and engineering precision.
-                  </p>
-                  <blockquote className="border-l-3 border-ted-red bg-red-50 pl-4 py-3 pr-3 rounded-r-xl">
-                    <p className="text-xs text-gray-600 italic leading-relaxed">
-                      "We are grateful to Mercedes-Benz by T. Gargour & Fils for their partnership. Your legacy of automotive excellence and innovation mirrors our commitment to delivering exceptional experiences and driving forward with purpose and precision."
-                    </p>
-                  </blockquote>
-                </div>
-              </motion.div>
-
-              {/* Signia */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 }}
-                className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
-              >
-                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
-                  <img src={signiaLogo} alt="Signia by Hilton Amman" className="w-auto h-20 max-w-[80%] object-contain" />
-                </div>
-                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
-                  <h3 className="text-lg font-bold text-gray-900 mb-1">Signia by Hilton Amman</h3>
-                  <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Hospitality Partner</p>
-                  <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
-                    Luxury hospitality redefined, offering world-class accommodations and exceptional service in the heart of Amman.
-                  </p>
-                  <blockquote className="border-l-3 border-ted-red bg-red-50 pl-4 py-3 pr-3 rounded-r-xl">
-                    <p className="text-xs text-gray-600 italic leading-relaxed">
-                      "We extend our deepest appreciation to Signia by Hilton Amman for their exceptional hospitality partnership. Your commitment to luxury and excellence ensures our speakers and attendees experience the finest in comfort and service, creating the perfect environment for meaningful connections and inspiring conversations."
-                    </p>
-                  </blockquote>
-                </div>
-              </motion.div>
-
-              {/* Smart */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
-              >
-                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
-                  <img src={smartLogo} alt="Smart by Mercedes-Benz" className="w-auto h-20 max-w-[80%] object-contain" />
-                </div>
-                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
-                  <h3 className="text-lg font-bold text-gray-900 mb-1">Smart by Mercedes-Benz</h3>
-                  <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Automotive Sponsor</p>
-                  <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
-                    Revolutionizing urban mobility with smart, sustainable, and innovative transportation solutions.
-                  </p>
-                  <blockquote className="border-l-3 border-ted-red bg-red-50 pl-4 py-3 pr-3 rounded-r-xl">
-                    <p className="text-xs text-gray-600 italic leading-relaxed">
-                      "Thank you, Smart by Mercedes-Benz, for supporting TEDxAmman 2025. Your innovative approach to urban mobility and sustainability perfectly complements our vision of creating smarter, more connected communities through the power of ideas."
-                    </p>
-                  </blockquote>
-                </div>
-              </motion.div>
-
-              {/* Al Mamlaka TV */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }}
-                className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
-              >
-                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
-                  <img src={almamlakaLogo} alt="Al Mamlaka TV" className="w-auto h-20 max-w-[80%] object-contain" />
-                </div>
-                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
-                  <h3 className="text-lg font-bold text-gray-900 mb-1">Al Mamlaka TV</h3>
-                  <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Media Partner</p>
-                  <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
-                    Jordan's premier television network, dedicated to delivering quality content and fostering cultural dialogue across the region.
-                  </p>
-                  <blockquote className="border-l-3 border-ted-red bg-red-50 pl-4 py-3 pr-3 rounded-r-xl">
-                    <p className="text-xs text-gray-600 italic leading-relaxed">
-                      "Thank you, Al Mamlaka TV, for being our Media Partner. Your commitment to quality journalism and cultural dialogue amplifies our message and helps us reach audiences across the region, spreading ideas that matter and stories that inspire."
-                    </p>
-                  </blockquote>
-                </div>
-              </motion.div>
-
-            </div>
-          </section>
-
-          {/* 6. Supporting Sponsors */}
-          <section className="sponsors-partner-section py-16 px-6 max-w-6xl mx-auto">
-            <div className="flex items-center justify-center gap-4 mb-10">
-              <div className="w-20 md:w-32 h-px bg-gradient-to-r from-transparent to-ted-red" />
-              <span className="text-xl md:text-2xl font-bold text-ted-red">Supporting Sponsors</span>
-              <div className="w-20 md:w-32 h-px bg-gradient-to-l from-transparent to-ted-red" />
-            </div>
-            <p className="text-center text-gray-500 mb-14 -mt-8">Valuable Contributors</p>
-
-            <div className="sponsors-partner-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 auto-rows-fr">
-              {/* Uncle Osaka */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
-              >
-                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
-                  <img src={uncleOsakaLogo} alt="Uncle Osaka" className="w-auto h-20 max-w-[80%] object-contain" />
-                </div>
-                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
-                  <h3 className="text-lg font-bold text-gray-900 mb-1">Uncle Osaka</h3>
-                  <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Coffee & Sweets Sponsor</p>
-                  <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">Jordan's beloved coffee brand, bringing authentic Arabic coffee culture and premium quality to every cup.</p>
-                  <blockquote className="border-l-3 border-ted-red bg-red-50 pl-4 py-3 pr-3 rounded-r-xl">
-                    <p className="text-xs text-gray-600 italic leading-relaxed">"We are delighted to have Uncle Osaka as our Coffee & Sweets Sponsor. Your authentic Arabic coffee culture and commitment to quality create the perfect atmosphere for meaningful conversations."</p>
-                  </blockquote>
-                </div>
-              </motion.div>
-
-              {/* Jeeny */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }}
-                className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
-              >
-                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
-                  <img src={jeenyLogo} alt="Jeeny" className="w-auto h-20 max-w-[80%] object-contain" />
-                </div>
-                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
-                  <h3 className="text-lg font-bold text-gray-900 mb-1">Jeeny</h3>
-                  <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Transportation Sponsor</p>
-                  <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">Revolutionizing urban transportation with smart, accessible, and community-focused mobility solutions.</p>
-                  <blockquote className="border-l-3 border-ted-red bg-red-50 pl-4 py-3 pr-3 rounded-r-xl">
-                    <p className="text-xs text-gray-600 italic leading-relaxed">"Thank you, Jeeny, for supporting TEDxAmman 2025. Your innovative approach to urban transportation and commitment to accessibility demonstrates how technology can bridge gaps and connect communities."</p>
-                  </blockquote>
-                </div>
-              </motion.div>
-
-              {/* Quill */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 }}
-                className="h-full group bg-white rounded-2xl border border-gray-200 hover:border-ted-red/40 hover:shadow-[0_12px_40px_rgba(230,43,30,0.10)] transition-all duration-300 flex flex-col overflow-hidden"
-              >
-                <div className="sponsors-partner-logo w-full aspect-[16/7] bg-gray-50 border-b border-gray-100 flex items-center justify-center p-8">
-                  <img src={quillLogo} alt="Quill" className="w-auto h-20 max-w-[80%] object-contain" />
-                </div>
-                <div className="sponsors-partner-content p-6 flex flex-col flex-grow">
-                  <h3 className="text-lg font-bold text-gray-900 mb-1">Quill</h3>
-                  <p className="text-ted-red text-xs font-black tracking-[0.18em] uppercase mb-3">Robotics Sponsor</p>
-                  <p className="text-sm text-gray-500 mb-5 leading-relaxed flex-grow">
-                    Empowering businesses and communities through innovative solutions and dedicated service excellence.
-                  </p>
-                  <blockquote className="border-l-3 border-ted-red bg-red-50 pl-4 py-3 pr-3 rounded-r-xl">
-                    <p className="text-xs text-gray-600 italic leading-relaxed">
-                      "Thank you, Quill, for your supporting sponsorship. Your dedication to empowering businesses and communities through innovative solutions reflects the collaborative spirit that makes TEDxAmman a platform for positive change and meaningful impact."
-                    </p>
-                  </blockquote>
-                </div>
-              </motion.div>
-            </div>
-          </section>
-
-          {/* 7. Closing Gratitude -2025 Edition */}
-          <section className="sponsors-gratitude sponsors-section py-20 px-6 bg-gray-50">
-            <div className="max-w-4xl mx-auto text-center">
-              <h2 className="text-3xl font-bold text-gray-900 mb-8">Thank You - <span className="text-ted-red">2025 Edition</span></h2>
-              <div className="space-y-4 text-gray-600 text-lg leading-relaxed">
-                <p>We extend our deepest gratitude to all our partners who made the inaugural TEDxAmman 2025 possible. Your unwavering support, innovative spirit, and shared commitment to spreading ideas worth sharing created an extraordinary platform where vision met impact.</p>
-                <p className="italic text-gray-400">Thank you for believing in the power of ideas to change everything.</p>
-              </div>
-            </div>
-          </section>
-
-          {/* 8. Final CTA -2026 */}
-          <section className="sponsors-final sponsors-section py-24 px-6 bg-gradient-to-br from-[#0a0a0a] via-[#150303] to-[#0a0a0a] relative overflow-hidden">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(230,43,30,0.15),transparent_70%)] pointer-events-none" />
-            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ted-red/60 to-transparent" />
-            <div className="max-w-4xl mx-auto text-center relative z-10">
-              <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-                {settings.statusSponsorships === 'CLOSED' ? 'Thank You to Our Partners' : (
-                  <>Ready to Join the <span className="text-ted-red">{conferenceYear} Lineup?</span></>
-                )}
-              </h2>
-              <p className="text-gray-400 text-lg mb-10 max-w-2xl mx-auto">
-                {settings.statusSponsorships === 'CLOSED'
-                  ? 'Sponsorship opportunities for the upcoming conference are now officially closed. We look forward to seeing you at the event!'
-                  : 'Partner with us to create the largest TEDx event in the MENA region and help spread ideas worth sharing to 4,000+ changemakers.'}
-              </p>
-              {settings.statusSponsorships !== 'CLOSED' && (
-                <a href={`mailto:sponsorship@tedxamman.org?subject=${encodeURIComponent(sponsorshipSubject)}`} target="_blank" rel="noopener noreferrer"
-                  className="ted-action inline-flex items-center gap-2 px-10 py-4 bg-ted-red hover:bg-red-700 text-white rounded-full font-bold text-lg tracking-wide transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.4)] hover:shadow-[0_16px_40px_rgba(230,43,30,0.5)] hover:-translate-y-1">
-                  <span className="ted-action-label">Become a {conferenceYear} Partner</span>
-                  <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-                </a>
-              )}
-            </div>
-          </section>
-
-        </div>
       </div>
     </>
   );

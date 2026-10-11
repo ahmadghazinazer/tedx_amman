@@ -2,8 +2,7 @@ import { getCorsHeaders } from '../shared/admin-security';
 import { trustedClientIp } from '../shared/public-request';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
-import fs from 'fs';
-import path from 'path';
+import { readServerAsset } from '../shared/server-assets';
 import { AdminAuthorizationError, verifyAdminRequest } from '../shared/admin-security';
 import { EMAIL_CONFIG, invalidateSmtpRuntime, sendSecureEmail } from '../shared/email-utils';
 import { renderInvitationEmail } from '../shared/invitation-email-templates';
@@ -39,15 +38,7 @@ const isInvitationType = (value: unknown): value is InvitationType =>
 
 const isEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value) && value.length <= 320;
 
-const loadEmailAsset = (fileName: string) => {
-  try {
-    const filePath = path.join(process.cwd(), 'src', 'assets', fileName);
-    return fs.existsSync(filePath) ? fs.readFileSync(filePath) : null;
-  } catch {
-    return null;
-  }
-};
-
+const loadEmailAsset = (fileName: string) => readServerAsset(`src/assets/${fileName}`);
 const invitationHero = loadEmailAsset('tedxamman_54968990630_o.jpg');
 const sendInvitationToRecipient = async ({
   invitationType,

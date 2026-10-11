@@ -1,0 +1,18 @@
+{
+  "completedAt": "2026-10-11T14:40:59.479Z",
+  "timeZone": "Asia/Amman",
+  "dates": [
+    "2026-10-11",
+    "2026-10-12"
+  ],
+  "bookedInterviewsCancelled": 8,
+  "availableSlotsClosed": 16,
+  "googleCalendarCancellationsVerified": 8,
+  "attendeeCancellationUpdatesRequested": true,
+  "totalDatabaseRecordsPreserved": 95,
+  "availableSlotsRemaining": 0,
+  "bookedInterviewsRemainingInRequestedWindow": 0,
+  "cancellationAuditEntriesVerified": 24,
+  "calendarAuditEntriesVerified": 8,
+  "unrelatedInterviewRecordsUnchanged": true
+}

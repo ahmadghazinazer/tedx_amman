@@ -1,6 +1,8 @@
 # TEDxAmman 2027 Website
 
-The public conference website and operations platform for TEDxAmman, built with React, TypeScript, Supabase and Netlify Functions.
+The public conference website and operations platform for TEDxAmman, built with React, TypeScript, Supabase and Cloudflare Workers. Shared backend handlers retain their historical Netlify directory names.
+
+**Restoring after replacing or erasing a laptop:** follow [the new-laptop guide](docs/backup/NEW_LAPTOP.md). Original media and private configuration are preserved in the encrypted GitHub Release backup; the recovery key is sent separately by email.
 
 The platform includes conference pages, speakers and schedule, ticket checkout and QR admission, a role-based admin dashboard, invitations and interviews, invoices, tracked email workflows, and website settings.
 
@@ -22,11 +24,12 @@ Populate `.env` with your own environment values. Public `VITE_SUPABASE_*` varia
 # Frontend development
 npm run dev
 
-# Frontend and Netlify Functions together
-npx netlify-cli dev
+# Build the frontend and Cloudflare backend, then run the preview runtime
+npm run cloudflare:build
+npm run cloudflare:dev
 ```
 
-Netlify Dev serves the application at `http://localhost:8888`. The frontend-only Vite server cannot provide the backend workflows by itself.
+Cloudflare preview runs at `http://localhost:8892`; restore `.dev.vars.preview` from the encrypted backup first. Preview blocks database writes and scheduled jobs. The legacy `npx netlify-cli dev` adapter is available for localhost:8888 development. The frontend-only Vite server cannot provide backend workflows by itself.
 
 ## Quality checks
 
@@ -53,22 +56,21 @@ Browser tests exercise 56 routes at desktop/mobile widths and selected admin/pub
 
 The [3 October audit](docs/WEBSITE_AUDIT_2026-10-03.md) records 70 passing security/workflow tests, 112 passing responsive route checks and 14 passing browser interaction checks. Lint still reports legacy warnings. Local checks do not establish live payment settlement, email delivery, Calendar permissions or physical camera/printer behavior.
 
-## Deploying to Netlify
+## Deploying to Cloudflare
 
-Deploy the frontend and Functions together using `netlify.toml`:
+Production is hosted on Cloudflare Workers with static assets, using the **free plan**. Cloudflare manages the domain's DNS and Google Workspace handles email. The additional Cloudflare Access admin login gate is disabled; the website keeps its own admin authentication.
 
-| Setting | Value |
-| --- | --- |
-| Node.js | 22 |
-| Build command | `npm run build` |
-| Publish directory | `dist` |
-| Functions directory | `netlify/functions` |
+```sh
+npm run cloudflare:build
+npm run cloudflare:test
+node scripts/cloudflare/deploy-production.mjs --deploy
+```
 
-Configure credentials in Netlify environment settings and enable Netlify Forms detection. A static `dist` upload alone does not include the backend changes.
+The production helper requires recovered private credentials and the recorded scheduler handoff. It prevents accidentally enabling a second scheduler or using a paid plan. Preview deploys use `npm run cloudflare:deploy:preview`. See [the restoration guide](docs/backup/NEW_LAPTOP.md) and Cloudflare deployment scripts for configuration. Building or pushing to GitHub does not by itself deploy production or change the database.
 
-For the existing database, **ensure phases 27–31 are installed before deploying this version**. They were applied to the existing TEDxAmman database on 3 October 2026. Other installations must apply them in order. They depend on the earlier project migrations; they are not standalone database installers. Phase 29 prevents overlapping interview slots and saves new slots together with their audit record. Phase 30 hardens database permissions and adds missing foreign-key indexes. Phase 31 keeps interview overlap locks separate from invitation processing. Follow the [deployment checklist](docs/NETLIFY_UPLOAD_2026-10-04.md) for migration verification, environment setup and controlled integration checks. GitHub upload does not apply SQL migrations or deploy the website.
+Backend handlers in `netlify/functions/` are wrapped by `cloudflare/worker.ts`. Keep these handlers, shared helpers and the `/.netlify/functions/` compatibility URLs: they are used on Cloudflare. `netlify.toml` remains as historical/local adapter configuration.
 
-Public card/wallet checkout remains pending until an authorized admin verifies payment; an authenticated bank-settlement callback is not implemented. Webhook configuration and signed test pings work, while automatic event delivery is not implemented. Volunteer and talk submissions use Netlify Forms. These limits are documented in the audit.
+The existing Supabase database survives a laptop erase. The repository includes incremental migrations through phase 40. **Do not rerun historical setup scripts or operation SQL against the existing live database.** A new database requires a separately reviewed migration/data restore. Payment settlement, SMTP delivery and Calendar permissions require provider-level verification beyond local fixtures.
 
 ## Repository structure
 
@@ -76,13 +78,14 @@ Public card/wallet checkout remains pending until an authorized admin verifies p
 | --- | --- |
 | `src/` | Public pages, admin dashboard, components and client utilities |
 | `assets/`, `src/assets/`, `public/` | Required photography, branding, media and public resources |
-| `netlify/functions/` | Server endpoints and scheduled functions |
+| `cloudflare/`, `wrangler.jsonc`, `scripts/cloudflare/` | Worker adapters, free-plan builds and deployment tooling |
+| `netlify/functions/` | Shared server endpoints and scheduled functions run by Cloudflare |
 | `netlify/shared/` | Shared authentication, email, validation and database helpers |
 | `setup_db*.sql` | Existing schema and incremental database migrations |
 | `tests/`, `scripts/` | Automated checks, build utilities and developer tooling |
 | `docs/` | Architecture, audit and release instructions |
 
-Background-removal model files are included because the admin image editor uses them. They are large optional assets and load when that feature is used. Credentials, generated output, private working documents and recipient-specific maintenance scripts are excluded from this repository.
+Background-removal model files are included because the admin image editor uses them. They are large optional assets and load when that feature is used. Credentials, private working documents, original media and recipient-specific maintenance scripts are excluded from normal Git commits and preserved in the encrypted Release backup. Generated output is rebuilt.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development checks, [SECURITY.md](SECURITY.md) for credential handling and private reporting, and the [technical documentation](docs/TEDxAMMAN_2027_WEBSITE_PROPOSAL_AND_TECHNICAL_DOCUMENTATION.md) for the architecture and route inventory.
 

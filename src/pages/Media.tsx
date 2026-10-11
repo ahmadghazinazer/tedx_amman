@@ -1,10 +1,12 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiPlay, FiImage, FiVideo } from 'react-icons/fi';
 import { SEO } from '../components/SEO';
 import { AmbientVideo } from '../components/AmbientVideo';
 import { performances2025 } from '../content/performances2025';
+import { newFilms2025 } from '../content/eventFilms2025';
+import { EventFilmGallery } from '../components/EventFilmGallery';
 import './Media.css';
 
 // Videos
@@ -51,6 +53,14 @@ const galleryImages = [
 
 export default function Media() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const imageDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!selectedImage) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    imageDialog.current?.showModal();
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [selectedImage]);
 
   return (
     <>
@@ -176,6 +186,8 @@ export default function Media() {
           </div>
         </section>
 
+        <section id="in-motion" className="event-film-collection" aria-labelledby="media-films-title"><div className="event-film-collection__shell"><div className="event-film-collection__heading"><div><p>TEDxAmman 2025 / Beyond the stage</p><h2 id="media-films-title">An evening of ideas.<br /><span>A community in motion.</span></h2></div><p>From the first welcome to The Afters. Six short films capture the people and moments around the ideas.</p></div><EventFilmGallery films={newFilms2025} /></div></section>
+
         {/* ═══════════════════════════════════════════════════════════════
             PHOTO GALLERY
         ═══════════════════════════════════════════════════════════════ */}
@@ -196,15 +208,18 @@ export default function Media() {
 
             <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
               {galleryImages.map((img, i) => (
-                <motion.div
-                  key={i}
+                <motion.button
+                  key={img}
+                  type="button"
+                  aria-label={`Enlarge TEDxAmman photograph ${i + 1}`}
+                  aria-haspopup="dialog"
                   variants={itemVariants}
-                  className="relative rounded-xl overflow-hidden cursor-pointer group break-inside-avoid"
+                  className="relative block w-full aspect-[4/3] bg-zinc-900 rounded-xl overflow-hidden cursor-pointer group break-inside-avoid focus-visible:outline focus-visible:outline-2 focus-visible:outline-ted-red focus-visible:outline-offset-4"
                   onClick={() => setSelectedImage(img)}
                 >
-                  <img src={img} alt={`TEDxAmman 2025 Moment ${i + 1}`} loading="lazy" className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={img} alt={`TEDxAmman 2025 Moment ${i + 1}`} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-300" />
-                </motion.div>
+                </motion.button>
               ))}
             </div>
           </div>
@@ -247,28 +262,23 @@ export default function Media() {
           </motion.div>
         </section>
 
-        {/* Lightbox */}
-        {selectedImage && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 cursor-pointer backdrop-blur-sm"
-            onClick={() => setSelectedImage(null)}
-          >
-            <button
-              className="absolute top-6 right-6 text-white/70 hover:text-white transition-colors"
-              onClick={() => setSelectedImage(null)}
-            >
-              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <dialog
+          ref={imageDialog}
+          className="media-image-dialog"
+          aria-label="TEDxAmman photograph"
+          onClose={() => setSelectedImage(null)}
+          onClick={event => { if (event.target === event.currentTarget) imageDialog.current?.close(); }}
+        >
+          <div className="media-image-dialog__toolbar">
+            <span>TEDxAmman 2025 / In photographs</span>
+            <button type="button" autoFocus aria-label="Close photograph" onClick={() => imageDialog.current?.close()}>
+              <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
-            <img
-              src={selectedImage}
-              alt="Expanded view"
-              className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            />
           </div>
-        )}
+          {selectedImage && <img src={selectedImage} alt="Expanded TEDxAmman 2025 photograph" />}
+        </dialog>
       </div>
     </>
   );

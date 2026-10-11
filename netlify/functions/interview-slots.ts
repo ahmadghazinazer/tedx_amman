@@ -5,8 +5,7 @@ import { AdminAuthorizationError, verifyAdminRequest, getCorsHeaders } from '../
 import { createInvitationCode, hashInvitationCode, formatInvitationCode } from '../shared/invitation-security';
 import { EMAIL_CONFIG, sendSecureEmail } from '../shared/email-utils';
 import { verifyRuntimeSmtp } from '../shared/smtp-runtime';
-import fs from 'fs';
-import path from 'path';
+import { readServerAsset } from '../shared/server-assets';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -26,12 +25,7 @@ const withoutPlaintextCode = (metadata: unknown): Record<string, unknown> => {
   return safe;
 };
 
-const loadEmailAsset = (fileName: string) => {
-  try {
-    const filePath = path.join(process.cwd(), 'src', 'assets', fileName);
-    return fs.existsSync(filePath) ? fs.readFileSync(filePath) : null;
-  } catch { return null; }
-};
+const loadEmailAsset = (fileName: string) => readServerAsset(`src/assets/${fileName}`);
 const invitationHero = loadEmailAsset('tedxamman_54968990630_o.jpg');
 
 // ─── Reminder Email (“You haven’t booked your slot yet”) ───────────────────────────

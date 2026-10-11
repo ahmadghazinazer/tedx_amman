@@ -1,90 +1,95 @@
-import { motion } from 'framer-motion';
-import { FiStar, FiAward, FiGlobe } from 'react-icons/fi';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { FiArrowUpRight, FiAward, FiGlobe } from 'react-icons/fi';
+import theatreImage from '../../assets/moments/2025/theatre-night.webp';
+import './MilestonesSection.css';
 
-const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: { staggerChildren: 0.2, delayChildren: 0.3 }
-    }
-};
+// Historical 2025 figures, independent of the upcoming edition's settings.
+const achievements = [
+  { value: '4,000', suffix: '+', label: 'People brought together' },
+  { value: '6', label: 'TEDxAmman main-stage speakers' },
+  { value: '8', label: 'Regional Global Idea Search speakers' },
+  { value: '9', label: 'Global Idea Search host cities worldwide' },
+];
 
-const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-        opacity: 1,
-        y: 0,
-        transition: { duration: 0.6, ease: [0.4, 0, 0.2, 1] }
-    }
-};
+const milestones = [
+  {
+    number: '01',
+    eyebrow: 'International collaboration',
+    icon: FiGlobe,
+    title: 'TED Global Idea Search',
+    description: 'Amman joined nine host cities across six continents. After sharing her story here, Nelly Attar went on to speak at TED2026 in Vancouver.',
+    href: '/legacy#global-idea-search',
+    link: 'Follow the journey',
+  },
+  {
+    number: '02',
+    eyebrow: 'Royal recognition',
+    icon: FiAward,
+    title: 'Royal Patronage',
+    description: 'Held under the Royal Patronage of HRH Princess Sumaya bint El Hassan, whose recorded address celebrated science, dialogue and creativity.',
+    href: '/legacy#story',
+    link: 'Discover the story',
+  },
+];
 
-const MilestonesSection = () => {
-    const milestones = [
-        {
-            icon: FiStar,
-            title: "TED Global Idea Search",
-            description: "First in the Middle East and one of only 9 collaborations worldwide. One speaker was selected for TED 2026 Vancouver."
-        },
-        {
-            icon: FiAward,
-            title: "Royal Patronage",
-            description: "Under the Royal Patronage of HRH Princess Sumaya bint El Hassan, recognizing the event's significance and impact."
-        },
-        {
-            icon: FiGlobe,
-            title: "Historic Venue",
-            description: "Hosted at the 2,000-year-old Roman Theatre, a landmark in downtown Amman, creating a unique blend of history and innovation."
-        }
-    ];
+export default function MilestonesSection() {
+  const reducedMotion = useReducedMotion();
+  const reveal = (delay = 0) => ({
+    initial: reducedMotion ? false as const : { opacity: 0, y: 16 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, amount: 0.15 },
+    transition: { duration: reducedMotion ? 0 : 0.6, delay: reducedMotion ? 0 : delay },
+  });
 
-    return (
-        <motion.section
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={containerVariants}
-            className="py-20 md:py-28 bg-white relative overflow-hidden"
-        >
-            {/* Subtle background pattern */}
-            <div className="absolute inset-0 opacity-[0.015]" style={{ backgroundImage: 'radial-gradient(circle, #e62b1e 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
+  return (
+    <section id="achievements" className="home-achievements" aria-labelledby="home-achievements-title">
+      <div className="home-achievements__shell">
+        <motion.div {...reveal()} className="home-achievements__heading">
+          <div>
+            <p className="home-achievements__eyebrow">TEDxAmman 2025 <span aria-hidden="true">/</span> Milestones</p>
+            <h2 id="home-achievements-title">Key <span>Achievements.</span></h2>
+          </div>
+          <div className="home-achievements__intro">
+            <p>A gathering rooted in Amman.<br />Ideas that reached a global stage.</p>
+            <Link className="home-achievements__link" to="/legacy">Explore the 2025 edition <FiArrowUpRight aria-hidden="true" /></Link>
+          </div>
+        </motion.div>
 
-            <div className="container-padding max-w-7xl mx-auto relative z-10">
-                <motion.div variants={itemVariants} className="text-center mb-16 max-w-3xl mx-auto">
-                    <div className="text-ted-red font-bold text-sm tracking-widest uppercase mb-3">Milestones</div>
-                    <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-                        Key <span className="text-ted-red">Achievements</span>
-                    </h2>
-                    <p className="text-lg text-gray-600">
-                        Highlights from the 2025 TEDxAmman conference.
-                    </p>
-                </motion.div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-                    {milestones.map((milestone, index) => {
-                        const Icon = milestone.icon;
-                        return (
-                            <motion.div
-                                key={index}
-                                variants={itemVariants}
-                                whileHover={{ y: -8, transition: { duration: 0.3 } }}
-                                className="bg-gray-50 border border-gray-100 p-8 md:p-10 rounded-2xl flex flex-col items-start hover:shadow-xl hover:border-ted-red/20 transition-all duration-300 group"
-                            >
-                                <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center text-ted-red mb-6 group-hover:scale-110 transition-transform duration-300">
-                                    <Icon className="w-7 h-7" />
-                                </div>
-                                <h3 className="text-xl font-bold text-gray-900 mb-3 group-hover:text-ted-red transition-colors duration-300">
-                                    {milestone.title}
-                                </h3>
-                                <p className="text-gray-600 leading-relaxed text-sm">
-                                    {milestone.description}
-                                </p>
-                            </motion.div>
-                        );
-                    })}
-                </div>
+        <motion.dl {...reveal(0.08)} className="home-achievements__figures" aria-label="TEDxAmman 2025 in numbers">
+          {achievements.map(item => (
+            <div key={item.label}>
+              <dt>{item.label}</dt>
+              <dd>{item.value}{item.suffix && <span>{item.suffix}</span>}</dd>
             </div>
-        </motion.section>
-    );
-};
+          ))}
+        </motion.dl>
 
-export default MilestonesSection;
+        <div className="home-achievements__stories">
+          {milestones.map((milestone, index) => {
+            const Icon = milestone.icon;
+            return (
+              <motion.article {...reveal(0.12 + index * 0.08)} key={milestone.number} className="home-achievements__story">
+                <div className="home-achievements__story-top"><span>{milestone.number}</span><Icon aria-hidden="true" /></div>
+                <p className="home-achievements__category">{milestone.eyebrow}</p>
+                <h3>{milestone.title}</h3>
+                <p className="home-achievements__description">{milestone.description}</p>
+                <Link className="home-achievements__link" to={milestone.href}>{milestone.link}<FiArrowUpRight aria-hidden="true" /></Link>
+              </motion.article>
+            );
+          })}
+          <motion.article {...reveal(0.28)} className="home-achievements__setting">
+            <img src={theatreImage} alt="TEDxAmman 2025 stage and audience illuminating the Roman Theatre at night" loading="lazy" decoding="async" width="1600" height="1067" />
+            <div className="home-achievements__setting-content">
+              <p className="home-achievements__category">03 <span aria-hidden="true">/</span> Where ideas met history</p>
+              <h3>A historic setting.<br />A shared experience.</h3>
+              <p>The Roman Theatre, Odeon Theatre and Hashemite Square brought talks, music and community into the heart of Amman.</p>
+              <Link className="home-achievements__link" to="/legacy#setting">Revisit the setting<FiArrowUpRight aria-hidden="true" /></Link>
+            </div>
+          </motion.article>
+        </div>
+        <div className="home-achievements__footnote"><span>The Power of Why?</span><time dateTime="2025-10-04">4 October 2025</time><span>Amman, Jordan</span></div>
+      </div>
+    </section>
+  );
+}

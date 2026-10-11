@@ -186,3 +186,11 @@ nav:is(.team-page-nav, .archive-hero-nav, .venue-hero-nav) a:is(:hover, :focus-v
     animation: none !important;
   }
 }
+
+/* Keep page-specific form typography from triggering Safari focus zoom on touch screens. */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  select, textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "faqHeight": 700,
+    "height": 568,
+    "pageWidth": 320,
+    "width": 320
+  },
+  {
+    "faqHeight": 700,
+    "height": 844,
+    "pageWidth": 390,
+    "width": 390
+  },
+  {
+    "faqHeight": 711,
+    "height": 1024,
+    "pageWidth": 768,
+    "width": 768
+  },
+  {
+    "faqHeight": 711,
+    "height": 390,
+    "pageWidth": 844,
+    "width": 844
+  },
+  {
+    "faqHeight": 616,
+    "height": 720,
+    "pageWidth": 1280,
+    "width": 1280
+  },
+  {
+    "faqHeight": 640,
+    "height": 1080,
+    "pageWidth": 1920,
+    "width": 1920
+  }
+]

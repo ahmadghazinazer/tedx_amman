@@ -28,7 +28,7 @@ const Speakers = () => {
     setLoadingDynamic(true);
     setLineupError(false);
     setDynamicSpeakers([]);
-    fetch(`/.netlify/functions/admin-speakers?year=${conferenceYear}`, { signal: controller.signal })
+    fetch(`/.netlify/functions/public-speakers?year=${conferenceYear}`, { signal: controller.signal })
       .then(async res => {
         if (!res.ok) throw new Error('Unable to load speakers');
         const data = await res.json();

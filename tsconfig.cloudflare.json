@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.functions.json",
+  "include": [
+    "cloudflare/**/*.ts",
+    "netlify/**/*.ts"
+  ],
+  "exclude": [
+    "cloudflare/runtime-audit.ts"
+  ],
+  "compilerOptions": {
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ]
+  }
+}

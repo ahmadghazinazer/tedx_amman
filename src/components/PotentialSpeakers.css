@@ -24,7 +24,6 @@
 .potential-card__portrait { position:relative; overflow:hidden; aspect-ratio:4/5; background:#090909; }
 .potential-card__portrait img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .6s; }
 .potential-card:hover img { transform:scale(1.025); }
-.potential-card__status { position:absolute; bottom:16px; left:16px; font-size:9px; letter-spacing:.12em; text-transform:uppercase; background:#090909dc; border:1px solid #ffffff26; border-radius:30px; padding:7px 10px; color:#ddd; }
 .potential-card__copy { padding:22px; }
 .potential-card__pillar { color:#e97166; font-size:9px; letter-spacing:.09em; text-transform:uppercase; line-height:1.7; min-height:16px; }
 .potential-card h3 { margin-top:7px; font-size:24px; font-weight:700; line-height:1.2; letter-spacing:-.035em; }
@@ -38,8 +37,8 @@
 .potential-archive__link { display:inline-flex; justify-content:center; padding:15px 23px; border:1px solid #e62b1e80; border-radius:50px; font-size:12px; font-weight:600; transition:background .2s; white-space:nowrap; }
 .potential-archive__link:hover { background:#e62b1e; }
 .potential-notice { padding-block:25px 45px; font-size:10px; line-height:1.8; color:#929292; }
-.potential-dialog { padding:0; border:1px solid #ffffff22; border-radius:20px; background:#101010; color:#f5f5f5; max-width:940px; width:calc(100% - 32px); max-height:calc(100dvh - 48px); overflow:auto; }
-.potential-dialog::backdrop { background:#000c; backdrop-filter:blur(8px); }
+.potential-dialog { padding:0; border:1px solid #ffffff22; border-radius:20px; background:#101010; color:#f5f5f5; max-width:940px; width:calc(100% - 32px); max-height:calc(100vh - 48px); max-height:calc(100dvh - 48px); overflow:auto; }
+.potential-dialog::backdrop { background:#000c; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
 .potential-profile { position:relative; display:grid; grid-template-columns:.85fr 1.15fr; }
 .potential-profile > img { width:100%; height:100%; object-fit:cover; min-height:500px; }
 .potential-profile__copy { padding:48px 36px 32px; }
@@ -58,7 +57,18 @@
 .home-potential-speakers__intro h2 { font-size:clamp(28px,3.4vw,46px); line-height:1.1; font-weight:700; letter-spacing:-.045em; margin-top:14px; }
 .home-potential-speakers__intro h2 span { color:#e62b1e; }
 .home-potential-speakers__intro > p:last-child { font-size:13px; color:#aaa; margin-top:14px; }
-.home-potential-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; max-width:940px; margin:auto; }
+.home-potential-grid { display:flex; gap:22px; max-width:940px; margin:auto; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; padding-block:5px; }
+.home-potential-grid::-webkit-scrollbar { display:none; }
+.home-potential-grid .potential-card { flex:0 0 calc((100% - 44px)/3); scroll-snap-align:start; }
+.home-speaker-navigation { max-width:940px; margin:20px auto 0; padding-top:18px; border-top:1px solid #ffffff16; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.home-speaker-navigation > p { color:#eee; font-size:12px; font-weight:600; }
+.home-speaker-navigation > p > span { display:block; margin-top:4px; color:#999; font-size:10px; font-weight:400; }
+.home-speaker-navigation__controls { display:flex; align-items:center; gap:16px; }
+.home-speaker-navigation__controls button { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; border:1px solid #e62b1e65; border-radius:50%; color:#f5f5f5; background:transparent; transition:border-color .2s,color .2s; }
+.home-speaker-navigation__controls button:hover:not(:disabled) { color:#ff685b; border-color:#e62b1e; }
+.home-speaker-navigation__controls button:disabled { opacity:.3; border-color:#ffffff30; cursor:default; }
+.home-speaker-navigation__count { font-size:11px; color:#777; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.home-speaker-navigation__count b { color:#eee; font-weight:500; }
 .home-potential-grid .potential-card__portrait { height:clamp(160px,28dvh,290px); aspect-ratio:auto; }
 .home-potential-grid .potential-card__portrait img { object-position:center 22%; }
 .home-potential-grid .potential-card__copy { padding:16px 20px; }
@@ -67,12 +77,14 @@
 .home-potential-speakers__footer { text-align:center; margin-top:24px; }
 .home-potential-speakers__footer p { font-size:10px; color:#999; margin-bottom:15px; }
 @media(max-width:900px) { .potential-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .potential-filter-bar { flex-direction:column; align-items:flex-start; gap:12px; } .potential-archive { flex-direction:column; align-items:flex-start; } }
+@media(min-width:601px) and (max-width:900px) { .home-potential-grid .potential-card { flex-basis:calc((100% - 22px)/2); } }
 @media(max-width:600px) {
  .potential-shell { width:calc(100% - 36px); } .potential-intro { padding:58px 0 42px; } .potential-intro__bottom { flex-direction:column; align-items:flex-start; }
  .potential-grid { grid-template-columns:1fr; gap:24px; } .potential-card__portrait { max-height:480px; }
  .potential-profile { display:block; } .potential-profile > img { height:290px; min-height:0; object-position:center 22%; } .potential-profile__copy { padding:26px; }
  .potential-filters button { padding:9px 12px; font-size:11px; } .potential-archive__link { white-space:normal; }
  .home-potential-grid { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:12px; gap:14px; } .home-potential-grid .potential-card { flex:0 0 82%; scroll-snap-align:start; } .home-potential-grid .potential-card__portrait { height:clamp(160px,28dvh,250px); }
+ .home-speaker-navigation__controls { gap:10px; } .home-speaker-navigation > p { font-size:11px; } .home-speaker-navigation > p > span { max-width:125px; line-height:1.6; }
 }
 @media(prefers-reduced-motion:reduce) { .potential-card,.potential-card img { transition:none; transform:none!important; } }
 
@@ -109,3 +121,11 @@
  .potential-film__link { margin-top:24px; }
 }
 @media(prefers-reduced-motion:reduce) { .potential-film__scroll > span::after { animation:none; opacity:1; } }
+.potential-lineup-status { padding: 36px 20px; border: 1px solid #ffffff1a; border-radius: 16px; color: #aaa; text-align: center; }
+.potential-lineup-status button { min-height: 44px; margin-top: 12px; color: #e62b1e; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Keep the institutional wordmark legible in the shorter carousel and mobile profile. */
+.home-potential-grid .potential-card__portrait--institutional img { object-position:center 38%; }
+@media (max-width:700px) {
+ .potential-profile--institutional > img { object-position:center 38%; }
+}

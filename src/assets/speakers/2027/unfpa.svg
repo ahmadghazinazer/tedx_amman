@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000">
+<defs><radialGradient id="glow"><stop stop-color="#eb220c" stop-opacity=".3"/><stop offset="1" stop-color="#090909" stop-opacity="0"/></radialGradient><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#080808" stop-opacity=".2"/><stop offset=".45" stop-color="#080808" stop-opacity=".86"/><stop offset="1" stop-color="#080808" stop-opacity=".55"/></linearGradient></defs>
+<rect width="800" height="1000" fill="#080808"/><ellipse cx="400" cy="610" rx="550" ry="480" fill="url(#glow)"/>
+<path d="M18 66H199L782 767H601Z M601 66H782L199 767H18Z" fill="#eb220c"/>
+<rect width="800" height="1000" fill="url(#shade)"/>
+<g font-family="Arial, Helvetica, sans-serif"><text x="66" y="144" fill="#ffffff" opacity=".82" font-size="15" letter-spacing="3">PROPOSED INSTITUTIONAL VOICE</text><path d="M66 174H146" stroke="#eb220c" stroke-width="3"/>
+<text x="64" y="472" fill="#f7f5f2" font-weight="700" font-size="132" letter-spacing="-7">UNFPA</text>
+<text x="69" y="520" fill="#f7f5f2" font-size="22" letter-spacing="3.4">REPRESENTATIVE</text>
+<path d="M69 557H731" stroke="#ffffff" stroke-opacity=".22"/>
+<g fill="#f7f5f2" font-size="20" letter-spacing="3"><text x="69" y="606">YOUTH</text><text x="256" y="606">PEACE</text><text x="444" y="606">SECURITY</text></g>
+<text x="69" y="861" fill="#eb6458" font-size="15" letter-spacing="3">BEYOND YPS</text><text x="69" y="895" fill="#f7f5f2" opacity=".64" font-size="16">A perspective for our next chapter.</text></g></svg>

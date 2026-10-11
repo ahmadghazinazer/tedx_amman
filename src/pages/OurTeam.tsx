@@ -162,7 +162,7 @@ export default function OurTeam() {
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/.netlify/functions/admin-team', { signal: controller.signal })
+    fetch('/.netlify/functions/public-team', { signal: controller.signal })
       .then(response => { if (!response.ok) throw new Error('Team unavailable'); return response.json(); })
       .then((data: { team?: unknown }) => setTeamMembers(readMembers(data.team)))
       .catch(() => { /* Local portraits and profiles keep the page available. */ });

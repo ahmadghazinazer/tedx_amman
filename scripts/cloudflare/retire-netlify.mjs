@@ -1,0 +1,26 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {homedir} from 'node:os';
+import {join} from 'node:path';
+if(!process.argv.includes('--disable'))throw new Error('Explicit --disable required.');
+const directory=join(homedir(),'.config/tedx-cloudflare');
+const bridge=JSON.parse(await readFile('.cloudflare/old-dns-bridge.json','utf8'));
+if(!bridge.googleMailPreserved||Date.now()-Date.parse(bridge.checkedAt)<360000)throw new Error('Allow six minutes for old website address caches after the DNS bridge.');
+const live=await(await fetch('https://tedxamman.org/__health')).json();
+if(live.platform!=='cloudflare'||live.previewReadOnly||live.scheduledJobsEnabled)throw new Error('Healthy Cloudflare production with schedulers off is required.');
+const verification=JSON.parse(await readFile('.cloudflare/remote-production-verification.json','utf8'));
+if(verification.checks!==36||Date.now()-Date.parse(verification.checkedAt)>1800000)throw new Error('Recent live production verification required.');
+const c=JSON.parse(await readFile(join(homedir(),'Library/Preferences/netlify/config.json'),'utf8'));
+const siteId='81fb29f0-4eb1-4592-883b-ebad019f3240';const headers={Authorization:`Bearer ${c.users[c.userId].auth.token}`};
+const base='https://api.netlify.com/api/v1';
+const site=await(await fetch(`${base}/sites/${siteId}`,{headers})).json();
+if(site.id!==siteId)throw new Error('Cannot verify the exact old Netlify site.');
+await writeFile(join(directory,'netlify-before-disable.json'),JSON.stringify(site),{mode:0o600});
+if(!site.disabled){const r=await fetch(`${base}/sites/${siteId}/disable?reason=Cloudflare%20migration%20complete`,{method:'PUT',headers});if(r.status!==204)throw new Error(`Netlify reversible disable failed: ${r.status}`);}
+const after=await(await fetch(`${base}/sites/${siteId}`,{headers})).json();
+if(!after.disabled)throw new Error('Netlify disable could not be verified.');
+const records=await(await fetch(`${base}/dns_zones/${bridge.zoneId}/dns_records`,{headers})).json();
+if(records.filter(r=>r.type==='MX').length!==5||!records.some(r=>r.type==='TXT'&&r.value==='v=spf1 include:_spf.google.com ~all'))throw new Error('Old DNS mail preservation verification failed.');
+const receipt={checkedAt:new Date().toISOString(),siteId,sourceDeployId:site.published_deploy.id,complete:true,method:'reversible-project-disable',netlifyDisabled:true,googleMailPreserved:true,projectDeleted:false,schedulesEnabled:false};
+await writeFile('.cloudflare/netlify-scheduler-handoff.json',JSON.stringify(receipt,null,2));
+await writeFile(join(directory,'netlify-scheduler-handoff.json'),JSON.stringify(receipt),{mode:0o600});
+console.log('Old Netlify project disabled, not deleted. Original deployment/configuration retained; Google mail DNS intact.');

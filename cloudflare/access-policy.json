@@ -1,0 +1,5 @@
+{
+  "adminLoginGate": "disabled",
+  "updatedAt": "2026-10-11",
+  "reason": "Owner requested the website's existing admin login and two-factor authentication without a second Cloudflare Access login."
+}

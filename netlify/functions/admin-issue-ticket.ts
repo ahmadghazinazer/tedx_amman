@@ -1,7 +1,9 @@
+import { renderAdminTicketEmail as generatePremiumEmailHTML } from '../shared/ticket-email-templates';
+export { renderAdminTicketEmail as generatePremiumEmailHTML } from '../shared/ticket-email-templates';
+import { EVENT_2027 } from '../../src/content/event2027';
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
+import { readServerAsset } from '../shared/server-assets';
 import { sendSecureEmail, EMAIL_CONFIG, getRawTransporter } from '../shared/email-utils';
 import { AdminAuthorizationError, getCorsHeaders, verifyAdminRequest } from '../shared/admin-security';
 import { generateBrandedTicketQr } from '../shared/branded-ticket-qr';
@@ -28,42 +30,15 @@ const formatDate = () => {
   }) + ' (Amman Time)';
 };
 
-// Try to load the Roman Theater image locally (works in dev, or if bundled)
-let romanTheaterImage: Buffer | null = null;
-try {
-  // Use the iconic main stage photo as the PDF hero
-  const imgPath = path.join(process.cwd(), 'src', 'assets', 'tedxamman_54968990630_o.jpg');
-  if (fs.existsSync(imgPath)) {
-    romanTheaterImage = fs.readFileSync(imgPath);
-  } else {
-    // Fallback to old image
-    const fallback = path.join(process.cwd(), 'src', 'assets', 'romanethaeteratnight.jpg');
-    if (fs.existsSync(fallback)) romanTheaterImage = fs.readFileSync(fallback);
-  }
-} catch (e) {
-  console.log("Could not load roman theater image locally.");
-}
-
-// Load Email Images - 7 branded images for premium emails
-let emailImgHero: Buffer | null = null;       // Main stage with speaker + TEDxAmman branding
-let emailImgAudience: Buffer | null = null;    // 4000+ audience panorama
-let emailImgConf: Buffer | null = null;        // Band performing with purple lights
-let emailImgSpeaker: Buffer | null = null;     // Speaker on stage
-let emailImgCrowd: Buffer | null = null;       // Close crowd engagement
-let emailImgStageWide: Buffer | null = null;   // Wide venue/stage shot
-try {
-  const assetsDir = path.join(process.cwd(), 'src', 'assets');
-  if (fs.existsSync(assetsDir)) {
-    emailImgHero = fs.readFileSync(path.join(assetsDir, 'tedxamman_54968990630_o.jpg'));
-    emailImgAudience = fs.readFileSync(path.join(assetsDir, 'audience.jpg'));
-    emailImgConf = fs.readFileSync(path.join(assetsDir, 'tedxamman-conference_54984123942_o.jpg'));
-    emailImgSpeaker = fs.readFileSync(path.join(assetsDir, 'stage_speaker.jpg'));
-    emailImgCrowd = fs.readFileSync(path.join(assetsDir, 'tedxamman_54968944189_o.jpg'));
-    emailImgStageWide = fs.readFileSync(path.join(assetsDir, 'hero_venue.jpg'));
-  }
-} catch (e) {
-  console.log("Could not load email images.");
-}
+// Bytes are provided by the deployment platform, preserving email/PDF artwork.
+const romanTheaterImage = readServerAsset('src/assets/tedxamman_54968990630_o.jpg')
+  || readServerAsset('src/assets/romanethaeteratnight.jpg');
+const emailImgHero = readServerAsset('src/assets/tedxamman_54968990630_o.jpg');
+const emailImgAudience = readServerAsset('src/assets/audience.jpg');
+const emailImgConf = readServerAsset('src/assets/tedxamman-conference_54984123942_o.jpg');
+const emailImgSpeaker = readServerAsset('src/assets/stage_speaker.jpg');
+const emailImgCrowd = readServerAsset('src/assets/tedxamman_54968944189_o.jpg');
+const emailImgStageWide = readServerAsset('src/assets/hero_venue.jpg');
 
 /* ─────────────────────────────────────────────────────────────
    Generate Branded PDF Receipt & Tickets
@@ -113,7 +88,7 @@ export async function generateReceiptPDF(buyer: any, attendees: any[], ticketTyp
       doc.text('x = independently organized TED event', 50, 60);
 
       doc.fontSize(14).fill('#ffffff').font('Helvetica-Bold');
-      doc.text('Theme To Be Announced', A4_WIDTH - 180, 35, { width: 130, align: 'right' });
+      doc.text(EVENT_2027.theme, A4_WIDTH - 180, 35, { width: 130, align: 'right' });
       doc.fontSize(9).fill('#999999').font('Helvetica');
       doc.text('Transaction Receipt', A4_WIDTH - 180, 55, { width: 130, align: 'right' });
 
@@ -263,7 +238,7 @@ export async function generateReceiptPDF(buyer: any, attendees: any[], ticketTyp
       doc.text('TEDx', 80, 260, { continued: true });
       doc.fill(DARK).text('Amman', { continued: false });
       doc.fontSize(10).fill(GRAY).font('Helvetica');
-      doc.text('Theme To Be Announced', 80, 295);
+      doc.text(EVENT_2027.theme, 80, 295);
 
       doc.fontSize(20).fill(DARK).font('Helvetica-Bold');
       doc.text('ENTRY PASS', A4_WIDTH - 250, 265, { width: 170, align: 'right' });
@@ -285,13 +260,13 @@ export async function generateReceiptPDF(buyer: any, attendees: any[], ticketTyp
       doc.font('Helvetica').fill(GRAY).text('TEDxAmman 2027', 80, 445);
 
       doc.font('Helvetica-Bold').fill(DARK).text('Date:', 80, 470);
-      doc.font('Helvetica').fill(GRAY).text('To be announced', 80, 485);
+      doc.font('Helvetica').fill(GRAY).text(`Planned: ${EVENT_2027.plannedDate}`, 80, 485);
 
       doc.font('Helvetica-Bold').fill(DARK).text('Time:', 80, 510);
-      doc.font('Helvetica').fill(GRAY).text('To be announced', 80, 525);
+      doc.font('Helvetica').fill(GRAY).text('Programme to follow', 80, 525);
 
       doc.font('Helvetica-Bold').fill(DARK).text('Location:', 80, 550);
-      doc.font('Helvetica').fill(GRAY).text('To be announced', 80, 565);
+      doc.font('Helvetica').fill(GRAY).text('Roman Theatre, Amman (planned)', 80, 565);
 
       // Gate Assignment based on ticket type
       const gate = t.dbTicket.ticket_type.toLowerCase().includes('networking') ? 'VIP Entrance' : 'Main Gate';
@@ -378,220 +353,6 @@ export function getPremiumTicketMediaAttachments(): any[] {
   if (emailImgCrowd) attachments.push({ filename: 'crowd.jpg', content: emailImgCrowd, cid: 'crowdImg' });
   if (emailImgStageWide) attachments.push({ filename: 'stagewide.jpg', content: emailImgStageWide, cid: 'stageWideImg' });
   return attachments;
-}
-
-export function generatePremiumEmailHTML(buyerName: string, tickets: any[], orderId: string, isBuyer: boolean, financials: any = null): string {
-  const isComplimentary = Number(financials?.totalCost ?? 0) === 0;
-  const escapeEmailHtml = (value: unknown) => String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-  const safeBuyerName = escapeEmailHtml(buyerName);
-  const safeOrderId = escapeEmailHtml(orderId);
-  const qrCodesHTML = tickets.map((t) => `
-    <div style="background-color:#ffffff;border-radius:12px;overflow:hidden;margin-bottom:30px;border:1px solid rgba(255,255,255,0.1);box-shadow:0 10px 30px rgba(0,0,0,0.5);">
-      <div style="background-color:#e62b1e;padding:20px;text-align:center;color:#ffffff;position:relative;">
-        <h3 style="margin:0;font-size:18px;text-transform:uppercase;letter-spacing:2px;font-weight:900;">${escapeEmailHtml(t.dbTicket.ticket_type)}</h3>
-      </div>
-      <div style="padding:30px;text-align:center;background-color:#f9f9f9;background-image:radial-gradient(#e0e0e0 1px, transparent 1px);background-size:20px 20px;">
-        <h2 style="margin:0 0 10px;color:#121212;font-size:26px;font-weight:900;letter-spacing:-0.5px;">${escapeEmailHtml(t.dbTicket.full_name)}</h2>
-        <p style="margin:0 0 25px;color:#555;font-size:15px;font-weight:600;">Please present this QR code at the gates.</p>
-        <div style="background:#fff;padding:15px;border-radius:12px;display:inline-block;box-shadow:0 10px 25px rgba(0,0,0,0.1);border:2px solid #eee;">
-          <div style="width:220px; height:220px; margin:0 auto;">
-            <img src="cid:${t.cid}" alt="QR Code" style="width:220px;height:220px;display:block;" />
-          </div>
-        </div>
-        <p style="margin:20px 0 0;font-size:12px;color:#888;font-family:monospace;letter-spacing:1px;">ID: ${escapeEmailHtml(t.dbTicket.id)}</p>
-      </div>
-    </div>
-  `).join('');
-
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="UTF-8"></head>
-<body style="margin:0;padding:0;background-color:#050505;font-family:'Inter', Helvetica, Arial, sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="padding:30px 0;background-color:#050505;">
-    <tr>
-      <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="background-color:#121212;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);box-shadow:0 10px 40px rgba(0,0,0,0.8);">
-          <tr>
-            <td style="background:#e62b1e;height:6px;box-shadow:0 0 15px rgba(230,43,30,0.6);"></td>
-          </tr>
-          <tr>
-            <td style="padding:0;background-color:#000;position:relative;">
-              <img src="cid:heroImg" alt="TEDxAmman Event" style="width:100%;display:block;border-bottom:1px solid rgba(230,43,30,0.3);" />
-              <div style="background:linear-gradient(to top, rgba(18,18,18,1) 0%, rgba(18,18,18,0.7) 40%, rgba(18,18,18,0) 100%);padding:60px 40px 30px;text-align:center;position:absolute;bottom:0;left:0;right:0;">
-                <p style="margin:0;font-size:12px;color:#e62b1e;letter-spacing:5px;text-transform:uppercase;font-weight:800;">Theme To Be Announced</p>
-                <h1 style="margin:10px 0 5px;font-size:36px;color:#ffffff;font-weight:900;letter-spacing:-1px;">Your Tickets</h1>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:40px;background-color:#121212;">
-              <p style="margin:0 0 20px;font-size:18px;color:#ffffff;font-weight:600;">Dear ${safeBuyerName},</p>
-
-              <p style="margin:0 0 20px;font-size:16px;color:#a0a0a0;line-height:1.7;">
-                Thank you for joining the <strong>TEDxAmman Conference and TED Global Idea Search</strong> journey.
-              </p>
-
-              ${isBuyer ? `
-              <div style="background:linear-gradient(145deg, rgba(230,43,30,0.08) 0%, rgba(230,43,30,0.01) 100%);border:1px solid rgba(230,43,30,0.25);border-radius:12px;padding:24px;border-left:4px solid #e62b1e;margin-bottom:25px;box-shadow:0 5px 15px rgba(0,0,0,0.2);">
-                <p style="margin:0 0 12px;font-size:13px;color:#e62b1e;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;">✅ ${isComplimentary ? 'Complimentary Access Confirmed' : 'Payment Confirmed'}</p>
-                <p style="margin:0 0 8px;font-size:15px;color:#e0e0e0;"><strong>Transaction Number:</strong> ${safeOrderId}</p>
-                <p style="margin:0 0 12px;font-size:15px;color:#e0e0e0;"><strong>Total Tickets:</strong> ${tickets.length}</p>
-                ${financials && (financials.discountAmount > 0 || financials.serviceCharge > 0) ? `
-                <div style="background:rgba(0,0,0,0.2);padding:10px;border-radius:8px;margin-bottom:12px;">
-                  <p style="margin:0 0 4px;font-size:13px;color:#aaa;display:flex;justify-content:space-between;"><span>Total Amount:</span> <span>${financials.baseCost.toFixed(2)} JOD</span></p>
-                  ${financials.discountAmount > 0 ? `<p style="margin:0 0 4px;font-size:13px;color:#e62b1e;display:flex;justify-content:space-between;"><span>Discount:</span> <span>- ${financials.discountAmount.toFixed(2)} JOD</span></p>` : ''}
-                  ${financials.serviceCharge > 0 ? `<p style="margin:0 0 4px;font-size:13px;color:#aaa;display:flex;justify-content:space-between;"><span>Online Fees:</span> <span>+ ${financials.serviceCharge.toFixed(2)} JOD</span></p>` : ''}
-                  <p style="margin:4px 0 0;font-size:14px;color:#fff;font-weight:bold;border-top:1px solid #333;padding-top:4px;display:flex;justify-content:space-between;"><span>Order Total:</span> <span>${financials.totalCost.toFixed(2)} JOD</span></p>
-                </div>
-                ` : ''}
-                <p style="margin:0 0 12px;font-size:15px;color:#e0e0e0;">${isComplimentary ? 'Your complimentary allocation has been approved and securely recorded by the TEDxAmman Management Team.' : 'Thank you for your recent purchase. Your payment has been successfully processed.'}</p>
-                <p style="margin:0;font-size:14px;color:#a0a0a0;">📄 Your comprehensive PDF transaction receipt & printable tickets are attached to this email.</p>
-              </div>
-              ` : `
-              <div style="background:linear-gradient(145deg, rgba(255,255,255,0.03) 0%, transparent 100%);border:1px solid rgba(255,255,255,0.05);border-radius:12px;padding:20px;margin-bottom:25px;">
-                <p style="margin:0;font-size:14px;color:#a0a0a0;">📄 A printable PDF copy of your ticket and the event Terms & Conditions is attached to this email. Please download it for your records.</p>
-              </div>
-              `}
-
-              <div style="margin-bottom:35px;">
-                <p style="margin:0 0 15px;font-size:16px;color:#ffffff;font-weight:600;">Congratulations! Please find attached your ticket. Make sure to:</p>
-                <ul style="color:#a0a0a0;font-size:15px;line-height:1.7;margin:0;padding-left:20px;">
-                  <li style="margin-bottom:10px;">Bring the attached ticket (QR-Code) with you to the event.</li>
-                  <li style="margin-bottom:10px;">Do not share your ticket or post it on social media. Your QR-Code is your responsibility from now on.</li>
-                  <li>The allowed entrances for the owner of this ticket are listed on the PDF.</li>
-                </ul>
-              </div>
-
-              <!-- Download CTA -->
-              <div style="text-align:center;margin-bottom:35px;">
-                <p style="color:#ffffff;font-size:16px;font-weight:bold;margin:0 0 10px;">Save Your Tickets Now</p>
-                <p style="color:#a0a0a0;font-size:14px;margin:0;">Make sure to download the attached PDF. It contains your high-resolution QR entry passes and gate assignments.</p>
-              </div>
-
-              <h3 style="color:#ffffff;border-bottom:2px solid rgba(230,43,30,0.3);padding-bottom:12px;margin-bottom:30px;font-size:20px;letter-spacing:1px;">Your Entry QR Codes</h3>
-              ${qrCodesHTML}
-
-              <!-- Visual Collage -->
-              <div style="margin-top:40px;">
-                <h3 style="color:#ffffff;margin-bottom:20px;font-size:20px;letter-spacing:1px;text-align:center;">What to Expect</h3>
-                <!-- Row 1: Speaker + Audience -->
-                <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;">
-                  <tr>
-                    <td width="48%" valign="top">
-                      <div style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);box-shadow:0 5px 15px rgba(0,0,0,0.3);">
-                        <img src="cid:speakerImg" alt="World-Class Speakers" style="width:100%;display:block;height:160px;object-fit:cover;" />
-                        <div style="background-color:#1a1a1a;padding:10px;text-align:center;">
-                          <p style="margin:0;color:#e0e0e0;font-weight:600;font-size:11px;">🎤 World-Class Speakers</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td width="4%"></td>
-                    <td width="48%" valign="top">
-                      <div style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);box-shadow:0 5px 15px rgba(0,0,0,0.3);">
-                        <img src="cid:audienceImg" alt="4000+ Audience" style="width:100%;display:block;height:160px;object-fit:cover;" />
-                        <div style="background-color:#1a1a1a;padding:10px;text-align:center;">
-                          <p style="margin:0;color:#e0e0e0;font-weight:600;font-size:11px;">👥 4,000+ Attendees</p>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                </table>
-                <!-- Row 2: Concert + Crowd -->
-                <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;">
-                  <tr>
-                    <td width="48%" valign="top">
-                      <div style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);box-shadow:0 5px 15px rgba(0,0,0,0.3);">
-                        <img src="cid:confImg" alt="Live Entertainment" style="width:100%;display:block;height:160px;object-fit:cover;" />
-                        <div style="background-color:#1a1a1a;padding:10px;text-align:center;">
-                          <p style="margin:0;color:#e0e0e0;font-weight:600;font-size:11px;">🎸 AutoStrad Band & DJ</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td width="4%"></td>
-                    <td width="48%" valign="top">
-                      <div style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);box-shadow:0 5px 15px rgba(0,0,0,0.3);">
-                        <img src="cid:crowdImg" alt="Crowd Engagement" style="width:100%;display:block;height:160px;object-fit:cover;" />
-                        <div style="background-color:#1a1a1a;padding:10px;text-align:center;">
-                          <p style="margin:0;color:#e0e0e0;font-weight:600;font-size:11px;">🎭 Immersive Experience</p>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                </table>
-                <!-- Full-width venue shot -->
-                <div style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);box-shadow:0 10px 30px rgba(0,0,0,0.5);">
-                   <img src="cid:stageWideImg" alt="TEDxAmman Venue" style="width:100%;display:block;" />
-                   <div style="background-color:#1a1a1a;padding:14px;text-align:center;">
-                     <p style="margin:0;color:#e0e0e0;font-weight:600;font-size:13px;">TEDxAmman Conference · Where Ideas Meet History</p>
-                   </div>
-                </div>
-              </div>
-
-              <div style="margin:40px 0 0;background-color:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);padding:25px;border-radius:12px;">
-                <h4 style="margin:0 0 15px;color:#ffffff;font-size:16px;text-transform:uppercase;letter-spacing:1px;">Event Details</h4>
-                <p style="margin:0 0 8px;font-size:15px;color:#a0a0a0;line-height:1.6;"><strong>Event:</strong> TEDxAmman 2027</p>
-                <p style="margin:0 0 8px;font-size:15px;color:#a0a0a0;line-height:1.6;"><strong>Date:</strong> To be announced</p>
-                <p style="margin:0 0 8px;font-size:15px;color:#a0a0a0;line-height:1.6;"><strong>Location:</strong> To be announced</p>
-                <p style="margin:0;font-size:15px;color:#a0a0a0;line-height:1.6;"><strong>Arrival details:</strong> Will be shared through official TEDxAmman communications</p>
-              </div>
-
-              <div style="margin:40px 0 0;background-color:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);padding:25px;border-radius:12px;">
-                <h4 style="margin:0 0 15px;color:#ffffff;font-size:16px;text-transform:uppercase;letter-spacing:1px;">Terms of Use</h4>
-                <p style="margin:0 0 10px;font-size:13px;color:#a0a0a0;line-height:1.6;">⚠️ Generally, the ticket holder's name is not required at the entrance. We only scan the QR code to verify its validity and usage. To avoid unauthorized use, please keep your QR code confidential and do not share it with others.</p>
-                <p style="margin:0 0 5px;font-size:13px;color:#a0a0a0;line-height:1.6;"><strong>Returns:</strong> Tickets are non-cancellable, non-refundable, and cannot be exchanged.</p>
-                <p style="margin:0 0 5px;font-size:13px;color:#a0a0a0;line-height:1.6;"><strong>Refunds:</strong> In case of event cancellation, postponement, or date change, please contact the event organizer directly for refund processing.</p>
-                <p style="margin:0 0 5px;font-size:13px;color:#a0a0a0;line-height:1.6;"><strong>Liability:</strong> TEDxAmman accepts no responsibility for injury, illness, or loss of property during the event.</p>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="background-color:#0a0a0a;padding:35px 40px;text-align:center;border-top:1px solid rgba(255,255,255,0.04);">
-              <div style="margin-bottom:16px;font-family:Arial,Helvetica,sans-serif;font-size:27px;line-height:1;font-weight:900;letter-spacing:-1.5px;"><span style="color:#e62b1e;">TEDx</span><span style="color:#ffffff;">Amman</span></div>
-              <p style="margin:0 0 12px;font-size:13px;color:#e0e0e0;font-weight:600;">Best regards, TEDxAmman Team</p>
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
-                <tr>
-                  <td style="text-align:center;">
-                    <span style="font-size:12px;color:#888;">✉️ contact@TEDxAmman.org</span>
-                    <span style="color:#333;margin:0 8px;">|</span>
-                    <span style="font-size:12px;color:#888;">📞 +962 79 693 9305</span>
-                    <span style="color:#333;margin:0 8px;">|</span>
-                    <span style="font-size:12px;color:#888;">🌐 TEDxAmman.org</span>
-                  </td>
-                </tr>
-              </table>
-              <table cellpadding="0" cellspacing="0" style="margin:0 auto 16px;">
-                <tr>
-                  <td style="padding:0 10px;"><a href="https://www.instagram.com/tedx_amman" style="color:#e62b1e;text-decoration:none;font-size:13px;font-weight:700;">📸 Instagram</a></td>
-                  <td style="color:#333;">•</td>
-                  <td style="padding:0 10px;"><a href="https://www.facebook.com/TEDxAmman/" style="color:#e62b1e;text-decoration:none;font-size:13px;font-weight:700;">📘 Facebook</a></td>
-                  <td style="color:#333;">•</td>
-                  <td style="padding:0 10px;"><a href="https://www.linkedin.com/company/TEDxAmman/" style="color:#e62b1e;text-decoration:none;font-size:13px;font-weight:700;">💼 LinkedIn</a></td>
-                  <td style="color:#333;">•</td>
-                  <td style="padding:0 10px;"><a href="https://TEDxAmman.org" style="color:#e62b1e;text-decoration:none;font-size:13px;font-weight:700;">🌐 Website</a></td>
-                </tr>
-              </table>
-              <div style="border-top:1px solid rgba(255,255,255,0.04);padding-top:14px;">
-                <p style="margin:0 0 4px;font-size:10px;color:#444;">Amman, Jordan &nbsp;|&nbsp; © ${new Date().getFullYear()} TEDxAmman. All rights reserved.</p>
-                <p style="margin:0;font-size:10px;color:#333;">This conference is independently organized under license from TED.</p>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="background:#e62b1e;height:6px;"></td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-  `;
 }
 
 export const handler = async (event: any) => {
@@ -788,7 +549,7 @@ export const handler = async (event: any) => {
   <table width="100%" cellpadding="0" cellspacing="0" style="padding:40px 20px;background-color:#050505;">
     <tr>
       <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="background-color:#111111;border-radius:16px;border:1px solid #222;box-shadow:0 20px 40px rgba(0,0,0,0.8);max-width:600px;width:100%;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background-color:#111111;border-radius:16px;border:1px solid #222;box-shadow:0 20px 40px rgba(0,0,0,0.8);max-width:600px;width:100%;">
 
           <!-- Top Red Bar -->
           <tr><td style="background:#e62b1e;height:6px;border-top-left-radius:16px;border-top-right-radius:16px;box-shadow:0 0 15px rgba(230,43,30,0.6);"></td></tr>

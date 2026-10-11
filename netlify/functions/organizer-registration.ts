@@ -5,7 +5,9 @@ import { createClient } from '@supabase/supabase-js';
 import { sendSecureEmail, EMAIL_CONFIG, invalidateSmtpRuntime } from '../shared/email-utils';
 import { verifyInvitationAccess } from '../shared/invitation-security';
 import { getCorsHeaders } from '../shared/admin-security';
-import { organizerCommunityPanel, prepareEmailPresentation, TEAM_MEMBER_CC } from '../shared/email-presentation';
+import { TEAM_MEMBER_CC } from '../shared/email-presentation';
+import { ORGANIZER_REGISTRATION_SUBJECT, renderOrganizerRegistrationReceipt, renderOrganizerRegistrationAdminNotice } from '../shared/organizer-registration-email';
+import { EVENT_2027 } from '../../src/content/event2027';
 
 import PDFDocument from 'pdfkit';
 import ExcelJS from 'exceljs';
@@ -167,9 +169,9 @@ async function generatePDF(data: RegistrationData): Promise<Buffer> {
     doc.fontSize(10).fill('#999999').font('Helvetica');
     doc.text('x = independently organized TED event', 50, 60);
 
-    // Right side - Theme To Be Announced
+    // Right side - announced conference theme
     doc.fontSize(14).fill('#ffffff').font('Helvetica-Bold');
-    doc.text('Theme To Be Announced', doc.page.width - 180, 35, { width: 130, align: 'right' });
+    doc.text(EVENT_2027.theme, doc.page.width - 180, 35, { width: 130, align: 'right' });
     doc.fontSize(9).fill('#999999').font('Helvetica');
     doc.text('Organizer Registration', doc.page.width - 180, 55, { width: 130, align: 'right' });
 
@@ -406,176 +408,14 @@ async function generateExcel(data: RegistrationData): Promise<Buffer> {
 /* ─────────────────────────────────────────────────────────────
    Generate Branded Email HTML
    ───────────────────────────────────────────────────────────── */
-function generateEmailHTML(data: RegistrationData): string {
-  const positionLabel = escapeHtml(POSITION_LABELS[data.preferredPosition] || data.preferredPosition);
-
-  const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-</head>
-<body style="margin:0;padding:0;background-color:#050505;font-family:'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;-webkit-font-smoothing:antialiased;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#050505;padding:30px 0;">
-    <tr>
-      <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#121212;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);box-shadow:0 10px 40px rgba(0,0,0,0.8);">
-
-          <!-- GLOWING TOP RED BAR -->
-          <tr>
-            <td style="background:#e62b1e;height:6px;box-shadow:0 0 15px rgba(230,43,30,0.6);"></td>
-          </tr>
-
-          <!-- HERO BANNER WITH EVENT PICTURE -->
-          <tr>
-            <td style="padding:0;background-color:#000000;position:relative;">
-              <img src="https://tedxamman.org/email/announcement-hero.jpg" width="600" alt="TEDxAmman at the Roman Theater" style="width:100%;height:auto;display:block;opacity:0.9;border-bottom:1px solid rgba(230,43,30,0.3);" />
-              <div style="background:linear-gradient(to top, rgba(18,18,18,1) 0%, rgba(18,18,18,0.7) 40%, rgba(18,18,18,0) 100%);padding:60px 40px 30px;text-align:center;position:absolute;bottom:0;left:0;right:0;">
-                <p style="margin:0;font-size:11px;color:#e62b1e;letter-spacing:4px;text-transform:uppercase;font-weight:700;">Welcome to</p>
-                <h1 style="margin:8px 0 5px;font-size:36px;color:#ffffff;font-weight:900;letter-spacing:-1px;">Theme To Be Announced</h1>
-                <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.7);font-weight:300;letter-spacing:0.5px;">Organizer & Team Application</p>
-              </div>
-            </td>
-          </tr>
-
-          <!-- MAIN CONTENT -->
-          <tr>
-            <td style="padding:40px;background-color:#121212;">
-
-              <!-- Greeting -->
-              <p style="margin:0 0 20px;font-size:18px;color:#ffffff;font-weight:600;">
-                Dear ${escapeHtml(data.firstName)},
-              </p>
-
-              <p style="margin:0 0 20px;font-size:15px;color:#a0a0a0;line-height:1.7;">
-                Thank you for registering to join the organizing team for <strong style="color:#ffffff;">TEDxAmman 2027</strong>.
-                We are building the largest independently organized TEDx conference in the MENA region, and we are incredibly glad to have you with us.
-              </p>
-
-              <p style="margin:0 0 30px;font-size:15px;color:#a0a0a0;line-height:1.7;">
-                We have received your application for the role of <strong style="color:#e62b1e;">${positionLabel}</strong>.
-                The core team will review your details soon.
-              </p>
-
-              <!-- INFO CARDS ROW -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 30px;">
-                <tr>
-                  <!-- Next Steps Card -->
-                  <td width="100%" valign="top">
-                    <div style="background:linear-gradient(145deg, rgba(230,43,30,0.05) 0%, rgba(230,43,30,0.01) 100%);border:1px solid rgba(230,43,30,0.15);border-radius:12px;padding:24px;border-left:4px solid #e62b1e;">
-                      <p style="margin:0 0 12px;font-size:12px;color:#e62b1e;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;">📋 Next Steps</p>
-                      <ul style="margin:0;padding-left:18px;color:#a0a0a0;font-size:14px;line-height:1.8;">
-                        <li style="margin-bottom:6px;">The team will review your registration details.</li>
-                        <li style="margin-bottom:6px;">You will receive your <strong style="color:#ffffff;">team assignment and onboarding info</strong> via email.</li>
-                        <li style="margin-bottom:6px;">We will invite you to the organizer orientation session.</li>
-                        <li>Your merchandise and team credentials will be prepared.</li>
-                      </ul>
-                    </div>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Attachments Note -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 30px;">
-                <tr>
-                  <td style="background-color:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-radius:12px;padding:20px;">
-                    <p style="margin:0 0 10px;font-size:12px;color:#ffffff;font-weight:600;letter-spacing:1px;text-transform:uppercase;">📎 Attachments Included</p>
-                    <table width="100%" cellpadding="0" cellspacing="0">
-                      <tr>
-                        <td width="20" valign="top" style="padding-top:2px;"><span style="color:#e62b1e;">📄</span></td>
-                        <td style="font-size:14px;color:#888;line-height:1.6;padding-bottom:8px;">
-                          <strong style="color:#d0d0d0;">Registration PDF</strong><br/>A complete copy of your submitted details.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td width="20" valign="top" style="padding-top:2px;"><span style="color:#e62b1e;">🖼️</span></td>
-                        <td style="font-size:14px;color:#888;line-height:1.6;">
-                          <strong style="color:#d0d0d0;">Signed NDA copies</strong><br/>Your completed English and Arabic NDA files are attached for your records.
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
-
-              ${organizerCommunityPanel}
-
-              <p style="margin:0 0 20px;font-size:15px;color:#a0a0a0;line-height:1.7;">
-                This event will bring together <strong style="color:#ffffff;">over 4,000 attendees</strong> at the iconic 2,000-year-old Roman Theatre in Amman, Jordan.
-                Thank you for stepping up to be part of the organizing team.
-              </p>
-
-              <p style="margin:0;font-size:15px;color:#a0a0a0;line-height:1.7;">
-                If you have any questions, reach out to us at<br/>
-                <a href="mailto:team-management@TEDxAmman.org" style="color:#e62b1e;text-decoration:none;font-weight:600;border-bottom:1px solid rgba(230,43,30,0.3);padding-bottom:2px;">team-management@TEDxAmman.org</a>
-              </p>
-
-            </td>
-          </tr>
-
-          <!-- SIGNATURE -->
-          <tr>
-            <td style="padding:0 40px 40px;background-color:#121212;">
-              <table width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="border-top:1px solid rgba(255,255,255,0.05);padding-top:30px;">
-                    <p style="margin:0 0 4px;font-size:15px;color:#ffffff;font-weight:600;">Best regards,</p>
-                    <p style="margin:0 0 4px;font-size:14px;color:#e62b1e;font-weight:700;letter-spacing:0.5px;">The TEDxAmman Organizing Team</p>
-                    <p style="margin:0;font-size:12px;color:#666;font-style:italic;">Where Ideas Meet History</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- FOOTER -->
-          <tr>
-            <td style="background-color:#0a0a0a;padding:30px 40px;text-align:center;">
-              <table cellpadding="0" cellspacing="0" style="margin:0 auto;">
-                <tr>
-                  <td>
-                    <span style="font-size:24px;font-weight:900;letter-spacing:-0.5px;">
-                      <span style="color:#e62b1e;">TEDx</span><span style="color:#ffffff;">Amman</span>
-                    </span>
-                  </td>
-                </tr>
-              </table>
-              <p style="margin:16px 0 0;font-size:11px;color:#666;line-height:1.5;">
-                <a href="https://TEDxAmman.org" style="color:#999;text-decoration:none;">TEDxAmman.org</a>
-                &nbsp;&nbsp;•&nbsp;&nbsp;
-                <a href="https://www.instagram.com/tedx_amman/" style="color:#999;text-decoration:none;">Instagram</a>
-                &nbsp;&nbsp;•&nbsp;&nbsp;
-                <a href="https://linkedin.com/company/TEDxAmman" style="color:#999;text-decoration:none;">LinkedIn</a>
-                &nbsp;&nbsp;•&nbsp;&nbsp;
-                <a href="https://www.facebook.com/TEDxAmman/" style="color:#999;text-decoration:none;">Facebook</a>
-              </p>
-              <p style="margin:16px 0 0;font-size:10px;color:#444;">
-                The Roman Theatre, Amman, Jordan &nbsp;|&nbsp; © ${new Date().getFullYear()} TEDxAmman. All rights reserved.
-              </p>
-              <p style="margin:8px 0 0;font-size:9px;color:#333;">
-                This event is independently organized under license from TED.
-              </p>
-            </td>
-          </tr>
-
-          <!-- BOTTOM RED BAR -->
-          <tr>
-            <td style="background:#e62b1e;height:4px;box-shadow:0 0 10px rgba(230,43,30,0.4);"></td>
-          </tr>
-
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-  return prepareEmailPresentation(html, 'Welcome to TEDxAmman 2027: Your Registration is Confirmed!').html;
+function emailRegistrationData(data: RegistrationData) {
+  return {
+    firstName: data.firstName, lastName: data.lastName, email: data.email, phone: data.phone,
+    positionLabel: POSITION_LABELS[data.preferredPosition] || data.preferredPosition,
+    reference: data.invitationReference || '', tedProfileName: data.tedProfileName, tedProfileUrl: data.tedProfileUrl,
+  };
 }
 
-/* ─────────────────────────────────────────────────────────────
-   Main Handler
-   ───────────────────────────────────────────────────────────── */
 export const handler: Handler = async (event) => {
   const headers = { ...getCorsHeaders(event, 'POST, OPTIONS'), 'Cache-Control': 'no-store' };
 
@@ -827,8 +667,8 @@ export const handler: Handler = async (event) => {
       from: FROM_EMAIL,
       to: data.email,
       cc: [...TEAM_MEMBER_CC],
-      subject: `Welcome to TEDxAmman 2027: Your Registration is Confirmed! 🎉`,
-      html: generateEmailHTML(data),
+      subject: ORGANIZER_REGISTRATION_SUBJECT,
+      html: renderOrganizerRegistrationReceipt(emailRegistrationData(data)),
       attachments: participantAttachments,
       emailType: 'ORGANIZER_REGISTRATION',
     });
@@ -838,7 +678,7 @@ export const handler: Handler = async (event) => {
       to: EMAIL_CONFIG.ADMIN_ALERT_EMAILS,
       cc: 'team-management@tedxamman.org',
       subject: `Organizer Invitation Completed - ${data.firstName} ${data.lastName}`.replace(/[\r\n]/g, ' '),
-      html: `<!doctype html><html><body style="margin:0;background:#050505;color:#ddd;font-family:Arial,sans-serif"><table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px"><tr><td align="center"><table width="600" style="max-width:600px;width:100%;background:#111;border:1px solid #292929;border-radius:16px;overflow:hidden"><tr><td style="height:5px;background:#e62b1e"></td></tr><tr><td style="padding:34px"><b style="font-size:25px;color:#e62b1e">TEDx</b><b style="font-size:25px;color:#fff">Amman</b><h1 style="margin:26px 0 18px;color:#fff;font-size:22px">Organizer registration completed</h1><p style="line-height:1.8;color:#aaa"><b style="color:#fff">Name:</b> ${escapeHtml(`${data.firstName} ${data.lastName}`)}<br><b style="color:#fff">Email:</b> ${escapeHtml(data.email)}<br><b style="color:#fff">Preferred position:</b> ${escapeHtml(POSITION_LABELS[data.preferredPosition] || data.preferredPosition)}<br><b style="color:#fff">TED profile name:</b> ${escapeHtml(data.tedProfileName)}<br><b style="color:#fff">TED profile:</b> <a href="${escapeHtml(data.tedProfileUrl)}" style="color:#e62b1e">${escapeHtml(data.tedProfileUrl)}</a><br><b style="color:#fff">Reference:</b> ${escapeHtml(data.invitationReference)}</p><p style="color:#aaa;font-size:13px;line-height:1.7">The registration PDF, spreadsheet, formal photo, CV (when provided), and both signed NDA files are attached. The complete record is also available in the secure <a href="https://tedxamman.org/admin/organizer-registrations" style="color:#e62b1e">Organizer Registrations dashboard</a>.</p></td></tr></table></td></tr></table></body></html>`,
+      html: renderOrganizerRegistrationAdminNotice(emailRegistrationData(data)),
       attachments: adminAttachments,
       emailType: 'ORGANIZER_REGISTRATION_ADMIN',
     });

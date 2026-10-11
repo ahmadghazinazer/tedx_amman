@@ -1,0 +1,175 @@
+{
+  "source": "TEDxAmman Extra Pics/Categories",
+  "notes": "Original photographs preserved; rotated and resized as WebP without altering content. Selected by visual review for the homepage caption and crop.",
+  "photos": [
+    {
+      "asset": "theatre-day.webp",
+      "categoryPhoto": "01_Signature_Stage_and_Theatre/04_Copy of EU7A6012.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1600,
+        1067
+      ],
+      "bytes": 450932
+    },
+    {
+      "asset": "theatre-night.webp",
+      "categoryPhoto": "01_Signature_Stage_and_Theatre/02_EU7A6655.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1600,
+        1067
+      ],
+      "bytes": 143024
+    },
+    {
+      "asset": "violin-close.webp",
+      "categoryPhoto": "09_Violin_and_Local_Artistry/01_EU7A7554.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1200,
+        800
+      ],
+      "bytes": 69306
+    },
+    {
+      "asset": "violin-stage.webp",
+      "categoryPhoto": "09_Violin_and_Local_Artistry/04_EU7A7591.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1200,
+        800
+      ],
+      "bytes": 103304
+    },
+    {
+      "asset": "autostrad-bassist.webp",
+      "categoryPhoto": "10_Autostrad_Live/03_EU7A7772.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1200,
+        800
+      ],
+      "bytes": 47436
+    },
+    {
+      "asset": "autostrad-vocals.webp",
+      "categoryPhoto": "10_Autostrad_Live/09_EU7A7832.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1200,
+        800
+      ],
+      "bytes": 42912
+    },
+    {
+      "asset": "audience-smiles.webp",
+      "categoryPhoto": "06_Audience_Reactions/01_DSC05038.JPG",
+      "originalDimensions": [
+        7008,
+        4672
+      ],
+      "webDimensions": [
+        1200,
+        800
+      ],
+      "bytes": 68240
+    },
+    {
+      "asset": "audience-applause.webp",
+      "categoryPhoto": "06_Audience_Reactions/04_EU7A6261.JPG",
+      "originalDimensions": [
+        3408,
+        2272
+      ],
+      "webDimensions": [
+        1200,
+        800
+      ],
+      "bytes": 94416
+    },
+    {
+      "asset": "community-celebration.webp",
+      "categoryPhoto": "06_Audience_Reactions/07_EU7A6816.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1200,
+        800
+      ],
+      "bytes": 105718
+    },
+    {
+      "asset": "audience-energy.webp",
+      "categoryPhoto": "05_Audience_and_Scale/07_DSC06323.JPG",
+      "originalDimensions": [
+        4608,
+        3072
+      ],
+      "webDimensions": [
+        1200,
+        800
+      ],
+      "bytes": 81078
+    },
+    {
+      "asset": "stage-lights.webp",
+      "categoryPhoto": "01_Signature_Stage_and_Theatre/03_EU7A6909.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1600,
+        1067
+      ],
+      "bytes": 120396
+    },
+    {
+      "asset": "night-theatre.webp",
+      "categoryPhoto": "01_Signature_Stage_and_Theatre/07_EU7A6564.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1600,
+        1067
+      ],
+      "bytes": 136344
+    },
+    {
+      "asset": "night-performance.webp",
+      "categoryPhoto": "01_Signature_Stage_and_Theatre/09_EU7A8259.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1600,
+        1067
+      ],
+      "bytes": 94166
+    }
+  ]
+}

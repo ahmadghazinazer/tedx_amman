@@ -209,6 +209,9 @@ export default function AdminLogin() {
               <div className="space-y-2">
                 <input
                   type="text"
+                  aria-label="Authenticator code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={6}
                   autoFocus
                   placeholder="123456"
@@ -223,6 +226,8 @@ export default function AdminLogin() {
                 <input
                   type="text"
                   autoFocus
+                  aria-label="Backup recovery code"
+                  autoComplete="off"
                   placeholder="XXXX-XXXX"
                   value={backupCode}
                   onChange={(e) => setBackupCode(e.target.value.toUpperCase())}
@@ -274,7 +279,7 @@ export default function AdminLogin() {
           /* ═══════════ STEP 1: USERNAME & PASSWORD VIEW ═══════════ */
           <form onSubmit={handleSubmitCredentials} className="space-y-6">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+              <label htmlFor="admin-username" className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
                 Admin Username
               </label>
               <div className="relative">
@@ -282,6 +287,10 @@ export default function AdminLogin() {
                 <input
                   type="text"
                   required
+                  id="admin-username"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-600 focus:outline-none focus:border-ted-red transition duration-200"
@@ -291,7 +300,7 @@ export default function AdminLogin() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+              <label htmlFor="admin-password" className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
                 Admin Password
               </label>
               <div className="relative">
@@ -299,6 +308,8 @@ export default function AdminLogin() {
                 <input
                   type="password"
                   required
+                  id="admin-password"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-600 focus:outline-none focus:border-ted-red transition duration-200"

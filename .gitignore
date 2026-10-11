@@ -63,10 +63,40 @@ scripts/reply-tasneem-srour.mjs
 scripts/send-apology-to-rejected.mjs
 scripts/send-social-media-meeting-invites.mjs
 
-# Generated design sources and private review captures (selected runtime assets live in src/assets)
-/output/imagegen/
-/output/venue-originals/
-/docs/admin-audit/
-# Recipient-specific campaign artifacts; retain migration receipts and reusable source
-/docs/operations/2026-10-05-*
-/scripts/interview-reminder-2026-10-05.ts
+# Cloudflare local runtime, generated packages and private bindings
+.wrangler/
+.cloudflare/
+cloudflare/generated/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Original production media lives in the encrypted GitHub Release backup
+/TEDxAmman Extra Pics/
+/output/
+# Private interview reports and one-off operational scripts
+/*.xlsx
+/candidates_data.json
+/output.txt
+/apply_decisions.*
+/check_candidate_db.mjs
+/check_emails.mjs
+/count_approved.mjs
+/generate_interviews_report.mjs
+/generate_org_invitations.ts
+/generate_today_excels*.mjs
+/get_admin.mjs
+/get_today_interviews.ts
+/query_interviews.mjs
+/run_dispatch.ts
+/send_emails_direct.ts
+/send_today_reminders.mjs
+/update_today_interviews.mjs
+/scripts/create_interview.mjs
+/scripts/extract_candidates.mjs
+/scripts/generate_excels.mjs
+/scripts/list_interviews.mjs
+/scripts/open_meet_access.mjs
+/scripts/test_meet_api.mjs
+/scripts/test_supabase.mjs
+/scripts/update_interviews.mjs

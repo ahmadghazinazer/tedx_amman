@@ -1,29 +1,14 @@
 import { ConferenceAnnouncement, ConferencePillars, ConferenceLegacyBridge } from '../components/conference/ConferenceAnnouncement';
 import './HomeScreens.css';
+import { MOMENT_IMAGE_SETS } from '../content/homeMoments';
 import { motion, useMotionValue, useTransform, useScroll } from 'framer-motion';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import ParticleBackground from '../components/ParticleBackground';
 import romanTheater from '../assets/RomanTheater.jpg?optimized';
-import stringsImage from '../assets/art_guitarist-cloraa-t.jpg?optimized';
-import crowdImage from '../assets/crowd_1.jpg?optimized';
-import nightVibesImage from '../assets/romanethaeteratnight.jpg?optimized';
-// Additional Event Images for Marquee
-import audienceImage from '../../assets/audience-cq7cgpnr.jpg?optimized';
-import stageSpeakerImage from '../../assets/stage_speaker-cxovhv26.jpg?optimized';
 import stageWideImage from '../../assets/stage_wide-empswlzj.jpg?optimized';
-import violinShowImage from '../../assets/violin_show-cgyyvnyb.jpg?optimized';
-import droneShot from '../../assets/drone_shot-cajc_mji.jpg?optimized';
-import drone2Image from '../../assets/drone_2-inpnhon9.jpg?optimized';
-import heroVenueImage from '../../assets/hero_venue-dau8ht3h.jpg?optimized';
-import venueNight1Image from '../../assets/venue_night_1-c4htbeqd.jpg?optimized';
-import venueNight2Image from '../../assets/venue_night_2-bjbwthko.jpg?optimized';
-import stageLightImage from '../../assets/stage_light-chgc-ovh.jpg?optimized';
-import crowd3Image from '../../assets/crowd_3-cnmexq04.jpg?optimized';
-import outdoorImage from '../../assets/outdoor_1-qtqsivu-.jpg?optimized';
 import HomeSpeakersSection from '../components/home/HomeSpeakersSection';
 
-import CommunitySection from '../components/home/CommunitySection';
 import MilestonesSection from '../components/home/MilestonesSection';
 import HistoricCollaborationSection from '../components/home/HistoricCollaborationSection';
 import WhatToExpectSection from '../components/home/WhatToExpectSection';
@@ -56,13 +41,6 @@ const toEmbeddableVideoUrl = (value: string): string => {
     return '';
   }
 };
-
-const MOMENT_IMAGE_SETS: string[][] = [
-  [romanTheater, droneShot, drone2Image, heroVenueImage],
-  [violinShowImage, stageSpeakerImage, stageLightImage, stringsImage],
-  [crowdImage, crowd3Image, audienceImage, outdoorImage],
-  [nightVibesImage, stageWideImage, venueNight1Image, venueNight2Image],
-];
 
 const useInView = (threshold = 0.2) => {
   const [isInView, setIsInView] = useState(false);
@@ -132,17 +110,25 @@ const Home = () => {
     mouseY.set(y);
   };
 
-  // Moments slideshow indices
+  // Rotate only while the photo mosaic is on screen.
+  const momentsRef = useRef<HTMLElement>(null);
   const [momentSlides, setMomentSlides] = useState([0, 0, 0, 0]);
 
   useEffect(() => {
+    const node = momentsRef.current;
+    if (!node) return;
+    let isVisible = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+    });
+    observer.observe(node);
     const intervalIds: ReturnType<typeof setInterval>[] = [];
     const timeoutIds: ReturnType<typeof setTimeout>[] = [];
 
     MOMENT_IMAGE_SETS.forEach((set, cellIndex) => {
       const timeoutId = setTimeout(() => {
         const intervalId = setInterval(() => {
-          if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          if (!isVisible || document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
           setMomentSlides(prev => {
             const next = [...prev];
             next[cellIndex] = (next[cellIndex] + 1) % set.length;
@@ -155,6 +141,7 @@ const Home = () => {
     });
 
     return () => {
+      observer.disconnect();
       intervalIds.forEach(id => clearInterval(id));
       timeoutIds.forEach(id => clearTimeout(id));
     };
@@ -209,7 +196,7 @@ const Home = () => {
           : `TEDxAmman ${conferenceYear} Conference`}
         description={is2027 && themeRevealed
           ? `TEDxAmman ${conferenceYear}: ${settings.themeName}. ${settings.themeTagline} ${conferenceDateLabel} in ${venueLabel}.`
-          : `TEDxAmman ${conferenceYear} takes place on ${conferenceDateLabel} at ${venueLabel}. The conference theme will be announced soon.`}
+          : `TEDxAmman ${conferenceYear} takes place on ${conferenceDateLabel} at ${venueLabel}. Explore ideas, stories and connections from Amman.`}
         path="/"
       />
       <EventSchema />
@@ -650,9 +637,6 @@ const Home = () => {
           </section>
         )}
 
-        {/* Community Stats Section */}
-        <CommunitySection />
-
         {/* Highlight Video Section */}
         <section className="py-20 md:py-24 bg-[#0a0a0a] relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(230,43,30,0.1),transparent_70%)] pointer-events-none" />
@@ -697,7 +681,7 @@ const Home = () => {
         </section>
 
         {/* Moments Section */}
-        <section className="home-moments py-24 md:py-32 bg-white overflow-hidden relative">
+        <section id="moments" ref={momentsRef} className="home-moments py-24 md:py-32 bg-white overflow-hidden relative">
           <div className="text-center mb-16 px-4 space-y-4">
             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
               <h2 className="text-4xl md:text-5xl font-bold text-gray-900">
@@ -719,11 +703,13 @@ const Home = () => {
               {MOMENT_IMAGE_SETS[0].map((img, idx) => (
                 <img
                   key={idx}
-                  src={img}
-                  alt="The Roman Theater"
+                  src={img.src}
+                  alt={img.alt}
+                  aria-hidden={momentSlides[0] !== idx}
+                  style={{ objectPosition: img.position }}
                   loading="lazy"
                   decoding="async"
-                  className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1500ms] ease-in-out group-hover:scale-105 ${momentSlides[0] === idx ? 'opacity-100' : 'opacity-0'}`}
+                  className={`absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-[1500ms] motion-reduce:transition-none ease-in-out group-hover:scale-105 ${momentSlides[0] === idx ? 'opacity-100' : 'opacity-0'}`}
                 />
               ))}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent flex flex-col justify-end p-6 md:p-8 pb-8 z-10">
@@ -746,11 +732,13 @@ const Home = () => {
                   {MOMENT_IMAGE_SETS[1].map((img, idx) => (
                     <img
                       key={idx}
-                      src={img}
-                      alt="Live Arts"
+                      src={img.src}
+                      alt={img.alt}
+                      aria-hidden={momentSlides[1] !== idx}
+                      style={{ objectPosition: img.position }}
                       loading="lazy"
                       decoding="async"
-                      className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1500ms] ease-in-out group-hover:scale-105 ${momentSlides[1] === idx ? 'opacity-100' : 'opacity-0'}`}
+                      className={`absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-[1500ms] motion-reduce:transition-none ease-in-out group-hover:scale-105 ${momentSlides[1] === idx ? 'opacity-100' : 'opacity-0'}`}
                     />
                   ))}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 pb-6 z-10">
@@ -769,11 +757,13 @@ const Home = () => {
                   {MOMENT_IMAGE_SETS[2].map((img, idx) => (
                     <img
                       key={idx}
-                      src={img}
-                      alt="Engagement"
+                      src={img.src}
+                      alt={img.alt}
+                      aria-hidden={momentSlides[2] !== idx}
+                      style={{ objectPosition: img.position }}
                       loading="lazy"
                       decoding="async"
-                      className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1500ms] ease-in-out group-hover:scale-105 ${momentSlides[2] === idx ? 'opacity-100' : 'opacity-0'}`}
+                      className={`absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-[1500ms] motion-reduce:transition-none ease-in-out group-hover:scale-105 ${momentSlides[2] === idx ? 'opacity-100' : 'opacity-0'}`}
                     />
                   ))}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 pb-6 z-10">
@@ -793,11 +783,13 @@ const Home = () => {
                 {MOMENT_IMAGE_SETS[3].map((img, idx) => (
                   <img
                     key={idx}
-                    src={img}
-                    alt="Night Vibes"
+                    src={img.src}
+                    alt={img.alt}
+                    aria-hidden={momentSlides[3] !== idx}
+                    style={{ objectPosition: img.position }}
                     loading="lazy"
                     decoding="async"
-                    className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1500ms] ease-in-out group-hover:scale-105 ${momentSlides[3] === idx ? 'opacity-100' : 'opacity-0'}`}
+                    className={`absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-[1500ms] motion-reduce:transition-none ease-in-out group-hover:scale-105 ${momentSlides[3] === idx ? 'opacity-100' : 'opacity-0'}`}
                   />
                 ))}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 pb-6 z-10">

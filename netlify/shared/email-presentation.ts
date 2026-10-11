@@ -2,6 +2,8 @@ import { eventDetailsEmail } from './event-details-email';
 import { load } from 'cheerio';
 import { convert } from 'html-to-text';
 import { escapeHtml } from './public-request';
+import { EVENT_2027 } from '../../src/content/event2027';
+import { isRetiredThemeLabel } from '../../src/content/conference2027';
 
 export const EMAIL_SITE_URL = 'https://tedxamman.org';
 export const ORGANIZER_COMMUNITY_URL = 'https://chat.whatsapp.com/HzuMl6XIMcY5j32cJV1hfa';
@@ -19,6 +21,7 @@ const routeAliases: Record<string, string> = {
   '/organizer-invitation': '/org-invite',
   '/chat': '/ai-agent',
   '/ai': '/ai-agent',
+  '/past-talks': '/legacy',
 };
 
 /** Canonicalize our URLs without changing signed query strings or external destinations. */
@@ -37,6 +40,7 @@ export function normalizeEmailUrl(input: string, image = false): string | null {
       url.port = '';
       const pathname = url.pathname.replace(/\/$/, '') || '/';
       url.pathname = routeAliases[pathname] || url.pathname;
+      if (pathname === '/past-talks' && !url.hash) url.hash = 'talks';
     }
     return url.href;
   } catch { return null; }
@@ -99,6 +103,17 @@ export function prepareEmailPresentation(html: string, subject: string): { html:
       if (/^on/i.test(attribute) || attribute === 'srcdoc') $(node).removeAttr(attribute);
     }
   });
+  // Old saved application templates can still contain the former theme heading.
+  // Only exact standalone headings are updated; user messages and history stay intact.
+  $('h1, h2, h3, p').filter((_, node) => isRetiredThemeLabel($(node).text()))
+    .text(EVENT_2027.theme);
+  $('table').each((_, node) => {
+    const width = $(node).attr('width') || '';
+    if (/^(600|640|680)$/.test(width)) {
+      const style = ($(node).attr('style') || '').replace(/(^|;)\s*width:\s*\d+px\s*;?/gi, '$1');
+      $(node).attr('width', '100%').attr('style', `${style};width:100%;max-width:${width}px;`);
+    }
+  });
   $('a[href], area[href]').each((_, node) => {
     const url = normalizeEmailUrl($(node).attr('href') || '');
     if (url) $(node).attr('href', url).attr('rel', 'noopener noreferrer');
@@ -113,9 +128,22 @@ export function prepareEmailPresentation(html: string, subject: string): { html:
   $('html').attr('lang', $('html').attr('lang') || 'en');
   if (!$('meta[name="viewport"]').length) $('head').append('<meta name="viewport" content="width=device-width, initial-scale=1">');
   if (!$('[data-tedx-preheader]').length) $('body').prepend(`<div data-tedx-preheader="true" style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">${escapeHtml(subject)}</div>`);
-  if (!$('[data-tedx-footer]').length) $('body').append(footer);
+  if (!$('[data-tedx-footer]').length) {
+    // Keep the event brief within the original email column, including legacy
+    // ticket templates, rather than appending a detached wider card to the body.
+    const shell = $('table').filter((_, node) => {
+      const width = $(node).attr('width') || '';
+      const style = $(node).attr('style') || '';
+      return /^(600|640|680)$/.test(width) || /max-width:\s*(600|640|680)px/i.test(style);
+    }).first();
+    if (shell.length) {
+      const rows = shell.children('tbody').first();
+      (rows.length ? rows : shell).append(`<tr><td>${footer}</td></tr>`);
+    } else $('body').append(footer);
+  }
   if (!$('[data-tedx-event-details]').length) $('[data-tedx-footer]').prepend(`<tr><td>${eventDetailsEmail()}</td></tr>`);
-  // Keep one event panel when a legacy body already contains the shared facts.
+  // Refresh saved and queued marked panels as well as freshly rendered ones.
+  $('[data-tedx-event-details]').first().replaceWith(eventDetailsEmail());
   $('[data-tedx-event-details]').slice(1).remove();
   const finalHtml = $.html();
   const text = convert(finalHtml, {
@@ -123,6 +151,7 @@ export function prepareEmailPresentation(html: string, subject: string): { html:
     selectors: [
       { selector: 'h1', options: { uppercase: false } },
       { selector: 'h2', options: { uppercase: false } },
+      { selector: 'h3', options: { uppercase: false } },
       { selector: 'img', format: 'skip' },
       { selector: '[data-tedx-preheader]', format: 'skip' },
       { selector: 'a', options: { hideLinkHrefIfSameAsText: true } },
@@ -134,13 +163,13 @@ export function prepareEmailPresentation(html: string, subject: string): { html:
 /** A compact, image-independent layout for operational messages and broadcasts. */
 export function renderBrandedEmail(options: { title: string; preheader?: string; bodyHtml: string; cta?: { label: string; url: string } }): string {
   const ctaUrl = options.cta ? normalizeEmailUrl(options.cta.url) : null;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>@media only screen and (max-width:480px){.email-pad{padding-left:20px!important;padding-right:20px!important}}</style></head>
 <body style="margin:0;padding:0;background:#f2f2f2;font-family:Arial,Helvetica,sans-serif;">
 <div data-tedx-preheader="true" style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(options.preheader || options.title)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border-top:5px solid #e62b1e;">
-<tr><td style="padding:28px 28px 24px;background:#101010;"><a href="${EMAIL_SITE_URL}/" style="font-size:32px;font-weight:700;text-decoration:none;"><span style="color:#e62b1e;">TEDx</span><span style="color:#ffffff;">Amman</span></a></td></tr>
-<tr><td style="padding:32px 28px;color:#222222;font-size:16px;line-height:26px;overflow-wrap:anywhere;"><h1 dir="auto" style="font-size:26px;line-height:34px;margin:0 0 24px;color:#111111;">${escapeHtml(options.title)}</h1>${options.bodyHtml}
+<tr><td class="email-pad" style="padding:28px 28px 24px;background:#101010;"><a href="${EMAIL_SITE_URL}/" style="font-size:28px;font-weight:700;text-decoration:none;"><span style="color:#e62b1e;">TEDx</span><span style="color:#ffffff;">Amman</span></a><p style="margin:10px 0 0;color:#eeeeee;font-size:12px;line-height:18px;letter-spacing:1px;">2027 / BEYOND WHY</p></td></tr>
+<tr><td class="email-pad" style="padding:32px 28px;color:#222222;font-size:16px;line-height:26px;overflow-wrap:anywhere;"><h1 dir="auto" style="font-size:26px;line-height:34px;margin:0 0 24px;color:#111111;">${escapeHtml(options.title)}</h1>${options.bodyHtml}
 ${ctaUrl ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 8px;"><tr><td bgcolor="#e62b1e" style="border-radius:4px;"><a href="${escapeHtml(ctaUrl)}" style="display:inline-block;padding:14px 24px;color:#ffffff;text-decoration:none;font-weight:700;">${escapeHtml(options.cta!.label)}</a></td></tr></table><p style="font-size:12px;color:#555555;line-height:18px;">If the button does not open, use this link:<br/><a href="${escapeHtml(ctaUrl)}" style="color:#b92016;word-break:break-all;">${escapeHtml(ctaUrl)}</a></p>` : ''}
 </td></tr><tr><td>${footer}</td></tr></table></td></tr></table></body></html>`;
   return prepareEmailPresentation(html, options.title).html;

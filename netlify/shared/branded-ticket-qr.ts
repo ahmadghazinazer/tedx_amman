@@ -1,5 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import { readServerAsset } from './server-assets';
 import QRCode from 'qrcode';
 import { PNG } from 'pngjs';
 
@@ -80,15 +79,9 @@ let wordmarkCache: PNG | null = null;
 
 const readWordmark = (): PNG => {
   if (wordmarkCache) return wordmarkCache;
-  const filename = 'tedxamman-qr-wordmark.png';
-  const candidates = [
-    path.resolve(process.cwd(), 'netlify', 'functions', 'email-assets', filename),
-    path.resolve(__dirname, '..', 'functions', 'email-assets', filename),
-    path.resolve('/var/task/netlify/functions/email-assets', filename),
-  ];
-  const assetPath = candidates.find((candidate) => fs.existsSync(candidate));
-  if (!assetPath) throw new Error('TEDxAmman QR wordmark asset is unavailable.');
-  wordmarkCache = PNG.sync.read(fs.readFileSync(assetPath));
+  const wordmark = readServerAsset('netlify/functions/email-assets/tedxamman-qr-wordmark.png');
+  if (!wordmark) throw new Error('TEDxAmman QR wordmark asset is unavailable.');
+  wordmarkCache = PNG.sync.read(wordmark);
   return wordmarkCache;
 };
 

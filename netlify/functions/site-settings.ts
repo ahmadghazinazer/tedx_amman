@@ -2,6 +2,7 @@ import { AdminInputError, adminRecord, parseAdminBody } from '../shared/admin-in
 import { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import { AdminAuthorizationError, verifyAdminRequest, getCorsHeaders } from '../shared/admin-security';
+import { CONFERENCE_2027_DRAFT, CONFERENCE_2027_PILLARS, isRetiredThemeLabel, withPublished2027Content } from '../../src/content/conference2027';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -12,16 +13,16 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 const DEFAULTS = {
   comingSoonMode: false,
-  conferenceDate: '2027-07-10T09:00:00+03:00',
-  conferenceTimezone: 'Asia/Amman',
-  themeName: 'To Be Announced',
-  themeTagline: 'A new idea is taking shape.',
-  themeDetails: 'The TEDxAmman conference theme will be announced soon.',
-  dateSurpriseMode: true,
+  conferenceDate: CONFERENCE_2027_DRAFT.conferenceDate,
+  conferenceTimezone: CONFERENCE_2027_DRAFT.conferenceTimezone,
+  themeName: CONFERENCE_2027_DRAFT.themeName,
+  themeTagline: CONFERENCE_2027_DRAFT.themeTagline,
+  themeDetails: CONFERENCE_2027_DRAFT.themeDetails,
+  dateSurpriseMode: CONFERENCE_2027_DRAFT.dateSurpriseMode,
   dateSurpriseText: '2027 · The Countdown Begins',
-  venueName: 'Roman Theatre, Downtown Amman',
+  venueName: CONFERENCE_2027_DRAFT.venueName,
   venueUrl: 'https://maps.google.com/?q=Roman+Theatre+Amman+Jordan',
-  contactEmail: 'info@tedxamman.org',
+  contactEmail: 'contact@tedxamman.org',
   livestreamEnabled: false,
   livestreamUrl: '',
   socialInstagram: 'https://www.instagram.com/tedx_amman/',
@@ -30,8 +31,8 @@ const DEFAULTS = {
   socialFacebook: 'https://web.facebook.com/TEDxAmman/',
   socialYoutube: 'https://www.youtube.com/@TEDx',
   socialWhatsapp: 'https://api.whatsapp.com/send/?phone=96279492074',
-  doorsOpen: '12:00 PM',
-  doorsClose: '11:45 PM',
+  doorsOpen: null as string | null,
+  doorsClose: null as string | null,
   statusVolunteerApplications: 'CLOSED',
   statusSpeakerNominations: 'CLOSED',
   statusSponsorships: 'CLOSED',
@@ -44,7 +45,7 @@ const DEFAULTS = {
   // TEDxAmman 2027 edition fields
   activeEdition: '2027' as '2025' | '2027',
   tedGlobalIdeaSearchLabel: null as string | null,
-  pillarsJson: null as unknown[] | null,
+  pillarsJson: CONFERENCE_2027_PILLARS as unknown[] | null,
 };
 
 interface SiteSettingsRow {
@@ -89,7 +90,7 @@ const toPublicSettings = (row?: SiteSettingsRow | null, includePrivateDate = fal
     ? Boolean(row.date_surprise_mode)
     : DEFAULTS.dateSurpriseMode;
 
-  return ({
+  return withPublished2027Content({
     comingSoonMode: Boolean(row?.coming_soon_mode),
     // A surprise date must not be recoverable from the public API. Authenticated
     // settings requests still receive the stored value so administrators can edit it.
@@ -282,7 +283,10 @@ export const handler: Handler = async (event) => {
     const globalIdeaVideoUrl = toYouTubeEmbedUrl(body.tedGlobalIdeaSearchVideoUrl);
 
     if (!themeName) {
-      return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Theme name is required. Use “To Be Announced” until it is revealed.' }) };
+      return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Enter the announced conference theme.' }) };
+    }
+    if (body.activeEdition !== '2025' && (isRetiredThemeLabel(themeName) || /theme (?:will be announced|to be announced|is being kept private)/i.test(themeDetails))) {
+      return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Beyond Why has been announced for 2027. Use the published theme rather than a retired announcement placeholder.' }) };
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
       return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Enter a valid primary support email.' }) };
@@ -313,7 +317,7 @@ export const handler: Handler = async (event) => {
       theme_name: themeName,
       theme_tagline: themeTagline,
       theme_details: themeDetails,
-      date_surprise_mode: body.dateSurpriseMode !== undefined ? Boolean(body.dateSurpriseMode) : true,
+      date_surprise_mode: body.dateSurpriseMode !== undefined ? Boolean(body.dateSurpriseMode) : (previous?.date_surprise_mode ?? DEFAULTS.dateSurpriseMode),
       date_surprise_text: String(body.dateSurpriseText || DEFAULTS.dateSurpriseText).slice(0, 240),
       venue_name: String(body.venueName || DEFAULTS.venueName).slice(0, 160),
       venue_url: venueUrl || '',
@@ -326,8 +330,8 @@ export const handler: Handler = async (event) => {
       social_facebook: socialFacebook || '',
       social_youtube: socialYoutube || '',
       social_whatsapp: socialWhatsapp || '',
-      doors_open: String(body.doorsOpen ?? previous?.doors_open ?? DEFAULTS.doorsOpen).trim().slice(0, 60),
-      doors_close: String(body.doorsClose ?? previous?.doors_close ?? DEFAULTS.doorsClose).trim().slice(0, 60),
+      doors_open: String(body.doorsOpen ?? previous?.doors_open ?? DEFAULTS.doorsOpen ?? '').trim().slice(0, 60),
+      doors_close: String(body.doorsClose ?? previous?.doors_close ?? DEFAULTS.doorsClose ?? '').trim().slice(0, 60),
       status_volunteer_applications: ['OPEN', 'CLOSED'].includes(body.statusVolunteerApplications) ? body.statusVolunteerApplications : (previous?.status_volunteer_applications || 'CLOSED'),
       status_speaker_nominations: ['OPEN', 'CLOSED'].includes(body.statusSpeakerNominations) ? body.statusSpeakerNominations : 'CLOSED',
       status_sponsorships: ['OPEN', 'CLOSED'].includes(body.statusSponsorships) ? body.statusSponsorships : 'CLOSED',
@@ -343,7 +347,7 @@ export const handler: Handler = async (event) => {
       ted_global_idea_search_label: body.tedGlobalIdeaSearchLabel
         ? String(body.tedGlobalIdeaSearchLabel).trim().slice(0, 240) || null
         : null,
-      pillars_json: Array.isArray(body.pillarsJson) ? body.pillarsJson : null,
+      pillars_json: Array.isArray(body.pillarsJson) && body.pillarsJson.length ? body.pillarsJson : (body.activeEdition === '2025' ? null : CONFERENCE_2027_PILLARS),
     };
 
     const { error: initiatedAuditError } = await supabase.from('audit_logs').insert({

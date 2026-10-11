@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiMapPin, FiClock, FiCheck, FiInfo, FiCalendar, FiAlertCircle, FiPlus, FiMinus, FiMenu, FiX, FiZoomIn, FiMap } from 'react-icons/fi';
+import { FiMapPin, FiClock, FiCheck, FiInfo, FiPlus, FiMinus, FiMenu, FiX, FiZoomIn, FiMap } from 'react-icons/fi';
 import { supabase } from '../lib/supabase';
 
 // Hero
@@ -29,6 +29,17 @@ import imgGaith from '../../assets/Gaith-3 BW 90 - Gaith Kawar.jpg?optimized';
 
 // Placeholders
 import SpeakerPopup from '../components/SpeakerPopup';
+import { AmbientVideo } from '../components/AmbientVideo';
+import { performances2025 } from '../content/performances2025';
+import './Tickets.css';
+
+const ticketPreviewDescriptions: Record<string, string> = {
+  'Class C Maxima': 'Upper theatre seating, with a panoramic view of the stage and the city.',
+  'Class B Media': 'Middle theatre seating, at the heart of the audience.',
+  'Class A Prima': 'Premium middle seating, closer to the stage.',
+  'Orchestra Class (VIP)': 'Front and central orchestra seating for a closer perspective.',
+  'Networking Class + Luxury Dinner': 'Orchestra seating with a separate networking dinner at Signia by Hilton Amman.',
+};
 
 interface TalkInfo {
   title: string;
@@ -148,9 +159,7 @@ export default function Tickets() {
   const venuePublished = isPublishedSetting(settings.venueName);
   const isRomanTheatre = venuePublished && /roman\s+theat(?:re|er)/i.test(settings.venueName);
   const venueLabel = venuePublished ? settings.venueName : 'Venue To Be Announced';
-  const themeLabel = settings.themeName.trim().toLowerCase() === 'to be announced'
-    ? 'Theme To Be Announced'
-    : settings.themeName;
+  const themeLabel = settings.themeName;
   const [inventory, setInventory] = useState<Array<{name: string; status: string; remaining: number | null; available: boolean}> | null>(null);
   const [inventoryError, setInventoryError] = useState('');
   const [inventoryAttempt, setInventoryAttempt] = useState(0);
@@ -185,6 +194,26 @@ export default function Tickets() {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showMapModal, setShowMapModal] = useState(false);
+  const mapDialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!showMapModal) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    const closeButton = mapDialogRef.current?.querySelector<HTMLButtonElement>('button');
+    document.body.style.overflow = 'hidden';
+    closeButton?.focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowMapModal(false);
+      // The close control is the only interactive element in this image dialog.
+      if (event.key === 'Tab') { event.preventDefault(); closeButton?.focus(); }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, [showMapModal]);
   const [sendMethod, setSendMethod] = useState<'individual' | 'buyer'>('individual');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [purchaseSuccess, setPurchaseSuccess] = useState(false);
@@ -509,106 +538,48 @@ export default function Tickets() {
   return (
     <>
       <SEO title={`Get Tickets - TEDxAmman ${conferenceYear}`} description={`Purchase tickets for TEDxAmman ${conferenceYear}. Multiple tiers are available, including VIP and networking packages.`} />
-      <div className="bg-[#0a0a0a] min-h-screen font-sans text-gray-100 pb-20 overflow-x-hidden">
+      <div className="tickets-page min-h-screen font-sans text-gray-100 overflow-x-hidden">
 
-        {/* ─── Hero Section ─── */}
-        <section className="relative h-[100dvh] flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0 z-0">
+        <section className="tickets-hero" aria-labelledby="tickets-heading">
+          <div className="tickets-hero__image">
             <picture>
-              <source media="(min-width: 768px)" srcSet={`${venueDesktop} 1920w, ${venueDesktop4k} 3840w, ${venueDesktopOriginal} 5472w`} sizes="(min-aspect-ratio: 3/2) 100vw, 150vh" />
-              <img src={venueMobile} alt="The TEDxAmman stage and audience at the Roman Theatre in downtown Amman" fetchPriority="high" decoding="async" width={1280} height={1707} className="w-full h-full object-cover object-[70%_center] md:object-[center_45%]" />
+              <source media="(min-width: 768px)" srcSet={`${venueDesktop} 1920w, ${venueDesktop4k} 3840w, ${venueDesktopOriginal} 5472w`} sizes="100vw" />
+              <img src={venueMobile} alt="The TEDxAmman stage and audience at the Roman Theatre in downtown Amman" fetchPriority="high" decoding="async" width={1280} height={1707} />
             </picture>
-            <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/90" />
           </div>
-
-          <div className="relative z-10 text-center px-6 max-w-4xl mx-auto flex flex-col items-center">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6 }}
-              className="inline-flex items-center gap-2 text-white text-sm md:text-base font-semibold mb-6"
-            >
-              {conferenceDateLabel}
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="text-4xl md:text-6xl font-bold text-white mb-6 drop-shadow-[0_10px_35px_rgba(0,0,0,0.8)] tracking-tight leading-tight"
-            >
-              TEDxAmman Conference<br />
-              <span className="text-3xl md:text-5xl font-light text-gray-300">{themeLabel}</span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 1, delay: 0.5 }}
-              className="text-lg md:text-xl text-gray-200 font-light max-w-3xl leading-relaxed mb-10 italic"
-            >
-              {isRomanTheatre
-                ? '"Step into history and light up your curiosity at the largest TEDx gathering in MENA. Under Amman’s sky, inside a 2,000-year-old Roman Theater, join thousands of dreamers, builders, and doers for an unforgettable night of ideas."'
-                : '"TEDxAmman returns with bold ideas, remarkable voices, and a conference experience created for curious minds across Jordan and the region."'}
-            </motion.p>
-
-            <div className="flex flex-col sm:flex-row items-center gap-6 text-sm md:text-base text-white">
-              <div className="flex items-center gap-2 bg-black/40 px-4 py-2 rounded-lg backdrop-blur-sm">
-                <FiMapPin className="text-ted-red w-5 h-5" />
-                <span>{venueLabel}</span>
-              </div>
-              <div className="flex items-center gap-2 bg-black/40 px-4 py-2 rounded-lg backdrop-blur-sm">
-                <FiClock className="text-ted-red w-5 h-5" />
-                <span>Conference schedule to be announced</span>
-              </div>
+          <div className="tickets-shell tickets-hero__content">
+            <p className="tickets-eyebrow">TEDxAmman {conferenceYear} / Tickets</p>
+            <h1 id="tickets-heading">Be in the room.<br /><span>{is2027 ? 'Go beyond.' : 'Share the moment.'}</span></h1>
+            <p className="tickets-hero__theme">{themeLabel}</p>
+            <p className="tickets-hero__intro">Ideas that move you. People who inspire you.<br />One shared experience in the heart of Amman.</p>
+            <div className="tickets-hero__actions">
+              <a href="#ticket-packages" className="ted-action"><span className="ted-action-label">Explore tickets</span><span aria-hidden="true">↗</span></a>
+              <a href={settings.statusTicketSales === 'COMING_SOON' || settings.statusTicketSales === 'WAITLIST' ? '/about#waitlist' : '#terms'} className="tickets-text-link">{settings.statusTicketSales === 'COMING_SOON' || settings.statusTicketSales === 'WAITLIST' ? 'Be first to hear' : 'Before you book'}<span aria-hidden="true">↗</span></a>
             </div>
-
-            <div className="mt-8 text-sm text-gray-400 uppercase tracking-widest font-semibold">
-              One conference • Thousands of minds • Ideas that linger
+            <div className="tickets-hero__details">
+              <div><span className="tickets-detail-label">The date</span><p>{conferenceDateLabel}</p></div>
+              <div><span className="tickets-detail-label">The setting</span><a href="#ticket-venue">{venueLabel}<span aria-hidden="true">↘</span></a></div>
+              <div><span className="tickets-detail-label">The programme</span><a href="/schedule">Schedule to be announced<span aria-hidden="true">↗</span></a></div>
             </div>
           </div>
         </section>
 
-        {/* ─── Networking Ticket Warning Banner ─── */}
-        <section className="py-8 relative z-20">
-          <div className="max-w-4xl mx-auto px-6">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="bg-zinc-900 border border-ted-red/30 rounded-2xl p-6 shadow-2xl flex flex-col sm:flex-row gap-6 items-center relative overflow-hidden"
-            >
-              <div className="absolute top-0 left-0 w-2 h-full bg-ted-red" />
-              <div className="text-4xl pl-4 text-ted-red"><FiAlertCircle /></div>
-              <div className="flex-1 space-y-2 text-gray-200">
-                <h3 className="text-xl font-bold text-white uppercase tracking-wider">Networking Ticket Holders - Luxury Dinner</h3>
-                <p className="text-sm leading-relaxed text-gray-300">
-                  A special Luxury Networking Dinner will be held at <strong className="text-white">Signia by Hilton Amman</strong>. The confirmed date and time will be announced directly to networking ticket holders.
-                </p>
-                <div className="flex flex-wrap gap-4 mt-2 text-xs font-semibold text-gray-400">
-                  <span className="flex items-center gap-1"><FiCheck className="text-ted-red" /> Networking ticket required</span>
-                  <span className="flex items-center gap-1"><FiClock className="text-ted-red" /> Date to be announced</span>
-                  <span className="flex items-center gap-1"><FiMapPin className="text-ted-red" /> Signia by Hilton Amman</span>
-                </div>
-              </div>
-            </motion.div>
+        <section className="tickets-networking">
+          <div className="tickets-shell tickets-networking__inner">
+            <div><p className="tickets-eyebrow">The networking experience</p><h2>Beyond the stage.</h2></div>
+            <div><p>A separate networking dinner at <strong>Signia by Hilton Amman</strong>, for Networking Class ticket holders. The dinner date and time will be shared directly with guests.</p><a href="#ticket-packages" className="tickets-text-link">Explore the networking package<span aria-hidden="true">↘</span></a></div>
           </div>
         </section>
 
         {/* ─── Ticket Packages ─── */}
-        <section className="py-24 bg-[#050505] relative" id="ticket-packages">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ted-red/40 to-transparent" />
-          <div className="max-w-7xl mx-auto px-6">
-            <div className="text-center mb-16">
-              <h2 className="text-4xl md:text-5xl font-bold mb-4 text-white drop-shadow-sm">
-                Event <span className="text-ted-red">Tickets</span>
-              </h2>
-              <p className="text-lg text-gray-400 max-w-2xl mx-auto">
-                Special Early Bird discount will be announced soon. Secure your seat when tickets go live.
-              </p>
+        <section className="tickets-packages" id="ticket-packages">
+          <div className="tickets-shell">
+            <div className="tickets-section-heading">
+              <div><p className="tickets-eyebrow">Find your perspective</p><h2>Your place.<br /><span>Your experience.</span></h2></div>
+              <p>{settings.statusTicketSales === 'COMING_SOON' ? 'Explore the ticket categories. Prices and package inclusions will be published when booking opens.' : 'Choose your seating category and experience. Check availability below before reserving your place.'}</p>
             </div>
 
-            <div className="flex flex-col gap-6 max-w-5xl mx-auto">
+            <div className="tickets-options">
               {inventoryError && <div role="alert" className="rounded-xl border border-red-500/30 p-4 text-red-300">{inventoryError} <button type="button" onClick={() => setInventoryAttempt(value => value + 1)} className="ml-3 underline">Retry availability</button></div>}
               {settings.statusTicketSales === 'OPEN' && inventory?.length === 0 && <p className="text-center text-zinc-400">No ticket classes are currently available. Please check back soon.</p>}
               {ticketTiers.map((ticket, i) => (
@@ -618,21 +589,13 @@ export default function Tickets() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.1, duration: 0.5 }}
-                  className={`relative flex flex-col md:flex-row items-stretch rounded-2xl overflow-hidden border ${ticket.theme.border} ${ticket.theme.bg} shadow-2xl group transition-transform duration-300 hover:scale-[1.01]`}
+                  className="tickets-option"
                 >
                   {/* Left side: Content */}
-                  <div className="flex-grow p-6 md:p-8 flex flex-col justify-center">
+                  <div className="tickets-option__copy">
                     <div className="flex flex-wrap items-center gap-3 mb-3">
-                      <h3 className={`text-2xl font-bold ${ticket.theme.text} uppercase tracking-wider`}>{ticket.name}</h3>
-                      <span className={`text-[10px] font-bold px-2 py-1 rounded-sm uppercase tracking-widest ${
-                        (settings.statusTicketSales === 'SOLD_OUT' || ticket.isSoldOut)
-                          ? 'bg-red-900/50 text-red-300 border border-red-700/50'
-                          : settings.statusTicketSales === 'COMING_SOON'
-                            ? 'bg-zinc-800 text-zinc-400 border border-zinc-700'
-                            : settings.statusTicketSales === 'WAITLIST'
-                              ? 'bg-yellow-900/50 text-yellow-500 border border-yellow-700/50'
-                              : ticket.theme.tag
-                        }`}>
+                      <span className="tickets-option__number" aria-hidden="true">0{i + 1}</span><h3>{ticket.name}</h3>
+                      <span className="tickets-option__status">
                         {(settings.statusTicketSales === 'SOLD_OUT' || ticket.isSoldOut)
                           ? 'Sold Out'
                           : settings.statusTicketSales === 'COMING_SOON'
@@ -643,23 +606,11 @@ export default function Tickets() {
                       </span>
                     </div>
                     <p className="text-gray-300 text-sm md:text-base leading-relaxed max-w-2xl">
-                      {ticket.description}
+                      {is2027 && settings.statusTicketSales === 'COMING_SOON' ? ticketPreviewDescriptions[ticket.name] ?? ticket.description : ticket.description}
                     </p>
                   </div>
 
-                  {/* Perforation line (hidden on mobile, visible on md+) */}
-                  <div className="hidden md:flex flex-col items-center justify-center relative w-1 border-l-2 border-dashed border-white/20">
-                    <div className="absolute top-[-10px] left-[-10px] w-5 h-5 bg-[#050505] rounded-full"></div>
-                    <div className="absolute bottom-[-10px] left-[-10px] w-5 h-5 bg-[#050505] rounded-full"></div>
-                  </div>
-
-                  {/* Mobile divider */}
-                  <div className="md:hidden border-t-2 border-dashed border-white/20 relative">
-                    <div className="absolute left-[-10px] top-[-10px] w-5 h-5 bg-[#050505] rounded-full"></div>
-                    <div className="absolute right-[-10px] top-[-10px] w-5 h-5 bg-[#050505] rounded-full"></div>
-                  </div>
-
-                  <div className="w-full md:w-64 p-6 md:p-8 flex flex-col justify-center items-center text-center bg-black/60 backdrop-blur-md shrink-0">
+                  <div className="tickets-option__purchase">
                     <div className={`text-3xl font-black mb-1 ${ticket.theme.text}`}>
                       {settings.statusTicketSales === 'COMING_SOON' ? 'TBA' : `${ticket.price} JOD`}
                     </div>
@@ -676,7 +627,7 @@ export default function Tickets() {
                         Sold Out
                       </button>
                     ) : settings.statusTicketSales === 'WAITLIST' ? (
-                      <a href="/contact" className={`block w-full py-3.5 rounded-xl font-bold text-sm tracking-widest uppercase transition-all duration-300 border border-yellow-500/50 text-yellow-500 hover:bg-yellow-500/10`}>
+                      <a href="/about#waitlist" className={`block w-full py-3.5 rounded-xl font-bold text-sm tracking-widest uppercase transition-all duration-300 border border-yellow-500/50 text-yellow-500 hover:bg-yellow-500/10`}>
                         Join Waitlist
                       </a>
                     ) : ticket.unavailable ? (
@@ -696,119 +647,45 @@ export default function Tickets() {
           </div>
         </section>
 
-        {/* Venue details are shown only when they have been formally published. */}
-        {isRomanTheatre ? (
-        <section className="py-24 bg-[#050505] border-t border-zinc-900 relative">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ted-red/30 to-transparent" />
-          <div className="max-w-6xl mx-auto px-6">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-5xl font-black text-white mb-4 uppercase tracking-tight">
-                Venue & <span className="text-ted-red">Seating Map</span>
-              </h2>
-              <p className="text-gray-400 max-w-2xl mx-auto">
-                Find your seat and view the layout of the historic Roman Theater.
-              </p>
+        <section id="ticket-venue" className="tickets-venue">
+          <div className="tickets-shell">
+            <div className="tickets-section-heading">
+              <div><p className="tickets-eyebrow">The setting</p><h2>{isRomanTheatre ? <>A seat in <span>history.</span></> : venueLabel}</h2></div>
+              <p>{isRomanTheatre ? `The Roman Theatre, in the heart of downtown Amman. ${is2027 ? '2027 seating zones and entry details will be published with the ticket release.' : 'Explore the seating layout and plan your arrival.'}` : 'Arrival, accessibility and seating information will be shared here as details are announced.'}</p>
             </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-              {/* Seating Map */}
-              <div className="bg-[#0a0a0a] rounded-2xl border border-zinc-800/50 p-4 md:p-8 flex flex-col items-center justify-center shadow-2xl">
-                <h3 className="text-lg font-bold text-white mb-6 uppercase tracking-widest text-center">Roman Theater Layout</h3>
-                <div
-                  className="w-full bg-white rounded-xl overflow-hidden p-2 shadow-inner relative group cursor-zoom-in"
-                  onClick={() => setShowMapModal(true)}
-                >
-                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
-                    <span className="bg-ted-red text-white font-bold px-4 py-2 rounded-lg text-sm tracking-widest uppercase flex items-center gap-2">
-                      <FiZoomIn className="text-xl" /> Click to Zoom
-                    </span>
-                  </div>
-                  <img
-                    src={seatingMapImg}
-                    alt="Roman Theater Seating Map"
-                    className="w-full h-auto object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-                  />
-                </div>
+            {isRomanTheatre ? <div className="tickets-venue__grid">
+              <figure className="tickets-seating">
+                <button type="button" className="tickets-seating__button" onClick={() => setShowMapModal(true)} aria-label="Enlarge Roman Theatre seating map">
+                  <img src={seatingMapImg} alt="Roman Theatre seating layout" loading="lazy" />
+                  <span><FiZoomIn aria-hidden="true" /> Enlarge the seating map</span>
+                </button>
+                <figcaption>{is2027 ? 'Theatre layout shown for reference. Final 2027 seating details will accompany ticket sales.' : 'Roman Theatre seating layout'}</figcaption>
+              </figure>
+              <div className="tickets-location">
+                <div className="tickets-location__heading"><FiMapPin aria-hidden="true" /><div><h3>Downtown Amman, Jordan</h3><p lang="ar" dir="rtl">المسرح الروماني، وسط البلد، عمّان</p></div></div>
+                <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1690.5865797976287!2d35.938533767848526!3d31.95223450750081!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x151ca07139c70a21%3A0xc5b2f8903093b109!2sRoman%20Theater!5e1!3m2!1sen!2sjo!4v1745550350991!5m2!1sen!2sjo" title="Roman Theatre location" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+                <div className="tickets-location__links"><a href="https://maps.google.com/?q=Roman+Theatre+Amman" target="_blank" rel="noopener noreferrer" className="tickets-text-link">Open in Google Maps<span aria-hidden="true">↗</span></a><a href="/location#directions" className="tickets-text-link">Plan your visit<span aria-hidden="true">↗</span></a></div>
               </div>
-
-              {/* Location Details */}
-              <div className="flex flex-col gap-8">
-                <div className="bg-gradient-to-br from-[#121212] to-[#0a0a0a] rounded-2xl border border-zinc-800/50 p-8 shadow-2xl">
-                  <h3 className="text-lg font-bold text-ted-red mb-6 uppercase tracking-widest border-b border-zinc-800/50 pb-4">Location Details</h3>
-
-                  <div className="space-y-4 text-sm text-gray-300">
-                    <div className="flex justify-between border-b border-zinc-800/30 pb-2">
-                      <span className="text-gray-500 uppercase tracking-wider text-[10px]">Country</span>
-                      <span className="font-bold text-white">Jordan</span>
-                    </div>
-                    <div className="flex justify-between border-b border-zinc-800/30 pb-2">
-                      <span className="text-gray-500 uppercase tracking-wider text-[10px]">City</span>
-                      <span className="font-bold text-white">Amman</span>
-                    </div>
-                    <div className="flex justify-between border-b border-zinc-800/30 pb-2">
-                      <span className="text-gray-500 uppercase tracking-wider text-[10px]">English Address</span>
-                      <span className="font-bold text-white text-right">The Roman Theater | Downtown Amman</span>
-                    </div>
-                    <div className="flex justify-between border-b border-zinc-800/30 pb-2">
-                      <span className="text-gray-500 uppercase tracking-wider text-[10px]">Arabic Address</span>
-                      <span className="font-bold text-white text-right" dir="rtl">المدرج الروماني | وسط عمان</span>
-                    </div>
-                    <div className="pt-2">
-                      <a
-                        href="https://maps.app.goo.gl/gs9kJKQrJKEK6B4H6"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-ted-red hover:text-white transition-colors text-xs uppercase tracking-widest font-bold bg-ted-red/10 px-4 py-2 rounded-lg border border-ted-red/20 hover:bg-ted-red hover:border-ted-red"
-                      >
-                        Open in Google Maps ↗
-                      </a>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Map iframe */}
-                <div className="rounded-2xl border border-zinc-800/50 overflow-hidden shadow-2xl h-[300px] bg-[#121212]">
-                  <iframe
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1690.5865797976287!2d35.938533767848526!3d31.95223450750081!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x151ca07139c70a21%3A0xc5b2f8903093b109!2sRoman%20Theater!5e1!3m2!1sen!2sjo!4v1745550350991!5m2!1sen!2sjo"
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0 }}
-                    allowFullScreen={true}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    title="Roman Theater Location"
-                  ></iframe>
-                </div>
-              </div>
-            </div>
+            </div> : venuePublished && settings.venueUrl ? <a href={settings.venueUrl} target="_blank" rel="noopener noreferrer" className="tickets-text-link">Explore the location<span aria-hidden="true">↗</span></a> : <a href="/about#waitlist" className="tickets-text-link">Receive the latest announcements<span aria-hidden="true">↗</span></a>}
           </div>
         </section>
-        ) : (
-          <section className="relative border-t border-zinc-900 bg-[#050505] px-6 py-24 text-white">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(230,43,30,0.13),transparent_34%)]" />
-            <div className="relative mx-auto max-w-4xl rounded-[2rem] border border-white/10 bg-white/[0.03] px-8 py-14 text-center shadow-2xl backdrop-blur-sm sm:px-14">
-              <FiMapPin className="mx-auto h-9 w-9 text-ted-red" />
-              <p className="mt-5 text-xs font-black uppercase tracking-[0.24em] text-red-300">TEDxAmman {conferenceYear} Venue</p>
-              <h2 className="mt-4 text-4xl font-black sm:text-6xl">{venueLabel}</h2>
-              <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-zinc-400">
-                {venuePublished
-                  ? 'The venue has been confirmed. Seating, arrival, parking, and accessibility information will appear here when the conference floor plan is finalized.'
-                  : 'The venue and seating plan have not been announced. The admin team can publish them centrally once every detail is confirmed.'}
-              </p>
-              {venuePublished && settings.venueUrl && (
-                <a
-                  href={settings.venueUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-9 inline-flex items-center gap-2 rounded-full bg-ted-red px-7 py-3 font-black text-white transition-colors hover:bg-red-700"
-                >
-                  Open Official Location ↗
-                </a>
-              )}
-            </div>
-          </section>
-        )}
 
+        {is2027 ? <section id="ticket-experience" className="tickets-experience">
+          <div className="tickets-shell">
+            <div className="tickets-section-heading">
+              <div><p className="tickets-eyebrow">Beyond Why / The experience</p><h2>Come for the ideas.<br /><span>Stay for the connection.</span></h2></div>
+              <p>Three perspectives on what comes next. A space for curious minds to listen, question and connect.</p>
+            </div>
+            <div className="tickets-pillars">
+              {[
+                { id: 'yps', word: 'Shape', title: 'Beyond YPS', text: 'Youth, Peace & Security. How young people shape more peaceful, inclusive communities.' },
+                { id: 'tech', word: 'Build', title: 'Beyond Intelligence', text: 'AI, technology and the future. How the tools we create change the way we live.' },
+                { id: 'self', word: 'Become', title: 'Beyond Self', text: 'People, identity and community. How understanding ourselves changes what we bring to the world.' },
+              ].map((pillar, i) => <a key={pillar.id} href={`/theme#pillar-${pillar.id}`}><span className="tickets-pillars__index">0{i + 1} <span>{pillar.word}</span></span><h3>{pillar.title}<span aria-hidden="true">↗</span></h3><p>{pillar.text}</p></a>)}
+            </div>
+            <div className="tickets-experience__footer"><p>The {conferenceYear} programme is being curated.</p><a href="/speakers" className="tickets-text-link">Meet the potential voices<span aria-hidden="true">↗</span></a></div>
+          </div>
+        </section> : <>
         {/* ─── Experience Details ─── */}
         <section className="py-24 bg-gradient-to-br from-[#0a0a0a] via-[#1a0404] to-[#0a0a0a] relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ted-red/60 to-transparent" />
@@ -883,33 +760,12 @@ export default function Tickets() {
           </div>
         </section>
 
-        {/* ─── Autostrad Highlight ─── */}
-        <section className="py-16 bg-gradient-to-b from-[#0a0a0a] to-[#120505]">
-          <div className="max-w-5xl mx-auto px-6">
-            <motion.div
-              whileHover={{ scale: 1.01 }}
-              className="bg-gradient-to-b from-[#1a0f1d] to-[#2c1325] border border-ted-red/20 rounded-3xl p-10 md:p-16 text-center shadow-2xl overflow-hidden relative"
-            >
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-ted-red to-transparent"></div>
-              <div className="relative z-10">
-                <div className="text-5xl mb-6">🎸 🎧</div>
-                <h2 className="text-3xl md:text-5xl font-bold text-white mb-6 tracking-tight">
-                  Special Musical Show
-                </h2>
-                <p className="text-base md:text-lg text-gray-300 max-w-3xl mx-auto leading-relaxed font-light mb-8">
-                  Experience the electrifying performance by Jordan's most beloved <strong className="text-white">Autostrad Band</strong>, as they take the TEDxAmman stage for a special musical show that will make this historic night unforgettable. Plus, a special DJ performance to carry the energy from sunset to the grand finale.
-                </p>
+        </>}
 
-                <div className="flex flex-col sm:flex-row justify-center gap-6">
-                  <div className="bg-black/30 backdrop-blur-sm px-6 py-4 rounded-xl border border-white/5 text-sm font-semibold text-red-100 uppercase tracking-widest">
-                    Autostrad Band
-                  </div>
-                  <div className="bg-black/30 backdrop-blur-sm px-6 py-4 rounded-xl border border-white/5 text-sm font-semibold text-red-100 uppercase tracking-widest">
-                    Special DJ Performance
-                  </div>
-                </div>
-              </div>
-            </motion.div>
+        <section className="tickets-moments">
+          <div className="tickets-shell tickets-moments__grid">
+            <div><p className="tickets-eyebrow">From TEDxAmman 2025</p><h2>Ideas. Music.<br /><span>A shared moment.</span></h2><p>The talks were only part of the story. Music and connection brought the Roman Theatre to life, long after the first idea took the stage.</p><a href="/legacy#in-motion" className="tickets-text-link">Relive the 2025 edition<span aria-hidden="true">↗</span></a></div>
+            <figure><div className="tickets-moments__film"><AmbientVideo src={performances2025[0].video} poster={performances2025[0].poster} description={performances2025[0].description} /></div><figcaption><span>Autostrad, live</span><span>Roman Theatre / 2025</span></figcaption></figure>
           </div>
         </section>
 
@@ -973,14 +829,15 @@ export default function Tickets() {
         )}
 
         {/* ─── Terms & Conditions ─── */}
-        <section id="terms" className="py-24 bg-[#050505] border-t border-zinc-900">
-          <div className="max-w-4xl mx-auto px-6">
-            <h2 className="text-3xl font-bold text-white mb-2">Terms & Conditions</h2>
+        <section id="terms" className="tickets-terms">
+          <div className="tickets-shell">
+            <p className="tickets-eyebrow">Before you book</p>
+            <h2>Terms & Conditions</h2>
             <p className="text-gray-400 text-sm mb-10">The holder of this ticket abides by the terms below when issuing, using, or attempting to use the ticket. Please read carefully before completing your reservation.</p>
 
             <div className="space-y-8">
-              <div>
-                <h3 className="text-ted-red font-bold uppercase tracking-widest text-sm mb-4 border-b border-ted-red/20 pb-2">General</h3>
+              <details className="tickets-policy">
+                <summary>General<span aria-hidden="true">+</span></summary>
                 <ul className="list-disc pl-5 space-y-2 text-sm text-gray-300 leading-relaxed marker:text-zinc-600">
                   <li>Age limit: 12+.</li>
                   <li>Ticket resale is strictly prohibited.</li>
@@ -996,25 +853,25 @@ export default function Tickets() {
                   <li>No animals or pets allowed.</li>
                   <li>By booking this ticket, you acknowledge and accept the TEDxAmman website Terms & Conditions.</li>
                 </ul>
-              </div>
+              </details>
 
-              <div>
-                <h3 className="text-ted-red font-bold uppercase tracking-widest text-sm mb-4 border-b border-ted-red/20 pb-2">Entry Policy</h3>
+              <details className="tickets-policy">
+                <summary>Entry Policy<span aria-hidden="true">+</span></summary>
                 <ul className="list-disc pl-5 space-y-2 text-sm text-gray-300 leading-relaxed marker:text-zinc-600">
                   <li>Organizers may refuse entry or eject any person whose behavior affects others' enjoyment, breaches peace, or refuses security checks.</li>
                   <li>No re-entry for security reasons.</li>
                   <li>Each barcode admits one entry per scan; unauthorized duplication may prevent admittance.</li>
                   <li>Wristbands provided at entry must be worn at all times; removal may result in ejection without compensation.</li>
                 </ul>
-              </div>
+              </details>
 
-              <div>
-                <h3 className="text-ted-red font-bold uppercase tracking-widest text-sm mb-4 border-b border-ted-red/20 pb-2">Security</h3>
+              <details className="tickets-policy">
+                <summary>Security<span aria-hidden="true">+</span></summary>
                 <ul className="list-disc pl-5 space-y-2 text-sm text-gray-300 leading-relaxed marker:text-zinc-600">
                   <li>Body and bag searches are a condition of entry.</li>
                   <li>Prohibited items include (not limited to): illegal substances, weapons, sharp tools, flammables, laser pens, large bags, glass, outside food/drinks, professional cameras, drones.</li>
                 </ul>
-              </div>
+              </details>
 
               <div className="pt-6 border-t border-zinc-800">
                 <p className="text-gray-400 text-sm"><strong>Event Organizer:</strong> TEDxAmman</p>
@@ -1519,8 +1376,9 @@ export default function Tickets() {
 
         {/* Seating Map Fullscreen Modal */}
         {showMapModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/95 backdrop-blur-md" onClick={() => setShowMapModal(false)}>
+          <div ref={mapDialogRef} role="dialog" aria-modal="true" aria-labelledby="tickets-map-dialog-title" className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/95 backdrop-blur-md" onClick={() => setShowMapModal(false)}>
             <button
+              aria-label="Close seating map"
               className="absolute top-6 right-6 text-white/50 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-full transition-colors z-10"
               onClick={(e) => { e.stopPropagation(); setShowMapModal(false); }}
             >
@@ -1534,7 +1392,7 @@ export default function Tickets() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="bg-zinc-900 p-4 border-b border-zinc-800 flex justify-between items-center">
-                <h3 className="text-white font-bold uppercase tracking-widest text-sm flex items-center gap-2">
+                <h3 id="tickets-map-dialog-title" className="text-white font-bold uppercase tracking-widest text-sm flex items-center gap-2">
                   <FiMap className="text-ted-red" /> Roman Theater Seating Map
                 </h3>
               </div>

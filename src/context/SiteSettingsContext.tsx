@@ -1,4 +1,4 @@
-import { CONFERENCE_2027_DRAFT, CONFERENCE_2027_PILLARS } from '../content/conference2027';
+import { CONFERENCE_2027_DRAFT, CONFERENCE_2027_PILLARS, withPublished2027Content } from '../content/conference2027';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 // ─── TEDxAmman 2027 Pillar Type ──────────────────────────────────────────────
@@ -68,16 +68,14 @@ export interface PageControl {
 
 const DEFAULT_SITE_SETTINGS: SiteSettings = {
   comingSoonMode: false,
-  // The exact date is intentionally absent from the public bundle. The public
-  // settings service supplies it only after surprise mode is disabled.
-  conferenceDate: '2027-01-01T09:00:00+03:00',
-  conferenceTimezone: 'Asia/Amman',
-  themeName: 'To Be Announced',
-  themeTagline: 'A new idea is taking shape.',
-  themeDetails: 'The TEDxAmman conference theme will be announced soon.',
-  dateSurpriseMode: true,
+  conferenceDate: CONFERENCE_2027_DRAFT.conferenceDate,
+  conferenceTimezone: CONFERENCE_2027_DRAFT.conferenceTimezone,
+  themeName: CONFERENCE_2027_DRAFT.themeName,
+  themeTagline: CONFERENCE_2027_DRAFT.themeTagline,
+  themeDetails: CONFERENCE_2027_DRAFT.themeDetails,
+  dateSurpriseMode: CONFERENCE_2027_DRAFT.dateSurpriseMode,
   dateSurpriseText: '2027 · The Countdown Begins',
-  venueName: 'Roman Theatre, Downtown Amman',
+  venueName: CONFERENCE_2027_DRAFT.venueName,
   venueUrl: 'https://maps.google.com/?q=Roman+Theatre+Amman+Jordan',
   contactEmail: 'contact@tedxamman.org',
   livestreamEnabled: false,
@@ -99,9 +97,9 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
   // Phase 14
   activeEdition: '2027',
   tedGlobalIdeaSearchLabel: null,
-  pillarsJson: null,
-  doorsOpen: '12:00 PM',
-  doorsClose: '11:45 PM',
+  pillarsJson: CONFERENCE_2027_PILLARS,
+  doorsOpen: null,
+  doorsClose: null,
   statusVolunteerApplications: 'CLOSED',
 };
 
@@ -114,7 +112,7 @@ interface SiteSettingsContextValue {
 
 export const SiteSettingsContext = createContext<SiteSettingsContextValue | undefined>(undefined);
 
-const normalizeSettings = (value: Partial<SiteSettings> | null | undefined): SiteSettings => ({
+const normalizeSettings = (value: Partial<SiteSettings> | null | undefined): SiteSettings => withPublished2027Content({
   ...DEFAULT_SITE_SETTINGS,
   ...(value || {}),
   // Replace the retired general-inquiries address and local QA placeholder.
@@ -122,7 +120,7 @@ const normalizeSettings = (value: Partial<SiteSettings> | null | undefined): Sit
   contactEmail: !value?.contactEmail || ['info@tedxamman.org', 'info@example.test'].includes(value.contactEmail.trim().toLowerCase())
     ? DEFAULT_SITE_SETTINGS.contactEmail : value.contactEmail,
   comingSoonMode: Boolean(value?.comingSoonMode),
-  dateSurpriseMode: value?.dateSurpriseMode !== undefined ? Boolean(value.dateSurpriseMode) : true,
+  dateSurpriseMode: value?.dateSurpriseMode !== undefined ? Boolean(value.dateSurpriseMode) : DEFAULT_SITE_SETTINGS.dateSurpriseMode,
   livestreamEnabled: Boolean(value?.livestreamEnabled),
   announcementEnabled: Boolean(value?.announcementEnabled),
   statusSpeakerNominations: ['OPEN', 'CLOSED'].includes(value?.statusSpeakerNominations as string) ? (value?.statusSpeakerNominations as 'OPEN' | 'CLOSED') : 'CLOSED',
@@ -221,7 +219,11 @@ export const SiteSettingsProvider = ({ children }: { children: ReactNode }) => {
     document.addEventListener('visibilitychange', refreshVisibleSettings);
 
     return () => {
-      pending.current?.abort();
+      // StrictMode immediately mounts the effects again in development.
+      // Release the aborted request before that refresh checks for work in flight.
+      const request = pending.current;
+      pending.current = null;
+      request?.abort();
       window.clearInterval(intervalId);
       window.removeEventListener('focus', refreshVisibleSettings);
       window.removeEventListener('storage', refreshAfterAdminChange);

@@ -1,10 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Loader2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchNetlifyFunction } from '../utils/api';
 import './SponsorCallRequest.css';
 
-export default function SponsorCallRequest() {
+type SponsorCallRequestProps = {
+  label?: string;
+  className?: string;
+};
+
+export default function SponsorCallRequest({
+  label = 'Request a call',
+  className = 'ted-action px-8 py-3.5 font-semibold inline-flex items-center gap-2',
+}: SponsorCallRequestProps) {
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const pending = useRef(false);
@@ -41,21 +50,21 @@ export default function SponsorCallRequest() {
     finally { window.clearTimeout(timeout); pending.current = false; setSending(false); }
   };
   return <>
-    <button ref={trigger} type="button" className="ted-action px-8 py-3.5 font-semibold inline-flex items-center gap-2" onClick={() => {
+    <button ref={trigger} type="button" className={className} aria-haspopup="dialog" onClick={() => {
       requestKey.current = crypto.randomUUID(); setSuccess(false); setError(''); setOpen(true); dialog.current?.showModal();
-    }}><span className="ted-action-label">Request a call</span><ArrowUpRight size={18} aria-hidden="true" /></button>
-    <dialog ref={dialog} className="sponsor-call-dialog" aria-labelledby="sponsor-call-title" onCancel={event => { if (pending.current) event.preventDefault(); }} onClose={() => { setOpen(false); trigger.current?.focus(); }} onClick={event => { if (event.target === dialog.current) close(); }}>
+    }}><span className="ted-action-label">{label}</span><ArrowUpRight size={18} aria-hidden="true" /></button>
+    <dialog ref={dialog} className="sponsor-call-dialog" aria-labelledby={titleId} onCancel={event => { if (pending.current) event.preventDefault(); }} onClose={() => { setOpen(false); trigger.current?.focus(); }} onClick={event => { if (event.target === dialog.current) close(); }}>
       {open && <div className="sponsor-call-content">
         <button type="button" aria-label="Close call request" className="sponsor-call-close" disabled={sending} onClick={close}><X size={20} /></button>
         <p className="sponsor-call-eyebrow">TEDxAmman / Partnerships</p>
         {success ? <div className="sponsor-call-success" role="status">
           <span className="sponsor-call-check"><Check size={28} /></span>
-          <h2 id="sponsor-call-title">The conversation <span>starts here.</span></h2>
+          <h2 id={titleId}>The conversation <span>starts here.</span></h2>
           <p>Your request is with our team. A confirmation email is on its way to <strong>{email}</strong>.</p>
           <p>We’ll get in touch to arrange a call. If the email doesn’t arrive, check your spam folder or contact <a href="mailto:sponsorship@tedxamman.org">sponsorship@tedxamman.org</a>.</p>
           <button className="ted-action px-7 py-3" type="button" onClick={close}><span className="ted-action-label">Back to partnerships</span><ArrowUpRight size={17} /></button>
         </div> : <>
-          <h2 id="sponsor-call-title">Let’s talk <span>possibilities.</span></h2>
+          <h2 id={titleId}>Let’s talk <span>possibilities.</span></h2>
           <p className="sponsor-call-intro">Tell us a little about your organization. Our partnerships team will contact you to arrange a call.</p>
           <form onSubmit={submit} className="sponsor-call-form" aria-busy={sending}>
             <fieldset disabled={sending}>

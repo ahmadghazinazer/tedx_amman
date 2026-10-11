@@ -41,6 +41,13 @@ jobs:
       - name: Build production application
         run: npm run build
 
+      - name: Build and validate Cloudflare backend
+        run: |
+          npm run cloudflare:bundle
+          npm run cloudflare:types
+          npm run cloudflare:check
+          npm run cloudflare:test
+
       - name: Check initial JavaScript budget
         run: npm run check:performance
 

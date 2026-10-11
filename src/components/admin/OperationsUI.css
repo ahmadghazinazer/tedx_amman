@@ -28,8 +28,8 @@
 .ops-tag {display:inline-flex;align-items:center;gap:5px;border:1px solid #ffffff20;border-radius:5px;font-size:10px;color:#b7b7be;padding:4px 7px;white-space:nowrap;}
 .ops-tag-red {color:#ff8c82;border-color:#e62b1e44;background:#e62b1e09;}
 .ops-error {padding:14px;border:1px solid #e62b1e55;border-radius:8px;background:#e62b1e0a;font-size:12px;line-height:1.8;}
-.ops-dialog {color:#eee;background:radial-gradient(ellipse at top right,#e62b1e0e,transparent 65%),#0b0b0d;border:1px solid #ffffff24;border-radius:14px;width:min(640px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:26px;overflow-y:auto;}
-.ops-dialog::backdrop {background:#000b;backdrop-filter:blur(5px);}
+.ops-dialog {color:#eee;background:radial-gradient(ellipse at top right,#e62b1e0e,transparent 65%),#0b0b0d;border:1px solid #ffffff24;border-radius:14px;width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px);padding:26px;overflow-y:auto;}
+.ops-dialog::backdrop {background:#000b;-webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);}
 .ops-dialog h2 {font-size:24px;font-weight:700;letter-spacing:-.035em;}
 .ops-dialog-grid {display:grid;grid-template-columns:1fr 1fr;gap:16px;}
 .ops-list-row {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-top:1px solid #ffffff10;}
@@ -44,7 +44,17 @@
 @media(max-width:390px){.ops-directory{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.admin-shell *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .ops-search-dialog {width:min(680px,calc(100% - 24px));margin:12vh auto auto;padding:0;border:1px solid #ffffff20;border-radius:12px;background:#111113;color:white;box-shadow:0 25px 100px #0009;}
-.ops-search-dialog::backdrop{background:#000b;backdrop-filter:blur(4px);}
+.ops-search-dialog::backdrop{background:#000b;-webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);}
 .ops-search-dialog button:focus-visible {outline:2px solid #eb0028;outline-offset:-2px;}
 
 .ops-dialog .ops-eyebrow{scroll-margin-top:20px;}
+
+@media (max-width: 1023px) {
+  .admin-shell > div > header > div:first-child { min-width: 0; flex: 1; gap: 8px; }
+  .admin-shell > div > header > div:first-child > div { min-width: 0; }
+  .admin-shell > div > header h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .admin-shell > div > header > div:last-child { flex-shrink: 0; gap: 4px; }
+  .admin-shell > div > header button { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+  .admin-shell aside nav a, .ops-button { min-height: 44px; }
+  .ops-dialog button[aria-label] { min-width: 44px; min-height: 44px; }
+}

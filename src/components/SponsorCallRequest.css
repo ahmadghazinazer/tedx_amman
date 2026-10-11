@@ -1,4 +1,4 @@
-.sponsor-call-dialog{width:min(640px,calc(100% - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #343030;border-radius:16px;background:#0b0b0b;color:#f5f5f5;box-shadow:0 28px 90px #0009;overflow:auto;text-align:left}
+.sponsor-call-dialog{width:min(640px,calc(100% - 32px));max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #343030;border-radius:16px;background:#0b0b0b;color:#f5f5f5;box-shadow:0 28px 90px #0009;overflow:auto;text-align:left}
 .sponsor-call-dialog::backdrop{background:#000b;backdrop-filter:blur(8px)}
 .sponsor-call-content{position:relative;padding:36px;background:radial-gradient(ellipse at top right,#e62b1e12,transparent 60%)}
 .sponsor-call-close{position:absolute;right:16px;top:16px;padding:9px;border-radius:50%;color:#bbb;border:1px solid #333;transition:color .2s,border-color .2s}

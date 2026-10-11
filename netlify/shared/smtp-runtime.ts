@@ -85,7 +85,7 @@ export const createSecureTransporter = (config: Pick<SmtpRuntimeConfig, 'host' |
       if (typeof mail.data.html === 'string') {
         const presentation = prepareEmailPresentation(mail.data.html, mail.data.subject || 'TEDxAmman');
         mail.data.html = presentation.html;
-        if (!mail.data.text) mail.data.text = presentation.text;
+        mail.data.text = presentation.text;
       }
       // Legacy callers may still pass the environment sender. The authenticated
       // mailbox is the authority for every send, including raw sponsorship mail.

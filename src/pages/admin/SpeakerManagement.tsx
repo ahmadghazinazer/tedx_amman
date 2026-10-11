@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useSiteSettings } from '../../context/SiteSettingsContext';
+import PotentialSpeakersPanel from '../../components/admin/PotentialSpeakersPanel';
 import SpeakerNominationsPanel from '../../components/admin/SpeakerNominationsPanel';
 
 export interface SpeakerRecord {
@@ -627,6 +628,7 @@ export default function SpeakerManagement() {
 
   return (
     <div className="space-y-8 pb-16">
+      <PotentialSpeakersPanel />
       {/* ─── Header & Top Actions ────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#111116] p-6 rounded-2xl border border-white/10 shadow-xl">
         <div>
@@ -635,11 +637,11 @@ export default function SpeakerManagement() {
               <Mic className="w-5 h-5" />
             </span>
             <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              Speaker Management Studio
+              Confirmed Speaker Studio
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-gray-400">
-            Curate and manage TEDxAmman 2027 official speakers with the unified Canvas Portrait Studio.
+            Curate and manage confirmed TEDxAmman speakers with the unified Canvas Portrait Studio.
           </p>
         </div>
 

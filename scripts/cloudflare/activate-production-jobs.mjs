@@ -1,0 +1,42 @@
+import {readFile,writeFile,unlink} from 'node:fs/promises';
+import {homedir} from 'node:os';
+import {join} from 'node:path';
+import {spawn} from 'node:child_process';
+if(!process.argv.includes('--activate'))throw new Error('Explicit --activate required.');
+const directory=join(homedir(),'.config/tedx-cloudflare');
+const c=JSON.parse(await readFile(join(directory,'credentials.json'),'utf8'));
+const receipt=JSON.parse(await readFile('.cloudflare/netlify-scheduler-handoff.json','utf8'));
+if(!receipt.complete||receipt.schedulesEnabled!==false||Date.now()-Date.parse(receipt.checkedAt)<60000)throw new Error('Verified Netlify stop plus one minute to drain old scheduled invocations required.');
+const cli=JSON.parse(await readFile(join(homedir(),'Library/Preferences/netlify/config.json'),'utf8'));
+const n=await fetch(`https://api.netlify.com/api/v1/sites/${receipt.siteId||'81fb29f0-4eb1-4592-883b-ebad019f3240'}`,{headers:{Authorization:`Bearer ${cli.users[cli.userId].auth.token}`}});
+const site=await n.json();
+if(!n.ok||!(site.disabled||site.published_deploy?.function_schedules?.length===0))throw new Error('Old Netlify execution is not stopped.');
+const headers={Authorization:`Bearer ${c.api_token}`};
+async function api(path){const r=await fetch('https://api.cloudflare.com/client/v4/'+path,{headers});const data=await r.json();if(!r.ok||!data.success)throw new Error(`Cloudflare verification failed: ${r.status}`);return data.result;}
+const subscriptions=await api(`accounts/${c.account_id}/subscriptions`);
+if(!subscriptions.some(s=>s.rate_plan?.id==='free'&&s.price===0))throw new Error('Workers Free plan required.');
+const names=JSON.parse(await readFile('.cloudflare/environment-inventory.json','utf8')).productionNames.sort();
+const settingsPath=`accounts/${c.account_id}/workers/scripts/tedxamman/settings`;
+const before=await api(settingsPath);
+if(JSON.stringify(before.bindings.filter(b=>b.type==='secret_text').map(b=>b.name).sort())!==JSON.stringify(names))throw new Error('Original production secret inventory mismatch.');
+const health=await(await fetch('https://tedxamman.org/__health')).json();
+if(health.platform!=='cloudflare'||health.previewReadOnly)throw new Error('Live Cloudflare production required.');
+const config=JSON.parse(await readFile('wrangler.jsonc','utf8'));config.env.production.vars.CF_RUN_SCHEDULES='true';
+const temporary='wrangler.activation.jsonc';
+await writeFile(temporary,JSON.stringify(config,null,2));
+try{
+ const child=spawn(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--env','production','--config',temporary],{stdio:['ignore','pipe','pipe'],env:{...process.env,CLOUDFLARE_API_TOKEN:c.api_token,CLOUDFLARE_ACCOUNT_ID:c.account_id,WRANGLER_SEND_METRICS:'false'}});
+ child.stdout.resume();child.stderr.resume();
+ const code=await new Promise((resolve,reject)=>{child.on('error',reject);child.on('exit',resolve);});
+ if(code!==0)throw new Error(`Production job activation exited ${code}. Keep Netlify disabled until reconciled.`);
+ const after=await api(settingsPath);
+ if(JSON.stringify(after.bindings.filter(b=>b.type==='secret_text').map(b=>b.name).sort())!==JSON.stringify(names)||after.bindings.find(b=>b.name==='CF_RUN_SCHEDULES')?.text!=='true')throw new Error('Activated bindings verification failed.');
+ const schedules=await api(`accounts/${c.account_id}/workers/scripts/tedxamman/schedules`);
+ const expected=['* * * * *','0 * * * *','17 2 * * *'].sort();
+ if(JSON.stringify(schedules.schedules.map(s=>s.cron).sort())!==JSON.stringify(expected))throw new Error('Production cron inventory mismatch.');
+ const live=await(await fetch('https://tedxamman.org/__health')).json();
+ if(live.platform!=='cloudflare'||!live.scheduledJobsEnabled||live.previewReadOnly)throw new Error('Live schedule activation not confirmed.');
+ await writeFile('wrangler.jsonc',JSON.stringify(config,null,2)+'\n');
+ await writeFile('.cloudflare/production-scheduler-activation.json',JSON.stringify({checkedAt:new Date().toISOString(),worker:'tedxamman',originalSecretBindings:names.length,netlifyExecutionStopped:true,schedules:expected,schedulesEnabled:true,subscriptionPrice:0,health:live},null,2));
+ console.log('Cloudflare production schedules enabled: three original cron expressions, 23 original secrets preserved, Workers Free.');
+}finally{await unlink(temporary);}

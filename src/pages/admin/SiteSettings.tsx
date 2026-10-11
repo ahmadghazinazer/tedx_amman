@@ -65,7 +65,7 @@ export default function SiteSettingsPage() {
 
   const previewSettings = useMemo<SiteSettings>(() => ({
     ...form,
-    conferenceDate: `${conferenceDate}T09:00:00+03:00`,
+    conferenceDate: `${conferenceDate}T00:00:00+03:00`,
   }), [form, conferenceDate]);
 
   const updateField = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
@@ -116,17 +116,6 @@ export default function SiteSettingsPage() {
       venueUrl: 'https://maps.google.com/?q=Roman+Theatre+Amman+Jordan',
     }));
     setMessage('Roman Theatre restored in this form. Select Save Changes to publish it.');
-    setError('');
-  };
-
-  const keepThemePrivate = () => {
-    setForm((current) => ({
-      ...current,
-      themeName: 'To Be Announced',
-      themeTagline: 'A new chapter is taking shape.',
-      themeDetails: 'The TEDxAmman 2027 conference theme will be announced through the official TEDxAmman channels.',
-    }));
-    setMessage('Private-theme wording restored in this form. Select Save Changes to publish it.');
     setError('');
   };
 
@@ -554,7 +543,7 @@ export default function SiteSettingsPage() {
             <div className="text-xs text-gray-400 mt-1">
               {previewSettings.dateSurpriseMode
                 ? '✨ Hype mode active: Exact date is kept secret across all public pages, schedules, and chatbot.'
-                : 'Asia/Amman timezone · 9:00 AM default start time'}
+                : 'Asia/Amman timezone · Calendar date only; programme timings to follow'}
             </div>
           </div>
         </section>
@@ -564,13 +553,7 @@ export default function SiteSettingsPage() {
           <div className="flex items-center gap-2 text-white font-bold">
             <Palette size={18} className="text-ted-red" /> Conference Theme
           </div>
-          <button
-            type="button"
-            onClick={keepThemePrivate}
-            className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs font-bold text-zinc-300 transition-colors hover:border-ted-red/60 hover:text-white"
-          >
-            <EyeOff size={14} /> Keep 2027 theme private
-          </button>
+          <p className="text-xs text-gray-400">Beyond Why is the announced 2027 theme. Keep the published theme, pillars and event details consistent across the website and emails.</p>
           <div>
             <label htmlFor="theme-name" className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Theme name</label>
             <input
@@ -579,7 +562,7 @@ export default function SiteSettingsPage() {
               maxLength={160}
               value={form.themeName}
               onChange={(event) => updateField('themeName', event.target.value)}
-              placeholder="To Be Announced"
+              placeholder="BEYOND WHY"
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-white outline-none focus:border-ted-red transition-colors"
             />
           </div>
@@ -820,7 +803,7 @@ export default function SiteSettingsPage() {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(230,43,30,0.16),_transparent_58%)]" />
           <div className="relative">
             <div className="text-xs font-bold uppercase tracking-[0.25em] text-ted-red">TEDxAmman {getConferenceYear(previewSettings)}</div>
-            <h2 className="text-3xl sm:text-5xl font-black text-white mt-4">{form.themeName || 'To Be Announced'}</h2>
+            <h2 className="text-3xl sm:text-5xl font-black text-white mt-4">{form.themeName || BEYOND_WHY_DEFAULTS.themeName}</h2>
             <p className="text-gray-400 mt-3">{form.themeTagline}</p>
           </div>
         </div>
@@ -876,7 +859,7 @@ export default function SiteSettingsPage() {
                   ) : (
                     <>
                       <div className="text-xs font-black uppercase tracking-[0.28em] text-ted-red">TEDxAmman {getConferenceYear(previewSettings)}</div>
-                      <h2 className="mt-5 text-5xl font-black leading-none">{previewSettings.themeName || 'To Be Announced'}</h2>
+                      <h2 className="mt-5 text-5xl font-black leading-none">{previewSettings.themeName || BEYOND_WHY_DEFAULTS.themeName}</h2>
                       <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-zinc-400">{previewSettings.themeTagline}</p>
                       <div className="mt-7 text-sm font-bold">{formatConferenceDate(previewSettings)}</div>
                       <div className="mt-2 text-xs text-zinc-500">{previewSettings.venueName}</div>

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiChevronLeft, FiChevronRight, FiPlus, FiSearch, FiX, FiYoutube } from 'react-icons/fi';
 import { SEO } from '../components/SEO';
@@ -29,10 +29,12 @@ import galaGuests from '../assets/gallery/29.jpg?optimized';
 import autostrad from '../assets/slideshow/slide7.jpg?optimized';
 import { AmbientVideo } from '../components/AmbientVideo';
 import { performances2025 } from '../content/performances2025';
+import { newFilms2025 } from '../content/eventFilms2025';
+import { EventFilmGallery } from '../components/EventFilmGallery';
 import './Legacy2025.css';
 
 type StageFilter = 'all' | 'main' | 'gis';
-const archiveSections = [['The story', 'story'], ['Who was in the room', 'in-the-room'], ['Speakers & talks', 'talks'], ['Global Idea Search', 'global-idea-search'], ['The hosts', 'hosts'], ['The Afters', 'afters'], ['In pictures', 'moments']];
+const archiveSections = [['The story', 'story'], ['Who was in the room', 'in-the-room'], ['Speakers & talks', 'talks'], ['Global Idea Search', 'global-idea-search'], ['The hosts', 'hosts'], ['The Afters', 'afters'], ['In motion', 'in-motion'], ['In pictures', 'moments']];
 const archiveSpeakers = [
   ...gridSpeakers.map(speaker => ({ ...speaker, stage: 'main' as const })),
   ...globalIdeaSearchSpeakers.map(speaker => ({ ...speaker, stage: 'gis' as const })),
@@ -82,13 +84,36 @@ export default function Legacy2025() {
   const [showAllMoments, setShowAllMoments] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
   const photoDialog = useRef<HTMLDialogElement>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  useEffect(() => {
+    if (!photoOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    photoDialog.current?.showModal();
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [photoOpen]);
+  const speakerDialog = useRef<HTMLDialogElement>(null);
+  const speakerTrigger = useRef<HTMLButtonElement | null>(null);
+  const [selectedSpeaker, setSelectedSpeaker] = useState<(typeof archiveSpeakers)[number] | null>(null);
+  useEffect(() => {
+    if (!selectedSpeaker) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    speakerDialog.current?.showModal();
+    if (speakerDialog.current) speakerDialog.current.scrollTop = 0;
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [selectedSpeaker]);
+  const openSpeaker = (speaker: (typeof archiveSpeakers)[number], trigger: HTMLButtonElement) => {
+    speakerTrigger.current = trigger;
+    setSelectedSpeaker(speaker);
+  };
   const filteredSpeakers = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
     return archiveSpeakers.filter(speaker => (stage === 'all' || speaker.stage === stage)
       && (language === 'all' || speaker.talk?.language === language)
       && (!search || [speaker.name, speaker.title, speaker.description, speaker.talk?.title, speaker.talk?.topic, ...(speaker.talk?.tags ?? [])].join(' ').toLocaleLowerCase().includes(search)));
   }, [stage, language, query]);
-  const openPhoto = (index: number) => { setPhotoIndex(index); photoDialog.current?.showModal(); };
+  const openPhoto = (index: number) => { setPhotoIndex(index); setPhotoOpen(true); };
   const changePhoto = (direction: number) => setPhotoIndex(index => (index + direction + moments.length) % moments.length);
 
   return (
@@ -149,7 +174,7 @@ export default function Legacy2025() {
 
         <section id="talks" className="archive-section archive-talks" aria-labelledby="archive-talks-title">
           <div className="archive-shell">
-            <div className="archive-section-head"><div><p className="archive-eyebrow">The voices of 2025</p><h2 id="archive-talks-title">Meet the minds.<br /><span>Explore the ideas.</span></h2></div><p className="archive-prose">Discover all {archiveSpeakers.length} talks from the main stage and TED Global Idea Search. Select a portrait or name to expand the speaker’s story, then watch their talk on YouTube.</p></div>
+            <div className="archive-section-head"><div><p className="archive-eyebrow">The voices of 2025</p><h2 id="archive-talks-title">Meet the minds.<br /><span>Explore the ideas.</span></h2></div><p className="archive-prose">Discover all {archiveSpeakers.length} talks from the main stage and TED Global Idea Search. Select a speaker to discover their story and the idea they brought to the stage, then watch their talk on YouTube.</p></div>
             <div className="archive-tools">
               <div className="archive-filters" aria-label="Filter by stage">{([['all', `All ${archiveSpeakers.length}`], ['main', `Main stage ${gridSpeakers.length}`], ['gis', `Global Idea Search ${globalIdeaSearchSpeakers.length}`]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={stage === value} onClick={() => setStage(value)}>{label}</button>)}</div>
               <div className="archive-search-row"><label className="archive-search"><FiSearch aria-hidden="true" /><span className="sr-only">Search speakers, talks or topics</span><input type="search" placeholder="Search speakers, talks or topics" value={query} onChange={event => setQuery(event.target.value)} /></label><label className="archive-language"><span className="sr-only">Talk language</span><select value={language} onChange={event => setLanguage(event.target.value)}><option value="all">All languages</option><option value="English">English</option><option value="Arabic">Arabic</option></select></label></div>
@@ -159,10 +184,12 @@ export default function Legacy2025() {
               {filteredSpeakers.map(speaker => {
                 const videoUrl = youtubeLink(speaker.videoUrl);
                 return <article key={speaker.id} className="archive-speaker-card">
-                  <details className="archive-speaker-details">
-                    <summary><div className="archive-speaker-portrait"><img src={speaker.image} alt={speaker.name} loading="lazy" decoding="async" width="640" height="640" /><span>{speaker.stage === 'main' ? 'Main stage' : 'Global Idea Search'}</span></div><div className="archive-speaker-summary"><h3>{speaker.name}</h3><p>{speaker.title}</p><span className="archive-expand-label">About the speaker <FiPlus aria-hidden="true" /></span></div></summary>
-                    <div className="archive-speaker-bio"><h4>The speaker</h4><p>{speaker.description}</p>{speaker.talk && <><h4>The idea</h4><p>{speaker.talk.description}</p><div className="archive-tags">{speaker.talk.tags.map(tag => <span key={tag}>{tag}</span>)}</div></>}{speaker.website && <a className="archive-text-link" href={speaker.website} target="_blank" rel="noopener noreferrer">Explore their work</a>}</div>
-                  </details>
+                  <button type="button" className="archive-speaker-portrait" aria-label={`About ${speaker.name}`} aria-haspopup="dialog" onClick={event => openSpeaker(speaker, event.currentTarget)}><img src={speaker.image} alt={speaker.name} loading="lazy" decoding="async" width="640" height="640" /><span>{speaker.stage === 'main' ? 'Main stage' : 'Global Idea Search'}</span></button>
+                  <div className="archive-speaker-summary">
+                    <h3><button type="button" aria-haspopup="dialog" onClick={event => openSpeaker(speaker, event.currentTarget)}>{speaker.name}</button></h3>
+                    <p>{speaker.title}</p>
+                    <button type="button" className="archive-expand-label" aria-label={`About the speaker: ${speaker.name}`} aria-haspopup="dialog" onClick={event => openSpeaker(speaker, event.currentTarget)}>About the speaker <FiPlus aria-hidden="true" /></button>
+                  </div>
                   <div className="archive-speaker-talk"><p className="archive-talk-meta">{speaker.talk?.language} <span aria-hidden="true">/</span> {speaker.talk?.topic}</p><h4>{speaker.talk?.title ?? speaker.title}</h4>{videoUrl ? <a className="archive-watch" href={videoUrl} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${speaker.name}: ${speaker.talk?.title ?? 'TEDxAmman talk'} on YouTube`}><FiYoutube aria-hidden="true" /> Watch on YouTube</a> : <p className="archive-prose">Recording not yet available.</p>}</div>
                 </article>;
               })}
@@ -190,11 +217,29 @@ export default function Legacy2025() {
           </div>
         </section>
 
+        <section id="in-motion" className="event-film-collection" aria-labelledby="legacy2025-films-title"><div className="event-film-collection__shell"><div className="event-film-collection__heading"><div><p>TEDxAmman 2025 / Beyond the stage</p><h2 id="legacy2025-films-title">An evening of ideas.<br /><span>A community in motion.</span></h2></div><p>From the first welcome to The Afters. Six short films capture the people and moments around the ideas.</p></div><EventFilmGallery films={newFilms2025} /></div></section>
+
         <section id="moments" className="archive-section archive-moments"><div className="archive-shell"><div className="archive-section-head"><div><p className="archive-eyebrow">The people. The place. The feeling.</p><h2>2025,<br /><span>in pictures.</span></h2></div><p className="archive-prose">From the stage to the square, a photographic story of our community. Select any image to view it in full.</p></div><div className="archive-photo-grid">{moments.slice(0, showAllMoments ? moments.length : 6).map((moment, index) => <button type="button" key={moment.title} className="archive-photo" onClick={() => openPhoto(index)} aria-label={`View photo: ${moment.title}`}><img src={moment.image} alt={moment.alt} loading="lazy" decoding="async" width="2048" height="1365" /><span>{moment.title}</span></button>)}</div><div className="archive-gallery-action"><button type="button" className="archive-button archive-button--outline" aria-expanded={showAllMoments} onClick={() => setShowAllMoments(value => !value)}>{showAllMoments ? 'Show selected moments' : `Explore all ${moments.length} photographs`}</button></div></div></section>
 
         <section className="archive-section archive-next"><div className="archive-shell"><p className="archive-eyebrow">The story continues</p><h2>We asked why.<br />Now we look <span>beyond.</span></h2><p className="archive-prose">Discover Beyond Why, the theme of TEDxAmman {year}.</p><Link to="/theme" className="archive-button ted-action"><span className="ted-action-label">Get to know the {year} theme</span></Link></div></section>
       </div>
-      <dialog ref={photoDialog} className="archive-lightbox" aria-labelledby="archive-photo-title" onClick={event => { if (event.target === event.currentTarget) photoDialog.current?.close(); }} onKeyDown={event => { if (event.key === 'ArrowLeft') changePhoto(-1); if (event.key === 'ArrowRight') changePhoto(1); }}>
+      <dialog ref={speakerDialog} className="archive-speaker-dialog" aria-labelledby="archive-speaker-dialog-title" onClose={() => { setSelectedSpeaker(null); speakerTrigger.current?.focus(); }} onClick={event => { if (event.target === event.currentTarget) speakerDialog.current?.close(); }}>
+        {selectedSpeaker && <>
+          <div className="archive-speaker-dialog__toolbar"><p>TEDxAmman 2025 <span>/ The voices</span></p><button type="button" autoFocus aria-label="Close speaker profile" onClick={() => speakerDialog.current?.close()}><FiX aria-hidden="true" /></button></div>
+          <div className="archive-speaker-dialog__layout">
+            <aside className="archive-speaker-dialog__portrait"><img src={selectedSpeaker.image} alt={selectedSpeaker.name} width="640" height="640" /><div><p>{selectedSpeaker.stage === 'main' ? 'Main stage' : 'Global Idea Search'}</p><span>4 October 2025 / Amman</span></div></aside>
+            <div className="archive-speaker-dialog__story">
+              <header><p className="archive-speaker-dialog__eyebrow">The person behind the idea</p><h2 id="archive-speaker-dialog-title">{selectedSpeaker.name}</h2><p className="archive-speaker-dialog__role">{selectedSpeaker.title}</p></header>
+              <section aria-label="Speaker biography"><h3>The speaker</h3><p className="archive-speaker-dialog__bio">{selectedSpeaker.description}</p></section>
+              {selectedSpeaker.talk && <section aria-label="About the talk"><p className="archive-talk-meta">{selectedSpeaker.talk.language} <span aria-hidden="true">/</span> {selectedSpeaker.talk.topic}</p><h3 className="archive-speaker-dialog__idea">{selectedSpeaker.talk.title}</h3><p>{selectedSpeaker.talk.description}</p><div className="archive-tags">{selectedSpeaker.talk.tags.map(tag => <span key={tag}>{tag}</span>)}</div></section>}
+              <div className="archive-speaker-dialog__actions">
+                {youtubeLink(selectedSpeaker.videoUrl) && <a className="archive-watch" href={youtubeLink(selectedSpeaker.videoUrl)} target="_blank" rel="noopener noreferrer"><FiYoutube aria-hidden="true" /> Watch on YouTube</a>}
+              </div>
+            </div>
+          </div>
+        </>}
+      </dialog>
+      <dialog ref={photoDialog} onClose={() => setPhotoOpen(false)} className="archive-lightbox" aria-labelledby="archive-photo-title" onClick={event => { if (event.target === event.currentTarget) photoDialog.current?.close(); }} onKeyDown={event => { if (event.key === 'ArrowLeft') changePhoto(-1); if (event.key === 'ArrowRight') changePhoto(1); }}>
         <div className="archive-lightbox__toolbar"><p id="archive-photo-title">{moments[photoIndex].title} <span>{photoIndex + 1} / {moments.length}</span></p><button type="button" autoFocus aria-label="Close photograph" onClick={() => photoDialog.current?.close()}><FiX aria-hidden="true" /></button></div><img src={moments[photoIndex].image} alt={moments[photoIndex].alt} /><div className="archive-lightbox__controls"><button type="button" aria-label="Previous photograph" onClick={() => changePhoto(-1)}><FiChevronLeft aria-hidden="true" /></button><span>TEDxAmman 2025</span><button type="button" aria-label="Next photograph" onClick={() => changePhoto(1)}><FiChevronRight aria-hidden="true" /></button></div>
       </dialog>
     </>

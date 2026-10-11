@@ -1,0 +1,28 @@
+{
+  "campaignId": "51b23791-40e0-4ba5-858a-4f22ea8d7f47",
+  "originalBatchId": "cfc37a58-c437-4d8f-b1f0-f3d4af7ff921",
+  "originalRecipients": 50,
+  "initiallyEligible": 46,
+  "initiallyExcluded": 4,
+  "completedAt": "2026-10-05T10:44:15.115Z",
+  "statuses": {
+    "SENT": 44,
+    "SKIPPED": 2
+  },
+  "originalCodesReused": true,
+  "newTokensCreated": 0,
+  "totalExcluded": 6,
+  "sentMailVerification": {
+    "verifiedSentReminders": 44,
+    "mismatchedOriginalCodesOrLinks": 0,
+    "duplicateRecipients": 0
+  },
+  "databaseVerification": {
+    "sentDistinctRecipients": 44,
+    "sentToAlreadyBookedCandidates": 0,
+    "sentToAlreadyUsedTokens": 0,
+    "missingDeliveryLogs": 0,
+    "outsideOriginalCohort": 0,
+    "replacedOriginalInvitations": 0
+  }
+}

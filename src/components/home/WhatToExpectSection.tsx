@@ -64,7 +64,7 @@ const WhatToExpectSection = () => {
                         </span>
                         <span className="flex items-center gap-2">
                             <svg className="w-5 h-5 text-ted-red" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                            Doors: {settings.doorsOpen || '12:00 PM'} | Ends: {settings.doorsClose || '11:45 PM'}
+                            Doors: {settings.doorsOpen || 'To follow'} | Ends: {settings.doorsClose || 'To follow'}
                         </span>
                     </div>
                 </motion.div>

@@ -9,13 +9,28 @@ type AmbientVideoProps = {
   description: string;
   className?: string;
   priority?: boolean;
+  paused?: boolean;
+  loop?: boolean;
+  restartKey?: number;
+  onEnded?: () => void;
+  onUnavailable?: (reason: 'autoplay' | 'error') => void;
 };
 
 /** Silent atmosphere footage: download and play only while visible. */
-export function AmbientVideo({ src, mobileSrc, poster, mobilePoster, description, className = '', priority = false }: AmbientVideoProps) {
+export function AmbientVideo({ src, mobileSrc, poster, mobilePoster, description, className = '', priority = false, paused = false, loop = true, restartKey, onEnded, onUnavailable }: AmbientVideoProps) {
   const container = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  const pauseRequested = useRef(paused);
+  const syncPlayback = useRef<(() => void) | null>(null);
+  const unavailable = useRef(onUnavailable);
+  unavailable.current = onUnavailable;
+  useEffect(() => {
+    if (restartKey === undefined || !video.current) return;
+    video.current.currentTime = 0;
+    syncPlayback.current?.();
+  }, [restartKey]);
+  useEffect(() => { pauseRequested.current = paused; syncPlayback.current?.(); }, [paused]);
 
   useEffect(() => {
     const element = video.current;
@@ -40,10 +55,11 @@ export function AmbientVideo({ src, mobileSrc, poster, mobilePoster, description
         setPlaying(false);
         return;
       }
-      if (!visible || document.visibilityState !== 'visible') {
+      if (pauseRequested.current || !visible || document.visibilityState !== 'visible') {
         element.pause();
         return;
       }
+      if (element.ended && !element.loop) return;
       const selected = mobile.matches && mobileSrc ? mobileSrc : src;
       if (element.getAttribute('src') !== selected) {
         setPlaying(false);
@@ -51,10 +67,15 @@ export function AmbientVideo({ src, mobileSrc, poster, mobilePoster, description
         element.load();
       }
       // Browser autoplay/low-power restrictions should leave the photograph visible.
-      void element.play().catch(() => {
-        if (!disposed && visible && element.paused) setPlaying(false);
+      void element.play().catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        if (!disposed && visible && element.paused) {
+          setPlaying(false);
+          if (!pauseRequested.current) unavailable.current?.('autoplay');
+        }
       });
     };
+    syncPlayback.current = update;
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       update();
@@ -66,6 +87,7 @@ export function AmbientVideo({ src, mobileSrc, poster, mobilePoster, description
     connection?.addEventListener('change', update);
     return () => {
       disposed = true;
+      syncPlayback.current = null;
       observer.disconnect();
       document.removeEventListener('visibilitychange', update);
       motion.removeEventListener('change', update);
@@ -83,7 +105,7 @@ export function AmbientVideo({ src, mobileSrc, poster, mobilePoster, description
         {mobilePoster && <source media="(max-width: 767px)" srcSet={mobilePoster} />}
         <img src={poster} alt="" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" />
       </picture>
-      <video ref={video} className={playing ? 'ambient-video__playing' : ''} autoPlay muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} disablePictureInPicture disableRemotePlayback onPlaying={() => setPlaying(true)} onError={() => setPlaying(false)} />
+      <video ref={video} className={playing ? 'ambient-video__playing' : ''} autoPlay muted loop={loop} playsInline preload="none" aria-hidden="true" tabIndex={-1} disablePictureInPicture disableRemotePlayback onPlaying={() => setPlaying(true)} onEnded={onEnded} onError={() => { setPlaying(false); unavailable.current?.('error'); }} />
     </div>
   );
 }

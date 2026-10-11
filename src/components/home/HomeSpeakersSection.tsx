@@ -31,9 +31,10 @@ export default function HomeSpeakersSection() {
   const loading = lineup?.year !== year && !loadError;
 
   useEffect(() => {
+    if (year === 2027) return;
     const controller = new AbortController();
     setLoadError(false);
-    fetch(`/.netlify/functions/admin-speakers?year=${year}`, { signal: controller.signal })
+    fetch(`/.netlify/functions/public-speakers?year=${year}`, { signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error('Unable to load the lineup');
         const data = await response.json();

@@ -9,6 +9,8 @@ import joe from '../assets/speakers/2027/joe.webp';
 import farooq from '../assets/speakers/2027/omar-farooq.webp';
 import hussam from '../assets/speakers/2027/hussam.webp';
 import maan from '../assets/speakers/2027/maan.webp';
+import yasar from '../assets/speakers/2027/yasar.webp';
+import unfpa from '../assets/speakers/2027/unfpa.webp';
 import rawaa from '../assets/speakers/2027/rawaa.webp';
 import ronaldo from '../assets/speakers/2027/ronaldo.webp';
 
@@ -24,8 +26,8 @@ export interface PotentialSpeaker {
   connection: string;
 }
 
-// Editorial proposals only. This list does not grant confirmed/announced status
-// and is deliberately separate from the admin-managed published lineup.
+// Local preview and bundled portrait registry. Live proposals are managed in
+// potential_speakers_2027, separate from the confirmed/announced lineup.
 export const POTENTIAL_SPEAKERS_2027: PotentialSpeaker[] = [
   { id: 'amjad', name: 'Amjad Masad', title: 'Founder & CEO, Replit', image: amjad, pillars: ['tech'], bio: 'Jordanian-born founder and CEO of Replit, an AI-powered software creation platform. His work makes software creation more accessible, helping more people turn their ideas into working products.', connection: 'Turning a question about access to coding into tools that help more people build software.' },
   { id: 'daniela', name: 'Daniela Amodei', title: 'Co-founder & President, Anthropic', image: daniela, pillars: ['tech'], bio: 'Co-founder and President of Anthropic, the company behind Claude. She helps lead an organization developing AI with a focus on safety, reliability and broad benefit.', connection: 'Moving from “Can we build it?” to “How should we build it, and who should benefit?”' },
@@ -37,9 +39,17 @@ export const POTENTIAL_SPEAKERS_2027: PotentialSpeaker[] = [
   { id: 'joe', name: 'Joe Hattab', title: 'Travel filmmaker & documentary storyteller', image: joe, pillars: ['self'], bio: 'Jordanian travel filmmaker and content creator known for cinematic documentaries about people, places and cultures. His storytelling brings audiences closer to communities and experiences around the world.', connection: 'Building understanding across cultures and revealing the people behind unfamiliar places.' },
   { id: 'omar-farooq', name: 'Omar Farooq', title: 'Filmmaker & creator of Omar Tries', image: farooq, pillars: ['self', 'yps'], bio: 'Bahraini filmmaker and content creator known for Omar Tries and documentaries exploring professions, cultures and communities. His work uses direct experience to make unfamiliar stories accessible.', connection: 'Turning discovery into awareness, empathy and attention to stories that often go unheard.' },
   { id: 'hussam', name: 'Hussam Hammo', title: 'Founder & CEO, Tamatem Games', image: hussam, pillars: ['tech'], bio: 'Founder and CEO of Tamatem Games, a mobile games publisher serving Arabic-speaking audiences. He built the business around a gap in Arabic gaming content, connecting international games with the region’s language and culture.', connection: 'Turning an overlooked audience into an opportunity for technology, entrepreneurship and regional innovation.' },
-  { id: 'maan', name: 'Maan Shamayleh', title: 'Co-founder, MENA Coalition for Youth, Peace & Security', image: maan, pillars: ['yps'], bio: 'Co-founder of the MENA Coalition for Youth, Peace and Security. His work connects the international YPS agenda with local participation, regional partnerships and opportunities for young people to help build peace.', connection: 'Turning Resolution 2250 from a policy commitment into participation and a regional youth movement.' },
+  { id: 'yasar', name: 'Dr. Yasar Jarrar', title: 'Managing Partner, Posterity Institute and Secretary General, CSO Network', image: yasar, pillars: ['yps', 'self'], bio: 'A senior strategy advisor focused on public-sector modernisation, technology for development and education. Formerly a partner at Bain & Company and PwC, and founding Executive Dean of the Dubai School of Government.', connection: 'Exploring how better institutions and inclusive leadership create opportunity for people and future generations.' },
   { id: 'rawaa', name: 'Rawaa Al-Jallad', title: 'Technology & AI storyteller', image: rawaa, pillars: ['tech'], bio: 'Technology and AI content creator who simplifies digital tools through storytelling. Her work makes technology easier to understand, helping people explore how it can be useful in everyday life.', connection: 'Turning complex technology into knowledge people can understand, use and create with.' },
   { id: 'ronaldo', name: 'Ronaldo Mouchawar', title: 'Souq.com co-founder · Amazon regional Vice President', image: ronaldo, pillars: ['tech', 'self'], bio: 'Co-founder of Souq.com, acquired by Amazon in 2017, and Vice President at Amazon for the Middle East, Africa and Türkiye. His career connects regional entrepreneurship with technology, building businesses that change how people shop and sell.', connection: 'Turning a gap in the region’s online marketplace into a business connecting local ambition with global opportunity.' },
+  { id: 'unfpa', name: 'UNFPA Representative', title: 'Jordan Country Office or Arab States Regional Office', image: unfpa, pillars: ['yps'], bio: 'A proposed UNFPA voice on meaningful youth participation, protection and inclusive peacebuilding, focusing on young women, community resilience and the Youth, Peace and Security agenda.', connection: 'Bringing youth perspectives into decisions that shape safer, more inclusive communities.' },
 ];
+
+// Keep archived portraits available to the admin dashboard without including
+// archived proposals in the local preview lineup.
+export const POTENTIAL_PORTRAITS_2027: Record<string, string> = {
+  ...Object.fromEntries(POTENTIAL_SPEAKERS_2027.map(speaker => [speaker.id, speaker.image])),
+  maan,
+};
 
 export const POTENTIAL_SPEAKERS_NOTICE = 'These are potential speakers proposed by TEDxAmman for consideration and outreach. Contact or invitations may be planned or underway; participation is not confirmed. A speaker is confirmed only when explicitly announced as a confirmed TEDxAmman 2027 speaker.';

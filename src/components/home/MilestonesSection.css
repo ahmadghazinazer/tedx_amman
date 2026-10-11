@@ -1,0 +1,94 @@
+.home-achievements {
+  position: relative;
+  overflow: hidden;
+  color: #171719;
+  background: radial-gradient(ellipse at 100% 0%, #e62b1e06, transparent 45%), #fff;
+}
+.home-achievements__shell { width: min(1200px, 100% - 64px); margin-inline: auto; }
+.home-achievements__heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: 32px; }
+.home-achievements__eyebrow { margin: 0 0 18px; color: #c72a1d; font-size: 11px; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }
+.home-achievements__eyebrow span { margin-inline: 9px; color: #b0b0b5; }
+.home-achievements h2 { margin: 0; font-size: clamp(36px, 4.6vw, 64px); line-height: 1.06; font-weight: 750; letter-spacing: -.045em; }
+.home-achievements h2 span { color: #e62b1e; }
+.home-achievements__intro { flex: 0 0 290px; }
+.home-achievements__intro > p { margin: 0 0 10px; font-size: 16px; line-height: 1.65; color: #66666d; }
+.home-achievements__link { display: inline-flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 44px; padding-block: 9px; border-bottom: 1px solid #e62b1e65; color: inherit; font-size: 13px; line-height: 1.5; font-weight: 650; text-decoration: none; transition: color .25s, border-color .25s; }
+.home-achievements__link svg { flex-shrink: 0; width: 17px; height: 17px; color: #e62b1e; transition: transform .25s; }
+.home-achievements__link:hover { color: #c72a1d; border-bottom-color: #e62b1e; }
+.home-achievements__link:hover svg { transform: translate(2px, -2px); }
+.home-achievements__link:focus-visible { outline: 2px solid #e62b1e; outline-offset: 5px; }
+.home-achievements__figures { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 32px; padding-block: 23px; border-top: 1px solid #17171925; border-bottom: 1px solid #17171925; }
+.home-achievements__figures > div { display: flex; flex-direction: column-reverse; align-items: flex-start; justify-content: flex-end; gap: 6px; padding-inline: 26px; border-left: 1px solid #17171918; }
+.home-achievements__figures > div:first-child { padding-left: 0; border-left: 0; }
+.home-achievements__figures > div:last-child { padding-right: 0; }
+.home-achievements__figures dt { max-width: 200px; font-size: 12px; line-height: 1.5; color: #66666d; }
+.home-achievements__figures dd { margin: 0; color: #171719; font-size: clamp(36px, 3.5vw, 48px); font-weight: 700; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.home-achievements__figures dd span { color: #e62b1e; }
+.home-achievements__stories { display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 32px; }
+.home-achievements__story { display: flex; flex-direction: column; align-items: flex-start; padding: 10px 24px 12px 0; }
+.home-achievements__story-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 22px; color: #c72a1d; }
+.home-achievements__story-top span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.home-achievements__story-top svg { width: 24px; height: 24px; stroke-width: 1.5; }
+.home-achievements__category { margin: 0 0 12px; color: #74747a; font-size: 10px; font-weight: 650; letter-spacing: .12em; line-height: 1.5; text-transform: uppercase; }
+.home-achievements h3 { margin: 0 0 16px; font-size: clamp(22px, 2vw, 27px); font-weight: 700; letter-spacing: -.035em; line-height: 1.15; }
+.home-achievements__description { margin: 0 0 20px; font-size: 14px; line-height: 1.8; color: #66666d; }
+.home-achievements__story > .home-achievements__link { margin-top: auto; }
+.home-achievements__setting { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 340px; overflow: hidden; border-radius: 5px; background: #090909; color: #fff; }
+.home-achievements__setting > img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 35%; }
+.home-achievements__setting::before { position: absolute; z-index: -1; inset: 0; content: ''; background: linear-gradient(180deg, #09090905 0%, #09090955 35%, #090909e8 75%, #090909f7); }
+.home-achievements__setting-content { width: 100%; padding: 28px; }
+.home-achievements__setting .home-achievements__category { color: #fba79f; }
+.home-achievements__setting .home-achievements__category span { margin-inline: 5px; }
+.home-achievements__setting h3 { font-size: 26px; }
+.home-achievements__setting-content > p:not(.home-achievements__category) { margin: 0 0 10px; color: #d0d0d3; font-size: 13px; line-height: 1.7; }
+.home-achievements__setting .home-achievements__link { border-color: #ffffff55; }
+.home-achievements__setting .home-achievements__link:hover { color: #ffb6af; border-color: #e62b1e; }
+.home-achievements__footnote { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; margin-top: 22px; color: #76767d; font-size: 10px; letter-spacing: .04em; }
+.home-achievements__footnote > span:first-child { color: #c72a1d; }
+.home-achievements__footnote time { padding-left: 22px; border-left: 1px solid #17171925; }
+@media (max-width: 1100px) {
+  .home-achievements__stories { gap: 24px; grid-template-columns: 1fr 1fr 1.1fr; }
+  .home-achievements__story { padding-right: 0; }
+  .home-achievements__setting-content { padding: 22px; }
+  .home-achievements__intro { flex-basis: 250px; }
+}
+@media (max-width: 900px) {
+  .home-achievements__heading { align-items: flex-start; flex-direction: column; gap: 20px; }
+  .home-achievements__intro { flex-basis: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; width: 100%; }
+  .home-achievements__intro > p { margin-bottom: 0; }
+  .home-achievements__stories { grid-template-columns: 1fr 1fr; }
+  .home-achievements__setting { grid-column: 1 / -1; min-height: 280px; }
+  .home-achievements__setting > img { object-position: 50% 55%; }
+  .home-achievements__setting-content { max-width: 430px; padding: 28px; }
+  .home-achievements__setting::before { background: linear-gradient(90deg, #090909eb, #09090990 55%, #09090918); }
+  .home-achievements__figures > div { padding-inline: 16px; }
+}
+@media (max-width: 600px) {
+  .home-achievements__shell { width: calc(100% - 40px); }
+  .home-achievements h2 span { display: block; }
+  .home-achievements__intro { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .home-achievements__intro > p { font-size: 15px; }
+  .home-achievements__figures { grid-template-columns: 1fr 1fr; padding: 0; gap: 0; }
+  .home-achievements__figures > div { padding: 20px 0; }
+  .home-achievements__figures > div:nth-child(even) { padding-left: 20px; }
+  .home-achievements__figures > div:nth-child(3) { border-left: 0; }
+  .home-achievements__figures > div:nth-child(n+3) { border-top: 1px solid #17171918; }
+  .home-achievements__figures dt { max-width: 150px; font-size: 11px; }
+  .home-achievements__stories { grid-template-columns: 1fr; gap: 24px; }
+  .home-achievements__story { border-bottom: 1px solid #17171918; padding-bottom: 24px; }
+  .home-achievements__story-top { margin-bottom: 18px; }
+  .home-achievements__description { font-size: 14px; }
+  .home-achievements__setting { min-height: 340px; }
+  .home-achievements__setting-content { padding: 24px; }
+  .home-achievements__setting::before { background: linear-gradient(180deg, #09090918, #090909b0 40%, #090909f2); }
+  .home-achievements__footnote { font-size: 10px; gap: 8px 16px; }
+  .home-achievements__footnote time { padding-left: 16px; }
+}
+@media (max-height: 750px) and (min-width: 901px) {
+  .home-achievements__heading { margin-bottom: 22px; }
+  .home-achievements__figures { padding-block: 18px; margin-bottom: 24px; }
+  .home-achievements__setting { min-height: 285px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-achievements__link, .home-achievements__link svg { transition: none; }
+}

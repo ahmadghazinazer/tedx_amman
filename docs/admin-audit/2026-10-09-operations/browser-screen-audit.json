@@ -1,0 +1,630 @@
+{
+  "date": "2026-10-09",
+  "mode": "Isolated synthetic fixture; no external network",
+  "desktop": [
+    {
+      "label": "Operations centre",
+      "path": "/admin/operations",
+      "alerts": [],
+      "controls": 38,
+      "headings": [
+        "A clear view.A stronger next step."
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Tasks & deadlines",
+      "path": "/admin/tasks",
+      "alerts": [],
+      "controls": 16,
+      "headings": [
+        "Tasks & deadlines."
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Overview",
+      "path": "/admin",
+      "alerts": [],
+      "controls": 10,
+      "headings": [
+        "Good morning, Local QA"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Registrations",
+      "path": "/admin/registrations",
+      "alerts": [],
+      "controls": 11,
+      "headings": [
+        "Registrations"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Unpaid & abandoned",
+      "path": "/admin/unpaid",
+      "alerts": [],
+      "controls": 5,
+      "headings": [
+        " Unpaid & Abandoned"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Promo codes",
+      "path": "/admin/promo-codes",
+      "alerts": [],
+      "controls": 15,
+      "headings": [
+        "Promo Codes",
+        " Create Code",
+        " All Codes (0)"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Issue ticket",
+      "path": "/admin/issue-ticket",
+      "alerts": [],
+      "controls": 16,
+      "headings": [
+        "Manual Ticket Generator",
+        "Issuance Settings",
+        "Recipient Details (1 attendee)"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Audience broadcasts",
+      "path": "/admin/broadcast",
+      "alerts": [],
+      "controls": 22,
+      "headings": [
+        "Email delivery queue",
+        " Email Broadcast"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Sponsor outreach",
+      "path": "/admin/sponsor-outreach",
+      "alerts": [],
+      "controls": 15,
+      "headings": [
+        " Sponsor Outreach"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Sponsor pipeline",
+      "path": "/admin/sponsor-pipeline",
+      "alerts": [],
+      "controls": 4,
+      "headings": [
+        "Sponsor Pipeline"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Sponsor call requests",
+      "path": "/admin/sponsor-call-requests",
+      "alerts": [],
+      "controls": 6,
+      "headings": [
+        "Good conversations.Clear next steps."
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Invoices",
+      "path": "/admin/invoices",
+      "alerts": [],
+      "controls": 5,
+      "headings": [
+        " Invoice Management"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Email logs",
+      "path": "/admin/email-logs",
+      "alerts": [],
+      "controls": 9,
+      "headings": [
+        "Email delivery queue",
+        " Email Logs"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Inventory",
+      "path": "/admin/inventory",
+      "alerts": [],
+      "controls": 2,
+      "headings": [
+        " Ticket Inventory"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Check-in scanner",
+      "path": "/admin/scanner",
+      "alerts": [],
+      "controls": 6,
+      "headings": [
+        "TEDxAmman Scanner"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Conference settings",
+      "path": "/admin/site-settings",
+      "alerts": [],
+      "controls": 36,
+      "headings": [
+        "Conference Control Center",
+        "BEYOND WHY",
+        "BEYOND WHY"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Website pages",
+      "path": "/admin/page-controls",
+      "alerts": [],
+      "controls": 5,
+      "headings": [
+        "Page Controls",
+        "Join the team"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Schedule builder",
+      "path": "/admin/schedule-builder",
+      "alerts": [],
+      "controls": 3,
+      "headings": [
+        " Interactive Schedule Builder"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Speakers",
+      "path": "/admin/speakers",
+      "alerts": [],
+      "controls": 11,
+      "headings": [
+        "Speaker Management Studio",
+        "Speaker nominations",
+        "2027 Speaker Lineup (0 Speakers)"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Public team registry",
+      "path": "/admin/team-registry",
+      "alerts": [],
+      "controls": 4,
+      "headings": [
+        "Team Hierarchy & AI Studio",
+        "Active Team Members (0)"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Invitations",
+      "path": "/admin/invitations",
+      "alerts": [],
+      "controls": 10,
+      "headings": [
+        "Invitation Tokens",
+        "Completed invitation RSVPs",
+        "Recent invitation audit"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Interviews",
+      "path": "/admin/interview-slots",
+      "alerts": [],
+      "controls": 26,
+      "headings": [
+        "Interview Management",
+        "Interview email delivery",
+        "Phase 2 Bulk Invitations",
+        " All Interview Slots (1)"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Team onboarding",
+      "path": "/admin/team-onboarding",
+      "alerts": [],
+      "controls": 56,
+      "headings": [
+        "Team onboarding",
+        "Approval to onboarding",
+        "Leader\u2019s action list",
+        "Candidate follow-up",
+        "Onboarding email delivery",
+        "Prepare organizer invitations"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Team communications",
+      "path": "/admin/team-communications",
+      "alerts": [],
+      "controls": 23,
+      "headings": [
+        "Team communications",
+        "Team email delivery",
+        "Confirm team communication"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Private organizer files",
+      "path": "/admin/organizer-registrations",
+      "alerts": [],
+      "controls": 6,
+      "headings": [
+        "Organizer Registrations"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Newsletter",
+      "path": "/admin/newsletter",
+      "alerts": [],
+      "controls": 10,
+      "headings": [
+        "Newsletter Subscribers",
+        "Email delivery queue"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Contact messages",
+      "path": "/admin/contact-messages",
+      "alerts": [],
+      "controls": 8,
+      "headings": [
+        "Contact Messages"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Webhooks",
+      "path": "/admin/webhooks",
+      "alerts": [],
+      "controls": 2,
+      "headings": [
+        " Developer Webhooks"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Admin accounts",
+      "path": "/admin/admin-users",
+      "alerts": [],
+      "controls": 12,
+      "headings": [
+        "Administrator Users & Security"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Email configuration",
+      "path": "/admin/smtp-settings",
+      "alerts": [],
+      "controls": 8,
+      "headings": [
+        "SMTP Profiles"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    },
+    {
+      "label": "Audit history",
+      "path": "/admin/audit-logs",
+      "alerts": [],
+      "controls": 4,
+      "headings": [
+        " System Audit Logs"
+      ],
+      "scrollWidth": 1280,
+      "width": 1280
+    }
+  ],
+  "narrow": [
+    {
+      "label": "Operations centre",
+      "path": "/admin/operations",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Tasks & deadlines",
+      "path": "/admin/tasks",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Overview",
+      "path": "/admin",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Registrations",
+      "path": "/admin/registrations",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Unpaid & abandoned",
+      "path": "/admin/unpaid",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Promo codes",
+      "path": "/admin/promo-codes",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Issue ticket",
+      "path": "/admin/issue-ticket",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Audience broadcasts",
+      "path": "/admin/broadcast",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Sponsor outreach",
+      "path": "/admin/sponsor-outreach",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Sponsor pipeline",
+      "path": "/admin/sponsor-pipeline",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Sponsor call requests",
+      "path": "/admin/sponsor-call-requests",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Invoices",
+      "path": "/admin/invoices",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Email logs",
+      "path": "/admin/email-logs",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Inventory",
+      "path": "/admin/inventory",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Check-in scanner",
+      "path": "/admin/scanner",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Conference settings",
+      "path": "/admin/site-settings",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Website pages",
+      "path": "/admin/page-controls",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Schedule builder",
+      "path": "/admin/schedule-builder",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Speakers",
+      "path": "/admin/speakers",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Public team registry",
+      "path": "/admin/team-registry",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Invitations",
+      "path": "/admin/invitations",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Interviews",
+      "path": "/admin/interview-slots",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Team onboarding",
+      "path": "/admin/team-onboarding",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Team communications",
+      "path": "/admin/team-communications",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Private organizer files",
+      "path": "/admin/organizer-registrations",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Newsletter",
+      "path": "/admin/newsletter",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Contact messages",
+      "path": "/admin/contact-messages",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Webhooks",
+      "path": "/admin/webhooks",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Admin accounts",
+      "path": "/admin/admin-users",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Email configuration",
+      "path": "/admin/smtp-settings",
+      "scrollWidth": 320,
+      "width": 320
+    },
+    {
+      "label": "Audit history",
+      "path": "/admin/audit-logs",
+      "scrollWidth": 320,
+      "width": 320
+    }
+  ],
+  "breakpoints": [
+    {
+      "label": "Operations centre",
+      "path": "/admin/operations",
+      "scrollWidth": 768,
+      "width": 768
+    },
+    {
+      "label": "Tasks & deadlines",
+      "path": "/admin/tasks",
+      "scrollWidth": 768,
+      "width": 768
+    },
+    {
+      "label": "Sponsor call requests",
+      "path": "/admin/sponsor-call-requests",
+      "scrollWidth": 768,
+      "width": 768
+    },
+    {
+      "label": "Operations centre",
+      "path": "/admin/operations",
+      "scrollWidth": 1440,
+      "width": 1440
+    },
+    {
+      "label": "Tasks & deadlines",
+      "path": "/admin/tasks",
+      "scrollWidth": 1440,
+      "width": 1440
+    },
+    {
+      "label": "Sponsor call requests",
+      "path": "/admin/sponsor-call-requests",
+      "scrollWidth": 1440,
+      "width": 1440
+    }
+  ],
+  "readOnly": {
+    "editControls": 0,
+    "createControls": 0,
+    "fullDetails": true,
+    "forbiddenRedirect": true
+  },
+  "workflows": [
+    "Task deadline persisted",
+    "Sponsor follow-up deadline persisted",
+    "Two-admin stale edit rejected with retained draft",
+    "Sponsor conversion once",
+    "Versioned pipeline save",
+    "Native editor Escape and focus restoration",
+    "Operations 503 error retains last snapshot; refresh recovers",
+    "Mobile drawer Escape and focus restoration"
+  ],
+  "additionalChecks": {
+    "operationsReadOnly390": {
+      "width": 390,
+      "documentWidth": 390
+    },
+    "taskEditor320": {
+      "width": 320,
+      "documentWidth": 320,
+      "dialogWidth": 280,
+      "dialogScrollWidth": 280
+    },
+    "viewportRestored": {
+      "width": 1280,
+      "height": 720
+    }
+  }
+}

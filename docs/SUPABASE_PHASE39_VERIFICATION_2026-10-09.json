@@ -1,0 +1,22 @@
+{
+  "project": "gdxqtmdgotbokzhrvfnn",
+  "migrationVersion": "20261009192546",
+  "migrationName": "phase39_published_event_content",
+  "appliedAtUTC": "2026-10-09T19:29:46.031817+00:00",
+  "sourceSHA256": "267a76dac445ba2d637732428955968e40634253e6d02918027d5f013fdca329",
+  "checks": {
+    "settingsUnchanged": true,
+    "countsUnchanged": true,
+    "emailStatesUnchanged": true,
+    "rlsUnchanged": true,
+    "policiesUnchanged": true,
+    "grantsUnchanged": true,
+    "constraintValidated": true,
+    "migrationRecorded": true,
+    "storedMigrationMatchesSource": true,
+    "retiredLabelTestsPassed": true
+  },
+  "netlifyDeployed": false,
+  "emailsSentOrRetried": false,
+  "historySourceSerializationCorrected": true
+}

@@ -7,6 +7,8 @@ export const EVENT_2027 = {
   description:
     "The theme explores how curiosity becomes action, how ideas shape our communities, and how understanding changes who we become.",
   plannedDate: "10 July 2027",
+  dateISO: "2027-07-10",
+  timezone: "Asia/Amman",
   location: "Amman, Jordan",
   expectedAttendance: "4,000+ people",
   pillars: [

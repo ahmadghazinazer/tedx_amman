@@ -1,3 +1,4 @@
+import { EVENT_2027 } from '../../src/content/event2027';
 import { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
@@ -84,7 +85,7 @@ export const handler: Handler = async (event) => {
 <!DOCTYPE html><html><head><meta charset="UTF-8"></head>
 <body style="margin:0;padding:0;background:#050505;font-family:Arial,Helvetica,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:30px 0;background:#050505;"><tr><td align="center">
-<table width="600" cellpadding="0" cellspacing="0" style="background:#121212;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);">
+<table width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#121212;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);">
   <tr><td style="background:#e62b1e;height:5px;"></td></tr>
   <tr><td style="padding:24px 40px;background:#0a0a0a;text-align:center;border-bottom:1px solid rgba(255,255,255,0.04);">
     <span style="font-size:24px;font-weight:900;color:#e62b1e;">TEDx</span><span style="font-size:24px;font-weight:900;color:#fff;">Amman</span>
@@ -172,7 +173,7 @@ export const handler: Handler = async (event) => {
 <!DOCTYPE html><html><head><meta charset="UTF-8"></head>
 <body style="margin:0;padding:0;background:#050505;font-family:Arial,Helvetica,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:30px 0;background:#050505;"><tr><td align="center">
-<table width="600" cellpadding="0" cellspacing="0" style="background:#121212;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);">
+<table width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#121212;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);">
   <tr><td style="background:#22c55e;height:5px;"></td></tr>
   <tr><td style="padding:24px 40px;background:#0a0a0a;text-align:center;border-bottom:1px solid rgba(255,255,255,0.04);">
     <span style="font-size:24px;font-weight:900;color:#e62b1e;">TEDx</span><span style="font-size:24px;font-weight:900;color:#fff;">Amman</span>
@@ -272,11 +273,11 @@ export const handler: Handler = async (event) => {
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
 <body style="margin:0;padding:0;background:#050505;font-family:'Inter',Helvetica,Arial,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:30px 0;background:#050505;"><tr><td align="center">
-<table width="600" cellpadding="0" cellspacing="0" style="background:#121212;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);box-shadow:0 15px 50px rgba(0,0,0,0.8);">
+<table width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#121212;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);box-shadow:0 15px 50px rgba(0,0,0,0.8);">
   <tr><td style="background:#e62b1e;height:5px;box-shadow:0 0 20px rgba(230,43,30,0.5);"></td></tr>
   <tr><td style="padding:24px 40px;background:#0a0a0a;text-align:center;border-bottom:1px solid rgba(255,255,255,0.04);">
     <span style="font-size:28px;font-weight:900;color:#e62b1e;">TEDx</span><span style="font-size:28px;font-weight:900;color:#fff;">Amman</span>
-    <p style="margin:8px 0 0;font-size:11px;color:#e62b1e;letter-spacing:5px;text-transform:uppercase;font-weight:800;">Theme To Be Announced</p>
+    <p style="margin:8px 0 0;font-size:11px;color:#e62b1e;letter-spacing:5px;text-transform:uppercase;font-weight:800;">${EVENT_2027.theme}</p>
   </td></tr>
   <tr><td style="padding:40px;background:#121212;">
     <div style="background:linear-gradient(135deg,rgba(34,197,94,0.12) 0%,rgba(34,197,94,0.02) 100%);border:1px solid rgba(34,197,94,0.25);border-left:4px solid #22c55e;border-radius:12px;padding:16px 20px;margin-bottom:28px;">
@@ -313,7 +314,7 @@ export const handler: Handler = async (event) => {
         <table width="100%" cellpadding="0" cellspacing="0"><tr>
           <td style="font-size:11px;color:#888;">📅 Sat, 10 Jul 2027</td>
           <td style="font-size:11px;color:#888;text-align:center;">📍 Roman Theater</td>
-          <td style="font-size:11px;color:#888;text-align:right;">🕐 12:00 PM</td>
+          <td style="font-size:11px;color:#888;text-align:right;">Arrival details to follow</td>
         </tr></table>
       </div>
     </div>
@@ -331,9 +332,9 @@ export const handler: Handler = async (event) => {
       <h4 style="margin:0 0 14px;color:#fff;font-size:14px;text-transform:uppercase;letter-spacing:2px;">📍 Event Details</h4>
       <table width="100%" cellpadding="0" cellspacing="0">
         <tr><td style="font-size:13px;color:#e0e0e0;padding:5px 0;width:90px;"><strong>Event</strong></td><td style="font-size:13px;color:#a0a0a0;">TEDxAmman 2027</td></tr>
-        <tr><td style="font-size:13px;color:#e0e0e0;padding:5px 0;"><strong>Date</strong></td><td style="font-size:13px;color:#a0a0a0;">Saturday, 10 July 2027</td></tr>
-        <tr><td style="font-size:13px;color:#e0e0e0;padding:5px 0;"><strong>Location</strong></td><td style="font-size:13px;color:#a0a0a0;">Roman Theater, Downtown Amman</td></tr>
-        <tr><td style="font-size:13px;color:#e0e0e0;padding:5px 0;"><strong>Doors</strong></td><td style="font-size:13px;color:#a0a0a0;">Open at 12:00 PM</td></tr>
+        <tr><td style="font-size:13px;color:#e0e0e0;padding:5px 0;"><strong>Date</strong></td><td style="font-size:13px;color:#a0a0a0;">Planned: ${EVENT_2027.plannedDate}</td></tr>
+        <tr><td style="font-size:13px;color:#e0e0e0;padding:5px 0;"><strong>Location</strong></td><td style="font-size:13px;color:#a0a0a0;">${EVENT_2027.venues.map(v => v.name).join(', ')} — ${EVENT_2027.location} (planned)</td></tr>
+        <tr><td style="font-size:13px;color:#e0e0e0;padding:5px 0;"><strong>Doors</strong></td><td style="font-size:13px;color:#a0a0a0;">Arrival details to follow</td></tr>
       </table>
     </div>
   </td></tr>
