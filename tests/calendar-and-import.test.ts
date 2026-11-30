@@ -30,7 +30,8 @@ test('spreadsheet rejects oversized uploads before parsing', async () => {
 });
 
 test('calendar reuses unexpired tokens and cancellation treats removed events as complete', async () => {
-  const { createGoogleCalendarMeeting, cancelGoogleCalendarMeeting } = await import('../netlify/shared/google-calendar');
+  const { createGoogleCalendarMeeting, cancelGoogleCalendarMeeting, invalidateGoogleAccessToken } = await import('../netlify/shared/google-calendar');
+  invalidateGoogleAccessToken();
   const originalFetch = globalThis.fetch;
   let tokenCalls = 0, eventCalls = 0;
   globalThis.fetch = (async (url: string, options?: RequestInit) => {
@@ -38,11 +39,13 @@ test('calendar reuses unexpired tokens and cancellation treats removed events as
       tokenCalls++;
       return Response.json({ access_token: 'fake-access-token', expires_in: 3600 });
     }
+    assert.ok(String(url).includes('/calendars/communication%40tedxamman.org/events'));
     if (options?.method === 'DELETE') return new Response(null, { status: 410 });
     eventCalls++;
     const body = JSON.parse(String(options?.body));
     assert.equal(body.id, 'a'.repeat(32));
-    return Response.json({ id: body.id, hangoutLink: 'https://meet.google.com/abc-defg-hij' });
+    assert.ok(body.attendees.filter((a: {email:string})=>a.email==='a.alnazer@tedxamman.org').every((a: {responseStatus:string})=>a.responseStatus==='needsAction'));
+    return Response.json({ ...body, organizer:{email:'communication@tedxamman.org'}, hangoutLink: 'https://meet.google.com/abc-defg-hij' });
   }) as typeof fetch;
   try {
     const params = { eventId: 'a'.repeat(32), summary: 'Test', description: 'Test', startIso: '2027-01-01T09:00:00Z', endIso: '2027-01-01T09:30:00Z', candidateEmail: 'candidate@example.org', candidateName: 'Test' };
@@ -61,7 +64,7 @@ test('calendar recovers a duplicate deterministic event ID without creating a se
   globalThis.fetch = (async (_url: string, options?: RequestInit) => {
     if (options?.method === 'POST') return new Response('{}', { status: 409 });
     reads++;
-    return Response.json({ id: 'b'.repeat(32), hangoutLink: 'https://meet.google.com/abc-defg-hij' });
+    return Response.json({ id: 'b'.repeat(32), organizer:{email:'communication@tedxamman.org'}, start:{dateTime:'2027-01-01T09:00:00Z'},end:{dateTime:'2027-01-01T09:30:00Z'},attendees:[{email:'candidate@example.org'}],hangoutLink:'https://meet.google.com/abc-defg-hij' });
   }) as typeof fetch;
   try {
     const result = await createGoogleCalendarMeeting({ eventId: 'b'.repeat(32), summary: 'Test', description: 'Test', startIso: '2027-01-01T09:00:00Z', endIso: '2027-01-01T09:30:00Z', candidateName: 'Test', candidateEmail: 'candidate@example.org' });
@@ -84,4 +87,17 @@ test('cancel-date validates date format and computes correct Amman (UTC+3) day b
   assert.equal(/^\d{4}-\d{2}-\d{2}$/.test('2026-09-20'), true);
   assert.equal(/^\d{4}-\d{2}-\d{2}$/.test('2026/09/20'), false);
   assert.equal(/^\d{4}-\d{2}-\d{2}$/.test('invalid'), false);
+});
+
+test('interviews refuse personal calendars and conflicting events without issuing a second invitation', async () => {
+ const {createGoogleCalendarMeeting}=await import('../netlify/shared/google-calendar');
+ const params={eventId:'c'.repeat(32),summary:'Interview',description:'Fixture',startIso:'2027-01-01T09:00:00Z',endIso:'2027-01-01T09:30:00Z',candidateName:'Fixture',candidateEmail:'candidate@example.org'};
+ const old=fetch;let creates=0;let variant='organizer';
+ globalThis.fetch=async(_url,init)=>{if(init?.method==='POST'){creates++;return Response.json({}, {status:409});}return Response.json({id:params.eventId,organizer:{email:variant==='organizer'?'a.alnazer@tedxamman.org':'communication@tedxamman.org'},start:{dateTime:variant==='time'?'2027-01-01T10:00:00Z':params.startIso},end:{dateTime:params.endIso},status:variant==='cancelled'?'cancelled':'confirmed',attendees:[{email:variant==='guest'?'other@example.org':params.candidateEmail}]});};
+ try{
+  assert.equal((await createGoogleCalendarMeeting({...params,calendarId:'primary'})).success,false);
+  assert.equal(creates,0);
+  for(variant of ['organizer','time','cancelled','guest'])assert.equal((await createGoogleCalendarMeeting(params)).success,false);
+  assert.equal(creates,4,'One deterministic insert per attempt; no random-ID fallback');
+ }finally{globalThis.fetch=old;}
 });

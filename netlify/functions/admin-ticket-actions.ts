@@ -25,7 +25,7 @@ export const handler: Handler = async (event) => {
   }
 
   try {
-    const decodedUser = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Ticketing Manager'], { pages: ['/admin/registrations', '/admin/unpaid'] });
+    const decodedUser = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Ticketing Manager'], { pages: ['/admin/registrations'] });
 
     const { action, ticketId, reason } = JSON.parse(event.body || '{}');
     if (!ticketId || !action) {
@@ -145,6 +145,9 @@ export const handler: Handler = async (event) => {
         })
         .eq('id', ticketId);
 
+      if (updateErr?.code === 'PT409') {
+        return { statusCode: 409, headers, body: JSON.stringify({ error: 'There are no available seats in this ticket class. The ticket remains inactive.' }) };
+      }
       if (updateErr) throw updateErr;
 
       // Log the event

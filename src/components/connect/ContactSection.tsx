@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { FormPrivacyLink } from '../FormPrivacyLink';
 import { FiMail } from 'react-icons/fi';
 import { useSiteSettings, getConferenceYear } from '../../context/SiteSettingsContext';
 import { fetchNetlifyFunction } from '../../utils/api';
@@ -55,7 +55,7 @@ export default function ContactSection() {
           <div className="connect-form-row"><label htmlFor="contact-name">Your name<input id="contact-name" name="name" autoComplete="name" maxLength={100} required placeholder="Full name" /></label><label htmlFor="contact-email-field">Email address<input id="contact-email-field" name="email" type="email" autoComplete="email" maxLength={254} required placeholder="you@example.com" /></label></div>
           <label htmlFor="contact-subject">What’s on your mind?<select id="contact-subject" name="subject" defaultValue="General enquiry"><option>General enquiry</option><option>Tickets & attendance</option><option>Accessibility & assistance</option><option>Partnerships & sponsorship</option><option>Speakers & ideas</option><option>Media enquiry</option><option>Joining the team</option></select></label>
           <label htmlFor="contact-message">Your message<textarea id="contact-message" name="message" rows={4} maxLength={5000} required placeholder="Tell us a little more…" /></label>
-          <p className="connect-privacy">We use your details to respond to your enquiry. <Link to="/legal">Privacy information</Link></p>
+          <p className="connect-privacy">We use your details to respond to your enquiry. <FormPrivacyLink /></p>
           <button type="submit" className="connect-button">{contactStatus === 'submitting' ? 'Sending…' : 'Send message'}</button>
         </fieldset>
         <div aria-live="polite" aria-atomic="true">{contactStatus === 'success' && <p className="connect-feedback is-success">Thank you. Your message has been received by the team.</p>}{contactStatus === 'error' && <p className="connect-feedback is-error">We couldn’t send your message. Your text is still here; try again or <a href={`mailto:${email}`}>email our team</a>.</p>}</div>
@@ -63,7 +63,7 @@ export default function ContactSection() {
     </div></section>
     <section id="waitlist" className="connect-section connect-updates"><div className="connect-shell connect-updates-layout"><div><p className="connect-eyebrow">Stay in the loop</p><h2>The next chapter.<br /><span>In your inbox.</span></h2><p className="connect-prose">Speaker announcements, ticket updates and news from TEDxAmman {getConferenceYear(settings)}.</p></div><div>
       {waitStatus === 'success' ? <p className="connect-feedback is-success" role="status">You’re on the list. Thank you for being part of what comes next.</p> : <form onSubmit={submitWaitlist} aria-busy={waitStatus === 'submitting'}><label htmlFor="waitlist-email">Your email address</label><div className="connect-signup"><input id="waitlist-email" name="email" type="email" autoComplete="email" maxLength={254} required placeholder="you@example.com" disabled={waitStatus === 'submitting'} /><button type="submit" className="connect-button" disabled={waitStatus === 'submitting'}>{waitStatus === 'submitting' ? 'Joining…' : 'Keep me updated'}</button></div></form>}
-      <div aria-live="polite">{waitStatus === 'error' && <p className="connect-feedback is-error">We couldn’t add you just yet. Try again or <a href={`mailto:${email}`}>contact us</a>.</p>}</div><p className="connect-privacy">Conference updates only. Unsubscribe anytime. Joining does not reserve a ticket. <Link to="/legal">Privacy information</Link></p>
+      <div aria-live="polite">{waitStatus === 'error' && <p className="connect-feedback is-error">We couldn’t add you just yet. Try again or <a href={`mailto:${email}`}>contact us</a>.</p>}</div><p className="connect-privacy">Conference updates only. Unsubscribe anytime. Joining does not reserve a ticket. <FormPrivacyLink /></p>
     </div></div></section>
   </>;
 }

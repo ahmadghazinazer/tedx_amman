@@ -15,6 +15,7 @@ const REDIRECT_PORT = 3333;
 const REDIRECT_URI = `http://localhost:${REDIRECT_PORT}/oauth2callback`;
 const SCOPES = [
   'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/meetings.space.created',
 ];
 
 const envPath = path.join(process.cwd(), '.env');
@@ -64,6 +65,7 @@ async function startOAuthFlow(clientId, clientSecret) {
     scope: SCOPES.join(' '),
     access_type: 'offline',
     prompt: 'consent',
+    login_hint: 'communication@tedxamman.org',
   }).toString();
 
   console.log('Step 1: Open this URL in your browser to authorize TEDxAmman:\n');

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { SEO } from '../components/SEO';
 import { FiShield, FiFileText, FiCamera, FiLock, FiAlertCircle, FiMail, FiBookOpen, FiTag } from 'react-icons/fi';
@@ -7,6 +6,7 @@ import { FiShield, FiFileText, FiCamera, FiLock, FiAlertCircle, FiMail, FiBookOp
 const sections = [
     {
         icon: FiFileText,
+        id: 'terms',
         title: '1. Acceptance of Terms',
         content:
             'By accessing and using the TEDxAmman website and attending our events, you accept and agree to be bound by the terms and provisions of this agreement. If you do not agree to abide by these terms, please discontinue use of this website immediately.',
@@ -19,6 +19,7 @@ const sections = [
     },
     {
         icon: FiLock,
+        id: 'privacy',
         title: '3. Privacy Policy',
         content:
             'We respect your privacy and are committed to protecting your personal information. Data collected through our website forms-such as speaker nominations, team applications, partnership call requests, and contact inquiries-is used exclusively for event organization and communication purposes. We will never share, sell, or distribute your personal information to third-party marketers without your explicit consent. All form submissions are securely stored and processed in compliance with applicable data protection regulations.',
@@ -59,7 +60,7 @@ const Legal = () => {
                 description="Legal information, terms and conditions, and privacy policy for TEDxAmman."
             />
 
-            <main className="min-h-screen bg-[#f5f5f5] flex flex-col font-sans">
+            <div className="min-h-screen bg-[#f5f5f5] flex flex-col font-sans">
 
                 {/* ═══════════ HERO ═══════════ */}
                 <section className="relative bg-ted-black pt-32 pb-24 px-4 text-center overflow-hidden">
@@ -90,12 +91,13 @@ const Legal = () => {
                     <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-6">
                         {sections.map((section, i) => (
                             <motion.div
+                                id={section.id}
                                 key={section.title}
                                 initial={{ opacity: 0, y: 16 }}
                                 whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true }}
                                 transition={{ duration: 0.4, delay: i * 0.05 }}
-                                className="bg-white rounded-2xl p-7 md:p-9 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.04)] hover:shadow-[0_6px_24px_rgba(0,0,0,0.07)] transition-shadow duration-300"
+                                className="scroll-mt-28 bg-white rounded-2xl p-7 md:p-9 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.04)] hover:shadow-[0_6px_24px_rgba(0,0,0,0.07)] transition-shadow duration-300"
                             >
                                 <div className="flex items-start gap-4 mb-4">
                                     <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center shrink-0 mt-0.5">
@@ -141,12 +143,12 @@ const Legal = () => {
 
                 {/* ═══════════ FOOTER NOTE ═══════════ */}
                 <section className="pb-16 px-4 text-center">
-                    <p className="text-gray-400 text-xs max-w-2xl mx-auto leading-relaxed">
+                    <p className="text-gray-600 text-xs max-w-2xl mx-auto leading-relaxed">
                         This independent TEDx event is operated under license from TED. TEDx, x = independently organized event. These terms were last updated in March 2026. TEDxAmman reserves the right to update these terms at any time without prior notice.
                     </p>
                 </section>
 
-            </main>
+            </div>
         </>
     );
 };

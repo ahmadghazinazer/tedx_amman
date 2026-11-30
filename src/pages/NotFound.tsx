@@ -1,11 +1,13 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { ticketBookingLink } from '../utils/ticket-link';
 import { SEO } from '../components/SEO';
 import { getConferenceYear, useSiteSettings } from '../context/SiteSettingsContext';
 
 const NotFound = () => {
   const { settings } = useSiteSettings();
   const conferenceYear = getConferenceYear(settings);
+  const tickets = ticketBookingLink(settings.statusTicketSales);
   return (
     <>
       <SEO noIndex title="404 - Page Not Found | TEDxAmman" description="The page you are looking for does not exist." />
@@ -83,10 +85,10 @@ const NotFound = () => {
               Back to Home
             </Link>
             <Link
-              to="/tickets"
+              to={tickets.href}
               className="inline-flex items-center gap-2 px-8 py-3.5 bg-white/[0.04] border border-white/[0.1] hover:border-white/[0.2] hover:bg-white/[0.08] text-white rounded-full font-bold text-sm tracking-wide transition-all duration-300"
             >
-              Get Tickets
+              {tickets.label}
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>

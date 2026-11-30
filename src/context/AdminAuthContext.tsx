@@ -14,6 +14,7 @@ export interface AdminAuthContextType {
   user: AdminUser | null;
   login: (token: string, user: AdminUser) => void;
   logout: () => void;
+  logoutNotice?: string;
   updateUser?: (updatedFields: Partial<AdminUser>) => void;
   isAuthenticated: boolean;
 }
@@ -62,17 +63,30 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
   const [token, setToken] = useState<string | null>(readStoredToken);
   const [user, setUser] = useState<AdminUser | null>(readStoredUser);
 
-  const logout = useCallback(() => {
+  const [logoutNotice, setLogoutNotice] = useState('');
+  const clearLocalSession = useCallback(() => {
     try { sessionStorage.removeItem('adminToken'); sessionStorage.removeItem('adminUser'); } catch { /* Clear in-memory state even when storage is unavailable. */ }
     setToken(null);
     setUser(null);
   }, []);
+
+  const logout = useCallback(() => {
+    clearLocalSession();
+    if (!token) return;
+    void fetch('/.netlify/functions/admin-totp', {
+      method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
+      body:JSON.stringify({action:'logout'}), keepalive:true,
+    }).then(response => {
+      if (!response.ok && response.status!==401) throw new Error();
+    }).catch(() => setLogoutNotice('Signed out on this device. The server could not confirm revocation of this session.'));
+  }, [token, clearLocalSession]);
 
   const login = (newToken: string, newUser: AdminUser) => {
     try {
       sessionStorage.setItem('adminToken', newToken);
       sessionStorage.setItem('adminUser', JSON.stringify(newUser));
     } catch { /* Restricted browser storage still permits an in-memory session. */ }
+    setLogoutNotice('');
     setToken(newToken);
     setUser(newUser);
   };
@@ -93,7 +107,7 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
     const checkExpiry = () => {
       const payload = decodeJwtPayload(token);
       if (!payload || !payload.exp) {
-        logout();
+        clearLocalSession();
         return;
       }
 
@@ -102,7 +116,7 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (timeLeft <= 0) {
         // Token has expired
-        logout();
+        clearLocalSession();
         // Route guards return the administrator to login without a blocking alert.
       } else if (timeLeft <= 900) {
         // Less than 15 minutes remaining - warn user
@@ -116,12 +130,12 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
     // Then check every 60 seconds
     const interval = setInterval(checkExpiry, 15_000);
     window.addEventListener('focus', checkExpiry);
-    window.addEventListener(ADMIN_SESSION_EXPIRED, logout);
-    return () => { clearInterval(interval); window.removeEventListener('focus', checkExpiry); window.removeEventListener(ADMIN_SESSION_EXPIRED, logout); };
-  }, [token, logout]);
+    window.addEventListener(ADMIN_SESSION_EXPIRED, clearLocalSession);
+    return () => { clearInterval(interval); window.removeEventListener('focus', checkExpiry); window.removeEventListener(ADMIN_SESSION_EXPIRED, clearLocalSession); };
+  }, [token, clearLocalSession]);
 
   return (
-    <AdminAuthContext.Provider value={{ token, user, login, logout, updateUser, isAuthenticated: !!token && !!user }}>
+    <AdminAuthContext.Provider value={{ token, user, login, logout, logoutNotice, updateUser, isAuthenticated: !!token && !!user }}>
       {children}
     </AdminAuthContext.Provider>
   );

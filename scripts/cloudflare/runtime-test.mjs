@@ -1,6 +1,6 @@
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { readFile, writeFile } from 'node:fs/promises';
-import { createDecipheriv } from 'node:crypto';
+import { createDecipheriv, createHmac } from 'node:crypto';
 import { strict as assert } from 'node:assert';
 import { bundle } from './build.mjs';
 
@@ -20,6 +20,17 @@ const blockNetwork=async request => {
  }
  if(url.hostname==='synthetic.supabase.co' && request.method==='POST' && url.pathname.startsWith('/rest/v1/rpc/')) {
    const body=await request.json();captured.push({name:url.pathname.split('/').pop(),body});
+   if(url.pathname.endsWith('/process_bae_webhook_backlog'))return Response.json(0);
+   if(url.pathname.endsWith('/bae_reconciliation_counts'))return Response.json({unmatched:0,pending_over_15m:0,conflicts:0});
+   if(url.pathname.endsWith('/prune_bae_notification_quarantine'))return Response.json(null);
+   if(url.pathname.endsWith('/record_admin_service_run'))return Response.json(null);
+   if(url.pathname.endsWith('/sponsor_calendar_claim_team_updates'))return Response.json([]);
+   if(url.pathname.endsWith('/sponsor_calendar_claim_operations'))return Response.json([]);
+   if(url.pathname.endsWith('/sponsor_calendar_claim'))return Response.json(null);
+   if(url.pathname.endsWith('/sponsor_notification_tick'))return Response.json([]);
+   if(url.pathname.endsWith('/curation_calendar_claim'))return Response.json([]);
+   if(url.pathname.endsWith('/curation_notification_tick'))return Response.json([]);
+   if(url.pathname.endsWith('/prepare_email_dispatch'))return Response.json(false);
    if(url.pathname.endsWith('/consume_public_rate_limit'))return Response.json(true);
    if(url.pathname.endsWith('/submit_sponsor_call_request'))return Response.json({requestId:'synthetic-request',emailStatus:'QUEUED'});
  }
@@ -39,6 +50,14 @@ try{
  assert.equal((await fetch('/.netlify/functions/sponsor-call-request',{method:'POST',body:'{}'})).status,503);assert.equal((await fetch('/.netlify/functions/admin-auth',{method:'POST',body:'{}'})).status,503);checks++;
  assert.deepEqual(await (await fetch('/audit/schedules')).json(),{started:0});assert.equal(captured.length,0);checks++;
  const health=await (await fetch('/__health')).json();assert.equal(health.previewReadOnly,true);assert.equal(health.scheduledJobsEnabled,false);checks++;
+ assert.deepEqual(await (await fetch('/audit/disabled-dispatch')).json(),{started:0});assert.equal(captured.length,0);checks++;
+ const signal=await fetch('/audit/idle-dispatch');assert.equal(signal.status,200);assert.deepEqual(await signal.json(),{started:1,signals:1});assert.equal(captured.length,0);checks++;
+ const idle=await fetch('/audit/idle-consumer');assert.equal(idle.status,200);assert.deepEqual(await idle.json(),{acked:1});
+ assert.deepEqual(captured.map(call=>call.name),['record_admin_service_run','sponsor_calendar_claim','sponsor_calendar_claim_team_updates','sponsor_calendar_claim_operations','sponsor_notification_tick','curation_calendar_claim','curation_notification_tick','prepare_email_dispatch','record_admin_service_run']);
+ assert.equal(captured[0].body.p_status,'running');assert.equal(captured.at(-1).body.p_status,'succeeded');assert.equal(captured.at(-1).body.p_processed,0);
+ captured.length=0;checks++;
+ assert.equal((await fetch('/webhooks/health')).status,200);
+ assert.equal((await fetch('/webhooks/cybersource',{method:'POST',body:'{}'})).status,503);checks++;
  const publicSettings=await fetch('/.netlify/functions/site-settings',{headers:{Authorization:'Bearer production-admin-session',Cookie:'admin-session=production'}});
  assert.equal(publicSettings.status,200);assert.equal((await publicSettings.json()).settings.conferenceDate,undefined);checks++;
  for(const endpoint of ['public-speakers?year=2027','public-team']) {
@@ -46,11 +65,38 @@ try{
   assert.equal(publicRead.status,200);assert.equal((await publicRead.json()).isAdmin,false);checks++;
  }
  const page=await fetch('/tickets',{headers:{Accept:'text/html'}});assert.equal(page.status,200);assert.ok(page.headers.get('Content-Security-Policy').includes('bankaletihad'));assert.equal(page.headers.get('X-Robots-Tag'),'noindex, nofollow');checks++;
+ const studioPage = await fetch('/role-studio', { headers: { Accept: 'text/html' } });
+ assert.equal(studioPage.status, 200);
+ assert.equal(studioPage.headers.get('Cache-Control'), 'no-store');
+ assert.equal(studioPage.headers.get('Referrer-Policy'), 'no-referrer');
+ assert.equal(studioPage.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+ assert.equal(studioPage.headers.get('Permissions-Policy'), 'camera=(self), microphone=(self), geolocation=()');
+ assert.match(await studioPage.text(), /name="robots" content="noindex, nofollow"/);
+ assert.match(page.headers.get('Permissions-Policy'), /microphone=\(\)/);
+ checks++;
  const video=JSON.parse(await readFile('.cloudflare/assets-manifest.json','utf8')).find(a=>a.path.includes('tedxamman_highlight-'));
  const range=await fetch('/'+video.path,{headers:{Range:'bytes=0-99'}});assert.equal(range.status,206,JSON.stringify({path:video.path,headers:[...range.headers]}));assert.equal((await range.arrayBuffer()).byteLength,100);checks++;
  // Disable the preview guard only in this synthetic, network-denied isolate.
- await mf.setOptions(convertV4MiniflareOptions({...options,bindings:{...bindings,CF_PREVIEW_READ_ONLY:'false'}}));
+ const pingSecret = Buffer.alloc(32, 7);
+ await mf.setOptions(convertV4MiniflareOptions({...options,bindings:{...bindings,CF_PREVIEW_READ_ONLY:'false',
+   ETIHAD_ENV:'production', BAE_WEBHOOK_SIGNATURE_KEY_ID:'test-key', BAE_WEBHOOK_SIGNATURE_KEY_B64:pingSecret.toString('base64')}}));
+ assert.deepEqual(await (await fetch('/audit/bank-reconcile')).json(),{started:1});
+ assert.deepEqual(captured.map(call=>call.name),['process_bae_webhook_backlog','bae_reconciliation_counts','prune_bae_notification_quarantine']);
+ captured.length=0;checks++;
+ const ping = '{\n "localTest":true\n}';
+ const timestamp = String(Date.now());
+ const signed = createHmac('sha256',pingSecret).update(timestamp+'.'+ping).digest('base64');
+ const pingResponse = await fetch('/webhooks/cybersource',{method:'POST',headers:{'Content-Type':'application/json',
+   'v-c-signature':`t=${timestamp};keyId=test-key;sig=${signed}`},body:ping});
+ assert.equal(pingResponse.status,200);assert.equal(await pingResponse.text(),'OK');
+ assert.equal((await fetch('/webhooks/cybersource',{method:'POST',body:ping})).status,401);
+ assert.equal((await fetch('/webhooks/health',{method:'POST'})).status,405);checks++;
+
  assert.equal((await fetch('/.netlify/functions/admin-operations')).status,401);assert.equal((await fetch('/.netlify/functions/sponsor-call-request')).status,405);checks++;
+ for(const endpoint of ['curation-documents','curation-outreach']){
+  const privateRead=await fetch('/.netlify/functions/'+endpoint+'?candidate=11111111-1111-4111-8111-111111111111');
+  assert.equal(privateRead.status,401);assert.equal(privateRead.headers.get('Cache-Control'),'no-store');checks++;
+ }
  assert.equal((await fetch('/.netlify/functions/sponsor-call-request',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,400);checks++;
  const input={requestKey:'123e4567-e89b-42d3-a456-426614174000',name:'Synthetic Sponsor',phone:'+962790000000',email:'test@example.test',company:'Synthetic Company',position:'Synthetic Director',message:'Synthetic partnership request only'};
  const submission=await fetch('/.netlify/functions/sponsor-call-request',{method:'POST',headers:{'Content-Type':'application/json','cf-connecting-ip':'203.0.113.11'},body:JSON.stringify(input)});

@@ -15,7 +15,7 @@ export const handler: Handler = async (event) => {
 
   let adminUser: any;
   try {
-    adminUser = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Ticketing Manager'], { pages: ['/admin/registrations', '/admin/unpaid'] });
+    adminUser = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Ticketing Manager'], { pages: ['/admin/registrations'] });
   } catch (err) {
     const statusCode = err instanceof AdminAuthorizationError ? err.statusCode : 500;
     return { statusCode, headers, body: JSON.stringify({ error: statusCode === 500 ? 'Authentication is temporarily unavailable' : 'Unauthorized' }) };

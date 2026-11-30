@@ -1,0 +1,188 @@
+[
+  {
+    "id": "paper-demo-1",
+    "gate": "1",
+    "start": 950,
+    "crew": [
+      {
+        "en": "Help desk",
+        "ar": "مكتب المساعدة"
+      },
+      {
+        "en": "Display team",
+        "ar": "فريق العرض"
+      },
+      {
+        "en": "Stock team",
+        "ar": "فريق المستلزمات"
+      }
+    ],
+    "guest": {
+      "en": "A visitor",
+      "ar": "أحد الزوار"
+    },
+    "gateCall": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "clicker": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    },
+    "banner": {
+      "en": "Two pencil sketches are ready, but only one fits the frame.",
+      "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+    },
+    "journal": {
+      "en": "Record who will return the empty supply box.",
+      "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+    },
+    "guestAction": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "wait": "1",
+    "detail": "gate",
+    "detailChoices": [
+      "handle"
+    ],
+    "pulse": "banner",
+    "cxDetail": "schedule",
+    "triageKeys": {
+      "gate.park": {
+        "outcome": {
+          "en": "Demo handover response 1",
+          "ar": "نموذج تدريبي 1"
+        },
+        "evidence": {
+          "PRI": -1
+        },
+        "queue": -1
+      }
+    }
+  },
+  {
+    "id": "paper-demo-2",
+    "gate": "2",
+    "start": 951,
+    "crew": [
+      {
+        "en": "Help desk",
+        "ar": "مكتب المساعدة"
+      },
+      {
+        "en": "Display team",
+        "ar": "فريق العرض"
+      },
+      {
+        "en": "Stock team",
+        "ar": "فريق المستلزمات"
+      }
+    ],
+    "guest": {
+      "en": "A visitor",
+      "ar": "أحد الزوار"
+    },
+    "gateCall": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    },
+    "clicker": {
+      "en": "Two pencil sketches are ready, but only one fits the frame.",
+      "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+    },
+    "banner": {
+      "en": "Record who will return the empty supply box.",
+      "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+    },
+    "journal": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "guestAction": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    },
+    "wait": "2",
+    "detail": "gate",
+    "detailChoices": [
+      "park"
+    ],
+    "pulse": "cue",
+    "cxDetail": "refer",
+    "triageKeys": {
+      "gate.park": {
+        "outcome": {
+          "en": "Demo handover response 2",
+          "ar": "نموذج تدريبي 2"
+        },
+        "evidence": {
+          "PRI": 0
+        },
+        "queue": 0
+      }
+    }
+  },
+  {
+    "id": "paper-demo-3",
+    "gate": "3",
+    "start": 952,
+    "crew": [
+      {
+        "en": "Help desk",
+        "ar": "مكتب المساعدة"
+      },
+      {
+        "en": "Display team",
+        "ar": "فريق العرض"
+      },
+      {
+        "en": "Stock team",
+        "ar": "فريق المستلزمات"
+      }
+    ],
+    "guest": {
+      "en": "A visitor",
+      "ar": "أحد الزوار"
+    },
+    "gateCall": {
+      "en": "Two pencil sketches are ready, but only one fits the frame.",
+      "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+    },
+    "clicker": {
+      "en": "Record who will return the empty supply box.",
+      "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+    },
+    "banner": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "journal": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    },
+    "guestAction": {
+      "en": "Two pencil sketches are ready, but only one fits the frame.",
+      "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+    },
+    "wait": "3",
+    "detail": "gate",
+    "detailChoices": [
+      "handoff.swat"
+    ],
+    "pulse": "gate",
+    "cxDetail": "later",
+    "triageKeys": {
+      "gate.park": {
+        "outcome": {
+          "en": "Demo handover response 3",
+          "ar": "نموذج تدريبي 3"
+        },
+        "evidence": {
+          "PRI": 1
+        },
+        "queue": 1
+      }
+    }
+  }
+]

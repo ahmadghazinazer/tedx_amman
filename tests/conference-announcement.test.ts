@@ -39,3 +39,14 @@ test('conference routing preserves human escalation and unrelated workflows', ()
   assert.equal(getConferenceResponse('How do I apply to join the team?', site), null);
   assert.equal(getConferenceResponse('What is the theme?'), null);
 });
+
+test('a dinner question uses the dinner date and keeps the named 2025 hotel in the archive', () => {
+  for (const context of [site, undefined]) {
+    const answer = generateResponse('When is the TEDxAmman networking dinner?', context).content;
+    assert.match(answer, /9 July 2027/);
+    assert.match(answer, /7:00 PM/);
+    assert.match(answer, /Networking Class/);
+    assert.doesNotMatch(answer, /Signia/);
+  }
+  assert.match(generateResponse('Where was the 2025 gala dinner?', site).content, /Signia/);
+});

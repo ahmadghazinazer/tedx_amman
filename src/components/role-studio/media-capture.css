@@ -1,0 +1,7 @@
+.studio-capture { margin: .9rem 0; }
+.studio-capture img,.studio-capture video { display:block; max-width:100%; width:24rem; max-height:19rem; object-fit:contain; background:#161a1c; border-radius:.6rem; margin-bottom:.8rem; }
+.studio-capture .studio-camera { transform:scaleX(-1); }
+.studio-capture-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+.studio-capture-tools button,.studio-capture-tools label { cursor:pointer; font:inherit; font-weight:650; padding:.65rem 1rem; border:1px solid #918a80; border-radius:.4rem; background:#fff; color:#29241e; }
+.studio-capture-tools input { position:absolute; width:1px; height:1px; padding:0; clip-path:inset(50%); }
+.studio-capture-tools label:has(+ input:focus-visible) { outline:3px solid #2c6888; }

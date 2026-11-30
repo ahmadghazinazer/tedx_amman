@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { m as motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { FiMenu, FiX } from 'react-icons/fi';
+import { FiArrowUpRight, FiMenu, FiX } from 'react-icons/fi';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import './Navbar.css';
 
@@ -59,18 +59,18 @@ const Navbar = () => {
   const ticketsLabel = settings.dateSurpriseMode ? 'Waitlist' : 'Tickets';
   const ticketsPath = settings.dateSurpriseMode ? '/about#waitlist' : '/tickets';
   const navItems = [
-    { name: 'Home', path: '/' },
-    { name: ticketsLabel, path: ticketsPath },
-    { name: 'Speakers', path: '/speakers' },
-    { name: 'Schedule', path: '/schedule' },
-    { name: 'Theme', path: '/theme' },
-    { name: 'Venue', path: '/location' },
-    { name: 'Sponsorship', path: '/sponsors' },
-    { name: 'About & Connect', path: '/about' },
-    { name: 'Our Team', path: '/ourteam' },
-    { name: 'TEDxAmman 2025', path: '/legacy' },
-    { name: 'Media', path: '/media' },
-    { name: 'Ask Nashmi', path: '/ai-agent' },
+    { name: 'Home', path: '/', group: 'Conference' },
+    { name: ticketsLabel, path: ticketsPath, group: 'Plan your visit' },
+    { name: 'Speakers', path: '/speakers', group: 'Conference', compact: true },
+    { name: 'Schedule', path: '/schedule', group: 'Plan your visit', compact: true },
+    { name: 'Theme', path: '/theme', group: 'Conference' },
+    { name: 'Venue', path: '/location', group: 'Plan your visit', compact: true },
+    { name: 'Partnerships', path: '/sponsors', group: 'Connect', compact: true },
+    { name: 'About & Connect', path: '/about', group: 'Connect' },
+    { name: 'Our Team', path: '/ourteam', group: 'Connect' },
+    { name: 'TEDxAmman 2025', path: '/legacy', group: 'Conference' },
+    { name: 'Media', path: '/media', group: 'Conference' },
+    { name: 'Ask Nashmi', path: '/ai-agent', group: 'Connect' },
   ];
   const isActive = (path: string) => {
     const [pathname, hash] = path.split('#');
@@ -85,9 +85,12 @@ const Navbar = () => {
       <div className="site-navbar-row">
         <Link to="/" className="site-navbar-brand" aria-label="TEDxAmman home"><span>TEDx</span>Amman</Link>
         <div className="site-navbar-links">
-          {navItems.map(item => <Link key={item.path} to={item.path} aria-current={isActive(item.path) ? 'page' : undefined} className={`site-navbar-link${isActive(item.path) ? ' is-active' : ''}`}>{item.name}</Link>)}
+          {navItems.map(item => <Link key={item.path} to={item.path} data-compact={item.compact || undefined} aria-current={isActive(item.path) ? 'page' : undefined} className={`site-navbar-link${isActive(item.path) ? ' is-active' : ''}`}>{item.name}</Link>)}
         </div>
         <div className="site-navbar-actions">
+          <Link to={ticketsPath} className="site-navbar-tickets" aria-label={ticketsLabel} aria-current={isActive(ticketsPath) ? 'page' : undefined}>
+            {ticketsLabel}<FiArrowUpRight size={15} aria-hidden="true" />
+          </Link>
           <Link to="/nominate" id="navbar-nominate-cta" className="site-navbar-nominate ted-action" aria-current={isActive('/nominate') ? 'page' : undefined}><span className="ted-action-label">Nominate</span></Link>
           <button ref={menuButtonRef} type="button" className="site-navbar-toggle" onClick={() => setIsOpen(previous => !previous)} aria-label={isOpen ? 'Close menu' : 'Open menu'} aria-expanded={isOpen} aria-controls="mobile-navigation">{isOpen ? <FiX aria-hidden="true" size={21} /> : <FiMenu aria-hidden="true" size={21} />}</button>
         </div>
@@ -102,9 +105,13 @@ const Navbar = () => {
       {isOpen && <>
         <motion.button type="button" className="site-navbar-backdrop" aria-label="Close navigation overlay" onClick={closeMenu} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : .18 }} />
         <motion.div ref={mobileRef} id="mobile-navigation" className="site-navbar-mobile" initial={reduceMotion ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -8 }} transition={{ duration: reduceMotion ? 0 : .2 }}>
-          <div className="site-navbar-mobile-heading"><span>Explore TEDxAmman</span><small>Ideas bring us together.</small></div>
-          <div className="site-navbar-mobile-links">{navItems.map(item => <Link key={item.path} to={item.path} aria-current={isActive(item.path) ? 'page' : undefined} className={isActive(item.path) ? 'is-active' : ''} onClick={() => setIsOpen(false)}>{item.name}</Link>)}</div>
-          <div className="site-navbar-mobile-foot"><span>An idea worth sharing?</span><Link to="/nominate" onClick={() => setIsOpen(false)}>Nominate a speaker</Link></div>
+          {['Plan your visit', 'Conference', 'Connect'].map(group => <div className="site-navbar-group" key={group}>
+            <h2>{group}</h2>
+            <div className="site-navbar-mobile-links">{navItems.filter(item => item.group === group).map(item =>
+              <Link key={item.path} to={item.path} aria-current={isActive(item.path) ? 'page' : undefined} className={isActive(item.path) ? 'is-active' : ''} onClick={() => setIsOpen(false)}>{item.name}</Link>
+            )}</div>
+          </div>)}
+          <div className="site-navbar-mobile-foot"><Link to="/nominate" onClick={() => setIsOpen(false)}>Nominate a speaker <FiArrowUpRight aria-hidden="true" /></Link></div>
         </motion.div>
       </>}
     </AnimatePresence>

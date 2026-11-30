@@ -128,6 +128,13 @@ test('announcement dispatcher leaves jobs unclaimed when Google rejects SMTP', a
   const originalFetch = globalThis.fetch, originalTransport = nodemailer.createTransport;
   let claims = 0, sends = 0;
   globalThis.fetch = (async (input) => {
+    if (String(input).includes('sponsor_calendar_claim_team_updates')) return Response.json([]);
+    if (String(input).includes('sponsor_calendar_claim_operations')) return Response.json([]);
+    if (String(input).includes('sponsor_calendar_claim')) return Response.json(null);
+    if (String(input).includes('sponsor_notification_tick')) return Response.json([]);
+    if (/curation_calendar_claim|curation_notification_tick/.test(String(input))) return Response.json([]);
+    if (String(input).includes('record_admin_service_run')) return new Response('null',{headers:{'Content-Type':'application/json'}});
+    if (String(input).includes('prepare_email_dispatch')) return new Response('true',{headers:{'Content-Type':'application/json'}});
     if (String(input).includes('claim_email_jobs')) { claims++; throw new Error('Should not claim'); }
     assert.ok(String(input).includes('/smtp_profiles'));
     return new Response(JSON.stringify(profile('fake')),{headers:{'Content-Type':'application/json'}});
@@ -138,6 +145,117 @@ test('announcement dispatcher leaves jobs unclaimed when Google rejects SMTP', a
     await assert.rejects(dispatch, /Google rejected/);
     assert.equal(claims,0); assert.equal(sends,0);
   } finally { globalThis.fetch=originalFetch;nodemailer.createTransport=originalTransport;invalidateSmtpRuntime(); }
+});
+
+test('idle email dispatch completes housekeeping without reading SMTP credentials or claiming jobs', async () => {
+  const { default: dispatch } = await import('../netlify/functions/email-dispatch');
+  const originalFetch = globalThis.fetch, originalTransport = nodemailer.createTransport;
+  const originalEnabled = process.env.EMAIL_JOBS_ENABLED;
+  process.env.EMAIL_JOBS_ENABLED = 'true';
+  const calls: string[] = [], health: string[] = [];
+  globalThis.fetch = (async (input,init) => {
+    const url = new URL(String(input));
+    calls.push(url.pathname);
+    if (url.pathname.endsWith('/sponsor_calendar_claim_team_updates')) return Response.json([]);
+    if (url.pathname.endsWith('/sponsor_calendar_claim_operations')) return Response.json([]);
+    if (url.pathname.endsWith('/sponsor_calendar_claim')) return Response.json(null);
+    if (url.pathname.endsWith('/sponsor_notification_tick')) return Response.json([]);
+    if (/curation_calendar_claim|curation_notification_tick/.test(url.pathname)) return Response.json([]);
+    if (url.pathname.endsWith('/prepare_email_dispatch')) return Response.json(false);
+    if (url.pathname.endsWith('/record_admin_service_run')) {
+      health.push(JSON.parse(String(init?.body)).p_status);
+      return Response.json(null);
+    }
+    throw new Error('Idle dispatch attempted SMTP or queue leasing');
+  }) as typeof fetch;
+  nodemailer.createTransport = (() => { throw new Error('Idle dispatch constructed an SMTP transport'); }) as typeof originalTransport;
+  try {
+    await dispatch();
+    assert.deepEqual(health,['running','succeeded']);
+    assert.equal(calls.filter(path=>path.endsWith('/prepare_email_dispatch')).length,1);
+    assert.equal(calls.some(path=>/smtp_profiles|claim_email_jobs/.test(path)),false);
+  } finally {
+    globalThis.fetch=originalFetch;nodemailer.createTransport=originalTransport;
+    if(originalEnabled===undefined)delete process.env.EMAIL_JOBS_ENABLED;else process.env.EMAIL_JOBS_ENABLED=originalEnabled;
+  }
+});
+
+test('queue preparation failures and malformed readiness fail closed with only a safe stage log', async () => {
+  const { default: dispatch } = await import('../netlify/functions/email-dispatch');
+  const originalFetch = globalThis.fetch, originalError = console.error;
+  const originalEnabled = process.env.EMAIL_JOBS_ENABLED;
+  process.env.EMAIL_JOBS_ENABLED = 'true';
+  const logs: string[] = [], health: string[] = [];
+  console.error=(message: string)=>{logs.push(message);};
+  let fail = true;
+  globalThis.fetch = (async (input,init) => {
+    const path = new URL(String(input)).pathname;
+    if(path.endsWith('/sponsor_calendar_claim_team_updates'))return Response.json([]);
+    if(path.endsWith('/sponsor_calendar_claim_operations'))return Response.json([]);
+    if(path.endsWith('/sponsor_calendar_claim'))return Response.json(null);
+    if(path.endsWith('/sponsor_notification_tick'))return Response.json([]);
+    if (/curation_calendar_claim|curation_notification_tick/.test(path))return Response.json([]);
+    if(path.endsWith('/record_admin_service_run')) {health.push(JSON.parse(String(init?.body)).p_status);return Response.json(null);}
+    if(path.endsWith('/prepare_email_dispatch')) return fail
+      ? Response.json({message:'private-provider-canary'},{status:503}) : Response.json(null);
+    throw new Error('Dispatch must not access SMTP or claim work after a preparation error');
+  }) as typeof fetch;
+  try {
+    await assert.rejects(dispatch,/Apply phase 41/);
+    fail=false;
+    await assert.rejects(dispatch,/readiness could not be verified/);
+    assert.deepEqual(health,['running','failed','running','failed']);
+    assert.deepEqual(logs.map(line=>JSON.parse(line)),[
+      {event:'email_dispatch_failure',stage:'queue-preparation'},
+      {event:'email_dispatch_failure',stage:'queue-preparation'},
+    ]);
+    assert.ok(!logs.join('').includes('private-provider-canary'));
+  } finally {
+    globalThis.fetch=originalFetch;console.error=originalError;
+    if(originalEnabled===undefined)delete process.env.EMAIL_JOBS_ENABLED;else process.env.EMAIL_JOBS_ENABLED=originalEnabled;
+  }
+});
+
+test('ready dispatch authenticates before claiming and handles a queue emptied by another worker', async () => {
+  const { default: dispatch } = await import('../netlify/functions/email-dispatch');
+  const originalFetch = globalThis.fetch, originalTransport = nodemailer.createTransport;
+  const originalEnabled = process.env.EMAIL_JOBS_ENABLED;
+  process.env.EMAIL_JOBS_ENABLED = 'true';
+  const calls: string[] = [];
+  globalThis.fetch = (async (input) => {
+    const path = new URL(String(input)).pathname;
+    if(path.endsWith('/sponsor_calendar_claim_team_updates'))return Response.json([]);
+    if(path.endsWith('/sponsor_calendar_claim_operations'))return Response.json([]);
+    if(path.endsWith('/sponsor_calendar_claim'))return Response.json(null);
+    if(path.endsWith('/sponsor_notification_tick'))return Response.json([]);
+    if (/curation_calendar_claim|curation_notification_tick/.test(path))return Response.json([]);
+    if(path.endsWith('/record_admin_service_run')) return Response.json(null);
+    if(path.endsWith('/prepare_email_dispatch')) {calls.push('prepare');return Response.json(true);}
+    if(path.endsWith('/smtp_profiles')) return Response.json(profile('fake'));
+    if(path.endsWith('/claim_email_jobs')) {calls.push('claim');return Response.json([]);}
+    throw new Error('Unexpected network call');
+  }) as typeof fetch;
+  nodemailer.createTransport = (()=>({use:()=>{},close:()=>{},verify:async()=>{calls.push('verify');},sendMail:()=>{throw new Error('Nothing was leased');}})) as unknown as typeof originalTransport;
+  invalidateSmtpRuntime();
+  try {
+    await dispatch();
+    assert.deepEqual(calls,['prepare','verify','claim']);
+  } finally {
+    globalThis.fetch=originalFetch;nodemailer.createTransport=originalTransport;invalidateSmtpRuntime();
+    if(originalEnabled===undefined)delete process.env.EMAIL_JOBS_ENABLED;else process.env.EMAIL_JOBS_ENABLED=originalEnabled;
+  }
+});
+
+test('disabled dispatch never starts queue maintenance or SMTP', async () => {
+  const { default: dispatch } = await import('../netlify/functions/email-dispatch');
+  const originalFetch=globalThis.fetch,originalEnabled=process.env.EMAIL_JOBS_ENABLED;
+  process.env.EMAIL_JOBS_ENABLED='false';
+  globalThis.fetch=(()=>{throw new Error('Disabled dispatcher made a network call');}) as typeof fetch;
+  try {await dispatch();}
+  finally {
+    globalThis.fetch=originalFetch;
+    if(originalEnabled===undefined)delete process.env.EMAIL_JOBS_ENABLED;else process.env.EMAIL_JOBS_ENABLED=originalEnabled;
+  }
 });
 
 test('SMTP configuration failures are recorded before returning a failed send result', async () => {

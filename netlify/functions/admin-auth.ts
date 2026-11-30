@@ -1,11 +1,10 @@
 import { trustedClientIp } from '../shared/public-request';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
-import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { EMAIL_CONFIG, sendSecureEmail } from '../shared/email-utils';
-import { isApprovedSuperAdmin, normalizeAdminUsername } from '../shared/admin-security';
+import { isApprovedSuperAdmin, LOGIN_ADMIN_ROLES, normalizeAdminUsername } from '../shared/admin-security';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -16,8 +15,6 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 const WINDOW_MINUTES = 15;
 const ACCOUNT_FAILURE_LIMIT = 5;
 const IP_FAILURE_LIMIT = 20;
-const LIMITED_ROLES = ['Check-in Scanner', 'Read-only Viewer'];
-const DUMMY_PASSWORD_HASH = '$2b$12$EzGhBZnqcI9VykS7ho5/4uswDDoteKqxkANrRzBYHBfDsXUFiBaE6';
 
 const HEADERS = {
   'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
@@ -57,7 +54,7 @@ const recordAttempt = async (username: string, ip: string, succeeded: boolean) =
     succeeded,
   });
 
-  if (error) console.error('Unable to persist admin login attempt:', error.message);
+  if (error) throw new Error('Cannot record login attempt');
 };
 
 const securityAlertHtml = (username: string, ip: string, userAgent: string, attempts: number) => `
@@ -118,15 +115,19 @@ export const handler: Handler = async (event) => {
 
     const { data: user, error: lookupError } = await supabase
       .from('admin_users')
-      .select('*')
+      .select('id,username,role,status,totp_enabled,session_version,page_access')
       .eq('username', username)
       .maybeSingle();
 
-    const suppliedHash = user?.password_hash || DUMMY_PASSWORD_HASH;
-    const passwordMatches = await bcrypt.compare(password, suppliedHash).catch(() => false);
+    if (lookupError) throw new Error('Account verification unavailable');
+    const verifier = user?.role === 'Curation Team' ? 'curation_verify_password'
+      : user?.role === 'Sponsorship Team' ? 'sponsor_verify_password' : 'admin_match_password';
+    const passwordCheck = await supabase.rpc(verifier,{p_admin:user?.id ?? null,p_password:password});
+    if (passwordCheck.error) throw new Error('Password verification unavailable');
+    const passwordMatches = passwordCheck.data === true;
     const approvedRole = user?.role === 'Super Admin'
       ? isApprovedSuperAdmin(user.username)
-      : LIMITED_ROLES.includes(user?.role || '');
+      : LOGIN_ADMIN_ROLES.includes(user?.role || '');
     const authenticated = !lookupError && Boolean(user) && user?.status === 'active' && approvedRole && passwordMatches;
 
     if (!authenticated || !user) {

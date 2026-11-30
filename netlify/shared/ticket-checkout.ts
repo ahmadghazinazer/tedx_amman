@@ -46,6 +46,15 @@ type PromoRecord = {
 
 const roundJod = (amount: number) => Math.round((amount + Number.EPSILON) * 1000) / 1000;
 
+// JOD is recorded in thousandths. Distribute any remaining fils once so that
+// the sum of individual ticket amounts always matches the reservation total.
+export function allocateTicketAmounts(totalJod: number, quantity: number): number[] {
+  const totalFils = Math.round(totalJod * 1000);
+  const each = Math.floor(totalFils / quantity);
+  const remainder = totalFils % quantity;
+  return Array.from({length: quantity}, (_, i) => (each + (i < remainder ? 1 : 0)) / 1000);
+}
+
 const parseAllowedTicketTypes = (value: PromoRecord['allowed_ticket_types']): string[] => {
   if (Array.isArray(value)) return value.filter((item): item is string => typeof item === 'string');
   if (typeof value !== 'string' || !value.trim()) return [];
@@ -86,7 +95,7 @@ const loadPromo = async (
 
   if (error || !data) throw new CheckoutValidationError('The selected promo code is invalid or unavailable.');
   const promo = data as PromoRecord;
-  if (promo.status === 'inactive' || promo.status === 'deleted') {
+  if (promo.status !== 'active') {
     throw new CheckoutValidationError('The selected promo code is no longer active.');
   }
 
@@ -127,7 +136,7 @@ const loadPromo = async (
 export const calculateCheckout = async (supabase: SupabaseClient, input: CheckoutInput) => {
   const ticketType = typeof input.ticketType === 'string' ? input.ticketType.trim() : '';
   const unitPrice = TICKET_PRICES_JOD[ticketType];
-  if (!ticketType || unitPrice === undefined) throw new CheckoutValidationError('Invalid ticket type.');
+  if (!Object.hasOwn(TICKET_PRICES_JOD, ticketType)) throw new CheckoutValidationError('Invalid ticket type.');
 
   const quantity = Number(input.quantity);
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
@@ -148,7 +157,7 @@ export const calculateCheckout = async (supabase: SupabaseClient, input: Checkou
     promoCodeId = input.promoCodeId.trim();
     const promo = await loadPromo(supabase, promoCodeId, ticketType, buyerEmail);
     const promoValue = Number(promo.discount_value);
-    if (!Number.isFinite(promoValue) || promoValue < 0) {
+    if (!['percentage', 'fixed'].includes(promo.discount_type) || !Number.isFinite(promoValue) || promoValue < 0) {
       throw new CheckoutValidationError('The selected promo code has an invalid value.');
     }
     discountAmount = promo.discount_type === 'percentage'

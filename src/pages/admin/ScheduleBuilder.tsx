@@ -1,3 +1,5 @@
+import ProgrammeEditor from '../../components/admin/ProgrammeEditor';
+import {useSiteSettings,is2027Edition} from '../../context/SiteSettingsContext';
 import { adminFetch } from '../../utils/admin-fetch';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -17,7 +19,12 @@ interface ScheduleItem {
   order_index: number;
 }
 
-export default function ScheduleBuilder() {
+export default function ScheduleBuilder(){
+  const {settings}=useSiteSettings();
+  return is2027Edition(settings)?<ProgrammeEditor/>:<ArchiveScheduleBuilder/>;
+}
+
+function ArchiveScheduleBuilder() {
   const { token } = useAdminAuth();
   const { showToast } = useToast();
 

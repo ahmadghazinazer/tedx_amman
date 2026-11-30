@@ -1,0 +1,590 @@
+[
+  {
+    "id": "curation",
+    "name_en": "Curation",
+    "name_ar": "تنسيق المتحدثين والأفكار",
+    "mission": {
+      "en": "Practice organizing a fictional paper exhibition.",
+      "ar": "تدرّب على تنظيم معرض ورقي خيالي."
+    },
+    "active": true,
+    "subroles": [
+      {
+        "id": "scout",
+        "name": {
+          "en": "Speaker Scout",
+          "ar": "البحث عن المتحدثين"
+        }
+      },
+      {
+        "id": "coach",
+        "name": {
+          "en": "Speaker Coach",
+          "ar": "تدريب المتحدثين"
+        }
+      },
+      {
+        "id": "host",
+        "name": {
+          "en": "Speaker Host",
+          "ar": "مرافقة المتحدثين"
+        }
+      }
+    ],
+    "dimension_weights": {
+      "OWN": 0.1,
+      "CLR": 0.1,
+      "PRI": 0.1,
+      "CARE": 0.1,
+      "DET": 0.1,
+      "CALM": 0.1,
+      "REL": 0.1,
+      "CRE": 0.1,
+      "IDEA": 0.1,
+      "SYS": 0.1
+    },
+    "min": 1,
+    "max": 12,
+    "starter_tasks": [
+      {
+        "subrole": "scout",
+        "text": {
+          "en": "Demo starter activity 1",
+          "ar": "نموذج تدريبي 1"
+        }
+      },
+      {
+        "subrole": "coach",
+        "text": {
+          "en": "Demo starter activity 2",
+          "ar": "نموذج تدريبي 2"
+        }
+      },
+      {
+        "subrole": "host",
+        "text": {
+          "en": "Demo starter activity 3",
+          "ar": "نموذج تدريبي 3"
+        }
+      }
+    ],
+    "skill_tags": [
+      "speaking",
+      "writing"
+    ],
+    "load": {
+      "hours": 2,
+      "periods": [
+        "weekends"
+      ]
+    }
+  },
+  {
+    "id": "partnerships",
+    "name_en": "Partnerships",
+    "name_ar": "الشراكات",
+    "mission": {
+      "en": "Practice organizing a fictional paper exhibition.",
+      "ar": "تدرّب على تنظيم معرض ورقي خيالي."
+    },
+    "active": true,
+    "subroles": [
+      {
+        "id": "outreach",
+        "name": {
+          "en": "Prospecting & Outreach",
+          "ar": "البحث والتواصل"
+        }
+      },
+      {
+        "id": "success",
+        "name": {
+          "en": "Partner Success",
+          "ar": "متابعة الشركاء"
+        }
+      },
+      {
+        "id": "inkind",
+        "name": {
+          "en": "In-kind & Venue Partners",
+          "ar": "الشراكات العينية والمواقع"
+        }
+      }
+    ],
+    "dimension_weights": {
+      "OWN": 0.1,
+      "CLR": 0.1,
+      "PRI": 0.1,
+      "CARE": 0.1,
+      "DET": 0.1,
+      "CALM": 0.1,
+      "REL": 0.1,
+      "CRE": 0.1,
+      "IDEA": 0.1,
+      "SYS": 0.1
+    },
+    "min": 1,
+    "max": 12,
+    "starter_tasks": [
+      {
+        "subrole": "outreach",
+        "text": {
+          "en": "Demo starter activity 1",
+          "ar": "نموذج تدريبي 1"
+        }
+      },
+      {
+        "subrole": "success",
+        "text": {
+          "en": "Demo starter activity 2",
+          "ar": "نموذج تدريبي 2"
+        }
+      },
+      {
+        "subrole": "inkind",
+        "text": {
+          "en": "Demo starter activity 3",
+          "ar": "نموذج تدريبي 3"
+        }
+      }
+    ],
+    "skill_tags": [
+      "sales",
+      "speaking",
+      "writing"
+    ],
+    "load": {
+      "hours": 2,
+      "periods": [
+        "weekends"
+      ]
+    }
+  },
+  {
+    "id": "swat",
+    "name_en": "SWAT · Logistics",
+    "name_ar": "سوات · العمليات اللوجستية",
+    "mission": {
+      "en": "Practice organizing a fictional paper exhibition.",
+      "ar": "تدرّب على تنظيم معرض ورقي خيالي."
+    },
+    "active": true,
+    "subroles": [
+      {
+        "id": "activations",
+        "name": {
+          "en": "Activations & Booths",
+          "ar": "الفعاليات والأجنحة"
+        }
+      },
+      {
+        "id": "setup",
+        "name": {
+          "en": "Setup & Stage Readiness",
+          "ar": "التجهيز وجاهزية المسرح"
+        }
+      },
+      {
+        "id": "crowd",
+        "name": {
+          "en": "Crowd, Ushers & Safety",
+          "ar": "الحشود والإرشاد والسلامة"
+        }
+      },
+      {
+        "id": "volunteers",
+        "name": {
+          "en": "Volunteer Coordination",
+          "ar": "تنسيق المتطوعين"
+        }
+      }
+    ],
+    "dimension_weights": {
+      "OWN": 0.1,
+      "CLR": 0.1,
+      "PRI": 0.1,
+      "CARE": 0.1,
+      "DET": 0.1,
+      "CALM": 0.1,
+      "REL": 0.1,
+      "CRE": 0.1,
+      "IDEA": 0.1,
+      "SYS": 0.1
+    },
+    "min": 1,
+    "max": 12,
+    "starter_tasks": [
+      {
+        "subrole": "activations",
+        "text": {
+          "en": "Demo starter activity 1",
+          "ar": "نموذج تدريبي 1"
+        }
+      },
+      {
+        "subrole": "setup",
+        "text": {
+          "en": "Demo starter activity 2",
+          "ar": "نموذج تدريبي 2"
+        }
+      },
+      {
+        "subrole": "crowd",
+        "text": {
+          "en": "Demo starter activity 3",
+          "ar": "نموذج تدريبي 3"
+        }
+      },
+      {
+        "subrole": "volunteers",
+        "text": {
+          "en": "Demo starter activity 4",
+          "ar": "نموذج تدريبي 4"
+        }
+      }
+    ],
+    "skill_tags": [
+      "events",
+      "driving",
+      "first_aid"
+    ],
+    "load": {
+      "hours": 2,
+      "periods": [
+        "weekends"
+      ]
+    }
+  },
+  {
+    "id": "social",
+    "name_en": "Social Media & Creative",
+    "name_ar": "التواصل الاجتماعي والإبداع",
+    "mission": {
+      "en": "Practice organizing a fictional paper exhibition.",
+      "ar": "تدرّب على تنظيم معرض ورقي خيالي."
+    },
+    "active": true,
+    "subroles": [
+      {
+        "id": "copy",
+        "name": {
+          "en": "Content & Copy",
+          "ar": "المحتوى والكتابة"
+        }
+      },
+      {
+        "id": "design",
+        "name": {
+          "en": "Design",
+          "ar": "التصميم"
+        }
+      },
+      {
+        "id": "video",
+        "name": {
+          "en": "Video & Photo",
+          "ar": "الفيديو والتصوير"
+        }
+      },
+      {
+        "id": "community",
+        "name": {
+          "en": "Community Management",
+          "ar": "إدارة المجتمع الرقمي"
+        }
+      }
+    ],
+    "dimension_weights": {
+      "OWN": 0.1,
+      "CLR": 0.1,
+      "PRI": 0.1,
+      "CARE": 0.1,
+      "DET": 0.1,
+      "CALM": 0.1,
+      "REL": 0.1,
+      "CRE": 0.1,
+      "IDEA": 0.1,
+      "SYS": 0.1
+    },
+    "min": 1,
+    "max": 12,
+    "starter_tasks": [
+      {
+        "subrole": "copy",
+        "text": {
+          "en": "Demo starter activity 1",
+          "ar": "نموذج تدريبي 1"
+        }
+      },
+      {
+        "subrole": "design",
+        "text": {
+          "en": "Demo starter activity 2",
+          "ar": "نموذج تدريبي 2"
+        }
+      },
+      {
+        "subrole": "video",
+        "text": {
+          "en": "Demo starter activity 3",
+          "ar": "نموذج تدريبي 3"
+        }
+      },
+      {
+        "subrole": "community",
+        "text": {
+          "en": "Demo starter activity 4",
+          "ar": "نموذج تدريبي 4"
+        }
+      }
+    ],
+    "skill_tags": [
+      "design",
+      "video",
+      "writing"
+    ],
+    "load": {
+      "hours": 2,
+      "periods": [
+        "weekends"
+      ]
+    }
+  },
+  {
+    "id": "cx",
+    "name_en": "Customer Experience & PR",
+    "name_ar": "تجربة الحضور والعلاقات العامة",
+    "mission": {
+      "en": "Practice organizing a fictional paper exhibition.",
+      "ar": "تدرّب على تنظيم معرض ورقي خيالي."
+    },
+    "active": true,
+    "subroles": [
+      {
+        "id": "experience",
+        "name": {
+          "en": "Experience Design",
+          "ar": "تصميم تجربة الحضور"
+        }
+      },
+      {
+        "id": "guest-care",
+        "name": {
+          "en": "Front of House & Guest Care",
+          "ar": "الاستقبال ورعاية الضيوف"
+        }
+      },
+      {
+        "id": "press",
+        "name": {
+          "en": "Press & Public Relations",
+          "ar": "الصحافة والعلاقات العامة"
+        }
+      }
+    ],
+    "dimension_weights": {
+      "OWN": 0.1,
+      "CLR": 0.1,
+      "PRI": 0.1,
+      "CARE": 0.1,
+      "DET": 0.1,
+      "CALM": 0.1,
+      "REL": 0.1,
+      "CRE": 0.1,
+      "IDEA": 0.1,
+      "SYS": 0.1
+    },
+    "min": 1,
+    "max": 12,
+    "starter_tasks": [
+      {
+        "subrole": "experience",
+        "text": {
+          "en": "Demo starter activity 1",
+          "ar": "نموذج تدريبي 1"
+        }
+      },
+      {
+        "subrole": "guest-care",
+        "text": {
+          "en": "Demo starter activity 2",
+          "ar": "نموذج تدريبي 2"
+        }
+      },
+      {
+        "subrole": "press",
+        "text": {
+          "en": "Demo starter activity 3",
+          "ar": "نموذج تدريبي 3"
+        }
+      }
+    ],
+    "skill_tags": [
+      "speaking",
+      "writing",
+      "events"
+    ],
+    "load": {
+      "hours": 2,
+      "periods": [
+        "weekends"
+      ]
+    }
+  },
+  {
+    "id": "tech",
+    "name_en": "Innovation & Technology",
+    "name_ar": "الابتكار والتكنولوجيا",
+    "mission": {
+      "en": "Practice organizing a fictional paper exhibition.",
+      "ar": "تدرّب على تنظيم معرض ورقي خيالي."
+    },
+    "active": false,
+    "subroles": [
+      {
+        "id": "systems",
+        "name": {
+          "en": "Check-in Systems",
+          "ar": "أنظمة تسجيل الدخول"
+        }
+      }
+    ],
+    "dimension_weights": {
+      "OWN": 0.1,
+      "CLR": 0.1,
+      "PRI": 0.1,
+      "CARE": 0.1,
+      "DET": 0.1,
+      "CALM": 0.1,
+      "REL": 0.1,
+      "CRE": 0.1,
+      "IDEA": 0.1,
+      "SYS": 0.1
+    },
+    "min": 1,
+    "max": 12,
+    "starter_tasks": [
+      {
+        "subrole": "systems",
+        "text": {
+          "en": "Demo starter activity 1",
+          "ar": "نموذج تدريبي 1"
+        }
+      }
+    ],
+    "skill_tags": [
+      "coding",
+      "events"
+    ],
+    "load": {
+      "hours": 2,
+      "periods": [
+        "weekends"
+      ]
+    }
+  },
+  {
+    "id": "international",
+    "name_en": "International Relations",
+    "name_ar": "العلاقات الدولية",
+    "mission": {
+      "en": "Practice organizing a fictional paper exhibition.",
+      "ar": "تدرّب على تنظيم معرض ورقي خيالي."
+    },
+    "active": false,
+    "subroles": [
+      {
+        "id": "delegations",
+        "name": {
+          "en": "Delegation Hosting",
+          "ar": "مرافقة الوفود"
+        }
+      }
+    ],
+    "dimension_weights": {
+      "OWN": 0.1,
+      "CLR": 0.1,
+      "PRI": 0.1,
+      "CARE": 0.1,
+      "DET": 0.1,
+      "CALM": 0.1,
+      "REL": 0.1,
+      "CRE": 0.1,
+      "IDEA": 0.1,
+      "SYS": 0.1
+    },
+    "min": 1,
+    "max": 12,
+    "starter_tasks": [
+      {
+        "subrole": "delegations",
+        "text": {
+          "en": "Demo starter activity 1",
+          "ar": "نموذج تدريبي 1"
+        }
+      }
+    ],
+    "skill_tags": [
+      "speaking",
+      "events"
+    ],
+    "load": {
+      "hours": 2,
+      "periods": [
+        "weekends"
+      ]
+    }
+  },
+  {
+    "id": "strategy",
+    "name_en": "Strategy & Planning",
+    "name_ar": "الاستراتيجية والتخطيط",
+    "mission": {
+      "en": "Practice organizing a fictional paper exhibition.",
+      "ar": "تدرّب على تنظيم معرض ورقي خيالي."
+    },
+    "active": false,
+    "subroles": [
+      {
+        "id": "planning",
+        "name": {
+          "en": "Programme Planning",
+          "ar": "تخطيط البرنامج"
+        }
+      }
+    ],
+    "dimension_weights": {
+      "OWN": 0.1,
+      "CLR": 0.1,
+      "PRI": 0.1,
+      "CARE": 0.1,
+      "DET": 0.1,
+      "CALM": 0.1,
+      "REL": 0.1,
+      "CRE": 0.1,
+      "IDEA": 0.1,
+      "SYS": 0.1
+    },
+    "min": 1,
+    "max": 12,
+    "starter_tasks": [
+      {
+        "subrole": "planning",
+        "text": {
+          "en": "Demo starter activity 1",
+          "ar": "نموذج تدريبي 1"
+        }
+      }
+    ],
+    "skill_tags": [
+      "writing",
+      "events"
+    ],
+    "load": {
+      "hours": 2,
+      "periods": [
+        "weekends"
+      ]
+    }
+  }
+]

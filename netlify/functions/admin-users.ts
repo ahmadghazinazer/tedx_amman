@@ -4,7 +4,7 @@ import { getCorsHeaders } from '../shared/admin-security';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import bcrypt from 'bcryptjs';
-import { AdminAuthorizationError, normalizeAdminUsername, verifyAdminRequest } from '../shared/admin-security';
+import { AdminAuthorizationError, MANAGED_ADMIN_ROLES as LIMITED_ROLES, normalizeAdminUsername, verifyAdminRequest } from '../shared/admin-security';
 import { EMAIL_CONFIG, sendSecureEmail } from '../shared/email-utils';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
@@ -13,7 +13,6 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 
 
-const LIMITED_ROLES = ['Check-in Scanner', 'Read-only Viewer', 'Ticketing Manager', 'Content Manager', 'Communications Lead'] as const;
 
 const escapeHtml = (value: unknown) => String(value || '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -102,7 +101,12 @@ export const handler: Handler = async (event) => {
   } catch (error) {
     const statusCode = error instanceof AdminAuthorizationError ? error.statusCode : 500;
     const message = error instanceof AdminAuthorizationError ? error.message : 'Unable to manage administrator accounts.';
-    console.error('Admin user management failed:', error instanceof Error ? error.message : 'unknown error');
+    if (error instanceof AdminAuthorizationError) {
+      console.warn(JSON.stringify({ event: 'admin_authorization_denied', endpoint: 'admin-users', statusCode }));
+    } else {
+      // Provider errors may include record values; retain only a safe marker.
+      console.error(JSON.stringify({ event: 'admin_user_management_failed', endpoint: 'admin-users' }));
+    }
     return { statusCode, headers: HEADERS, body: JSON.stringify({ error: message }) };
   }
 };

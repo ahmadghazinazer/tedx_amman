@@ -1,6 +1,6 @@
 import { adminFetch } from '../utils/admin-fetch';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { useTicketCamera } from '../hooks/use-ticket-camera';
 import { FaCheckCircle, FaTimesCircle, FaQrcode } from 'react-icons/fa';
 import { Navigate } from 'react-router-dom';
 import { useAdminAuth } from '../context/AdminAuthContext';
@@ -17,7 +17,7 @@ interface ScanResult {
 const Scanner: React.FC = () => {
   const { token, user, isAuthenticated } = useAdminAuth();
   const officerName = user?.username || 'AdminScanner';
-  const [isScanning, setIsScanning] = useState(false);
+  const camera = useTicketCamera('reader', isAuthenticated);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isContinuousMode, setIsContinuousMode] = useState(false);
@@ -26,7 +26,8 @@ const Scanner: React.FC = () => {
   const [showTypeBreakdown, setShowTypeBreakdown] = useState(false);
   const [showRecentScans, setShowRecentScans] = useState(false);
   const [scanHistory, setScanHistory] = useState<any[]>([]);
-  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const busy = useRef(false);
+  const onDecoded = useRef<(id: string) => void>(() => {});
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const playBeep = (type: 'success' | 'error') => {
@@ -60,65 +61,9 @@ const Scanner: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
-
-    let cancelled = false;
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    const initScanner = () => {
-      if (cancelled) return;
-      const element = document.getElementById("reader");
-      if (element && !scannerRef.current) {
-        try {
-          scannerRef.current = new Html5Qrcode("reader");
-        } catch (e) {
-          console.error("Scanner init error:", e);
-        }
-      } else if (!element) {
-        retry = setTimeout(initScanner, 100);
-      }
-    };
-
-    initScanner();
-
-    return () => {
-      cancelled = true;
-      if (retry) clearTimeout(retry);
-      if (scannerRef.current && scannerRef.current.isScanning) {
-        scannerRef.current.stop().catch(console.error);
-      }
-    };
-  }, [isAuthenticated]);
-
-  const startScanner = async () => {
-    if (!scannerRef.current) return;
-    try {
-      await scannerRef.current.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 250, height: 250 } },
-        onScanSuccess,
-        onScanFailure
-      );
-      setIsScanning(true);
-      setScanResult(null);
-    } catch (err) {
-      console.error("Error starting scanner", err);
-      setScanResult({
-        success: false,
-        error: "Camera access denied. Please allow camera permissions in your browser settings to scan tickets."
-      });
-    }
-  };
-
-  const stopScanner = async () => {
-    if (!scannerRef.current || !scannerRef.current.isScanning) return;
-    try {
-      await scannerRef.current.stop();
-      setIsScanning(false);
-    } catch (err) {
-      console.error("Error stopping scanner", err);
-    }
-  };
+  useEffect(() => () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+  }, []);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -143,11 +88,9 @@ const Scanner: React.FC = () => {
   }, [isAuthenticated, fetchStats]);
 
   const onScanSuccess = async (decodedText: string) => {
-    if (isProcessing) return;
-
-    if (scannerRef.current && scannerRef.current.isScanning) {
-      scannerRef.current.pause();
-    }
+    if (busy.current || !decodedText.trim()) return;
+    busy.current = true;
+    camera.pause();
 
     setIsProcessing(true);
 
@@ -217,17 +160,13 @@ const Scanner: React.FC = () => {
     }
   };
 
-  const onScanFailure = (_error: unknown) => {
-    // html5-qrcode calls this frequently when no QR code is found, safe to ignore
-  };
+  useEffect(() => { onDecoded.current = onScanSuccess; });
 
   const resetScanner = () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    busy.current = false;
     setScanResult(null);
-    if (scannerRef.current && scannerRef.current.isScanning) {
-      scannerRef.current.resume();
-    } else {
-      startScanner();
-    }
+    camera.resume();
   };
 
   const getGateAssignment = (type: string | undefined): string => {
@@ -402,30 +341,34 @@ const Scanner: React.FC = () => {
                 Scan Next Ticket
               </button>
             ) : (
-              isScanning ? (
+              camera.state === 'running' ? (
                 <button
-                  onClick={stopScanner}
+                  onClick={camera.stop}
                   className="w-full bg-zinc-800 text-white font-bold py-3.5 px-8 rounded-xl hover:bg-zinc-700 transition-colors"
                 >
                   Stop Camera
                 </button>
               ) : (
                 <button
-                  onClick={startScanner}
+                  onClick={() => void camera.start(value => onDecoded.current(value))}
+                  disabled={camera.state !== 'idle' || isProcessing}
                   className="w-full bg-red-600 text-white font-bold py-3.5 px-8 rounded-xl hover:bg-red-700 transition-colors text-base"
                 >
-                  Start Scanner
+                  {camera.state === 'stopping' ? 'Stopping camera…' : camera.state === 'starting' ? 'Starting camera…' : 'Start Scanner'}
                 </button>
               )
             )}
           </div>
 
+          {camera.error && <p role="alert" className="mt-3 text-sm text-amber-300">{camera.error}</p>}
+
           {/* Manual Entry */}
           {!scanResult && (
             <div className="mt-6 bg-zinc-900 border border-zinc-800 rounded-xl p-4">
               <h3 className="text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-wider">Manual Entry</h3>
-              <div className="flex gap-2">
+              <form className="flex gap-2" onSubmit={event => { event.preventDefault(); if (manualTicketId.trim()) { void onScanSuccess(manualTicketId.trim()); setManualTicketId(''); } }}>
                 <input
+                  aria-label="Ticket ID"
                   type="text"
                   placeholder="Enter Ticket ID (UUID)"
                   value={manualTicketId}
@@ -433,12 +376,12 @@ const Scanner: React.FC = () => {
                   className="flex-1 bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-ted-red"
                 />
                 <button
-                  onClick={() => { if (manualTicketId) onScanSuccess(manualTicketId); setManualTicketId(''); }}
+                  type="submit" disabled={isProcessing || !manualTicketId.trim()}
                   className="bg-zinc-800 text-white font-bold px-5 py-2 rounded-lg hover:bg-zinc-700 transition-colors text-sm"
                 >
                   Verify
                 </button>
-              </div>
+              </form>
             </div>
           )}
 

@@ -1,3 +1,5 @@
+import { registrationOrders, collectedFromOrders, isUnpaidStatus, paymentStatus } from '../../utils/registration-orders';
+import { formatJod } from '../../utils/jod';
 import { adminFetch } from '../../utils/admin-fetch';
 import React, { useEffect, useState, useCallback } from 'react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -6,6 +8,7 @@ import { TICKET_TIERS } from '../../config/tickets';
 import { useToast } from '../../components/Toast';
 import OrderDetailDrawer from './OrderDetailDrawer';
 
+const ammanDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman', year: 'numeric', month: '2-digit', day: '2-digit' });
 export default function Registrations() {
   const { token, user } = useAdminAuth();
   const { showToast } = useToast();
@@ -22,6 +25,7 @@ export default function Registrations() {
 
   // Filters
   const [search, setSearch] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
   const [filterPayment, setFilterPayment] = useState('ALL');
   const [filterScanned, setFilterScanned] = useState('ALL');
   const [filterStatus, setFilterStatus] = useState('ALL');
@@ -66,7 +70,7 @@ export default function Registrations() {
   const refreshData = () => { setIsRefreshing(true); fetchRegistrations(false); };
 
   const filteredData = registrations.filter(reg => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     const searchMatch = !q ||
       (reg.full_name?.toLowerCase() || '').includes(q) ||
       (reg.email?.toLowerCase() || '').includes(q) ||
@@ -78,12 +82,9 @@ export default function Registrations() {
       (reg.order_id?.toLowerCase() || '').includes(q) ||
       (reg.orders?.id?.toLowerCase() || '').includes(q);
 
+    const status = paymentStatus(reg);
     const paymentMatch = filterPayment === 'ALL' ||
-      (filterPayment === 'PAID' && reg.orders?.payment_status === 'PAID') ||
-      (filterPayment === 'WAIVED' && (reg.orders?.payment_status === 'WAIVED' || reg.payment_status === 'WAIVED' || reg.issue_type === 'gifted')) ||
-      (filterPayment === 'UNPAID' && !['PAID', 'WAIVED'].includes(reg.orders?.payment_status) && reg.issue_type !== 'gifted') ||
-      (filterPayment === 'FAILED' && reg.orders?.payment_status === 'FAILED') ||
-      (filterPayment === 'REFUNDED' && reg.orders?.payment_status === 'REFUNDED');
+      (filterPayment === 'UNPAID' ? isUnpaidStatus(status) : status === filterPayment);
 
     const scanMatch = filterScanned === 'ALL' ||
       (filterScanned === 'SCANNED' && reg.scan_status === 'SCANNED') ||
@@ -97,15 +98,8 @@ export default function Registrations() {
 
     const issueMatch = filterIssueType === 'ALL' || reg.issue_type === filterIssueType;
 
-    let dateMatch = true;
-    if (filterDateFrom && reg.created_at) {
-      dateMatch = new Date(reg.created_at) >= new Date(filterDateFrom);
-    }
-    if (dateMatch && filterDateTo && reg.created_at) {
-      const toDate = new Date(filterDateTo);
-      toDate.setHours(23, 59, 59, 999);
-      dateMatch = new Date(reg.created_at) <= toDate;
-    }
+    const day = (filterDateFrom || filterDateTo) && reg.created_at ? ammanDay.format(new Date(reg.created_at)) : '';
+    const dateMatch = (!filterDateFrom || day >= filterDateFrom) && (!filterDateTo || Boolean(day && day <= filterDateTo));
 
     return searchMatch && paymentMatch && scanMatch && statusMatch && typeMatch && issueMatch && dateMatch;
   });
@@ -116,16 +110,19 @@ export default function Registrations() {
   const paginatedData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   // Summary stats for current filter
+  const orderRows = registrationOrders(registrations, filteredData);
+  const activeFilters = [filterPayment, filterScanned, filterStatus, filterType, filterIssueType].filter(v => v !== 'ALL').length + Number(!!filterDateFrom) + Number(!!filterDateTo);
+  const clearFilters = () => {
+    setSearch(''); setFilterPayment('ALL'); setFilterScanned('ALL'); setFilterStatus('ALL');
+    setFilterType('ALL'); setFilterIssueType('ALL'); setFilterDateFrom(''); setFilterDateTo('');
+  };
   const summaryStats = {
     total: filteredData.length,
-    paid: filteredData.filter(r => r.orders?.payment_status === 'PAID').length,
-    waived: filteredData.filter(r => r.orders?.payment_status === 'WAIVED' || r.payment_status === 'WAIVED' || r.issue_type === 'gifted').length,
-    unpaid: filteredData.filter(r => {
-      const ps = r.orders?.payment_status || r.payment_status;
-      return ps !== 'PAID' && ps !== 'WAIVED' && r.issue_type !== 'gifted';
-    }).length,
+    paid: filteredData.filter(r => paymentStatus(r) === 'PAID').length,
+    waived: filteredData.filter(r => paymentStatus(r) === 'WAIVED').length,
+    unpaid: filteredData.filter(r => isUnpaidStatus(paymentStatus(r))).length,
     scanned: filteredData.filter(r => r.scan_status === 'SCANNED').length,
-    revenue: filteredData.filter(r => r.orders?.payment_status === 'PAID').reduce((sum: number, r: any) => sum + (Number(r.orders?.net_amount) || 0), 0),
+    revenue: collectedFromOrders(orderRows),
   };
 
   const getTicketSourceLabel = (reg: any) => {
@@ -156,15 +153,33 @@ export default function Registrations() {
       await adminFetch('/.netlify/functions/admin-api/log-export', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
     } catch (e) { console.error('Failed to log export', e); }
 
-    let dataToExport = filteredData;
-    if (preset === 'paid') dataToExport = filteredData.filter(r => r.orders?.payment_status === 'PAID');
-    else if (preset === 'unpaid') dataToExport = filteredData.filter(r => r.orders?.payment_status !== 'PAID');
+    let dataToExport = preset === 'selected' ? registrations.filter(r => selectedIds.has(r.id)) : filteredData;
+    if (preset === 'paid') dataToExport = filteredData.filter(r => paymentStatus(r) === 'PAID');
+    else if (preset === 'unpaid') dataToExport = filteredData.filter(r => isUnpaidStatus(paymentStatus(r)));
     else if (preset === 'scanned') dataToExport = filteredData.filter(r => r.scan_status === 'SCANNED');
     else if (preset === 'not_scanned') dataToExport = filteredData.filter(r => r.status === 'VALID' && r.scan_status !== 'SCANNED');
     else if (preset === 'gifted_manual') dataToExport = filteredData.filter(r => r.issue_type === 'gifted' || r.issue_type === 'manual' || r.issue_type === 'custom_price');
 
     const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet('Registrations');
+    const orders = workbook.addWorksheet('Orders');
+    orders.columns = [
+      {header:'Order reference', key:'id', width:38},
+      {header:'Matching attendees', key:'matched', width:20},
+      {header:'Attendees in booking', key:'attendees', width:22},
+      {header:'Payment status', key:'status', width:16},
+      {header:'Base cost (JOD)', key:'base', width:20},
+      {header:'Discount (JOD)', key:'discount', width:20},
+      {header:'Service charge (JOD)', key:'charge', width:22},
+      {header:'Full order total (JOD)', key:'total', width:24},
+      {header:'Collected (JOD)', key:'collected', width:20},
+    ];
+    registrationOrders(registrations, dataToExport).forEach(({id, order, matched, attendees}) => {
+      orders.addRow({id, matched, attendees, status:order.payment_status, base:Number(order.base_cost ?? 0),
+        discount:Number(order.discount_amount ?? 0), charge:Number(order.service_charge ?? 0), total:Number(order.net_amount ?? 0),
+        collected:order.payment_status === 'PAID' ? Number(order.net_amount ?? 0) : 0});
+    });
+    for (const key of ['base','discount','charge','total','collected']) orders.getColumn(key).numFmt = '#,##0.000';
+    const sheet = workbook.addWorksheet('Attendees');
     sheet.columns = [
       { header: 'Ticket Number', key: 'ticket_number', width: 20 },
       { header: 'Full Name', key: 'full_name', width: 30 },
@@ -180,10 +195,6 @@ export default function Registrations() {
       { header: 'Ticket Source', key: 'ticket_source', width: 35 },
       { header: 'Payment Status', key: 'payment_status', width: 15 },
       { header: 'Payment Method', key: 'payment_method', width: 15 },
-      { header: 'Base Cost', key: 'base_cost', width: 12 },
-      { header: 'Discount', key: 'discount', width: 12 },
-      { header: 'Service Charge', key: 'service_charge', width: 12 },
-      { header: 'Net Amount', key: 'net_amount', width: 12 },
       { header: 'Promo Code', key: 'promo_code', width: 15 },
       { header: 'Order ID', key: 'order_id', width: 20 },
       { header: 'Ticket Status', key: 'status', width: 12 },
@@ -208,12 +219,8 @@ export default function Registrations() {
         ticket_type: reg.ticket_type,
         issue_type: reg.issue_type,
         ticket_source: getTicketSourceLabel(reg),
-        payment_status: reg.orders?.payment_status || 'UNKNOWN',
+        payment_status: paymentStatus(reg),
         payment_method: reg.orders?.payment_method || '',
-        base_cost: reg.orders?.base_cost || 0,
-        discount: reg.orders?.discount_amount || 0,
-        service_charge: reg.orders?.service_charge || 0,
-        net_amount: reg.orders?.net_amount || 0,
         promo_code: reg.orders?.promo_codes?.code || 'None',
         order_id: reg.order_id || reg.orders?.id || '',
         status: reg.status,
@@ -311,45 +318,7 @@ export default function Registrations() {
   };
 
   // Bulk Actions
-  const bulkExportSelected = async () => {
-    const ExcelJS = (await import('exceljs')).default;
-    const selected = registrations.filter(r => selectedIds.has(r.id));
-    if (selected.length === 0) return;
-    // Reuse export logic with only selected data
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet('Selected Registrations');
-    sheet.columns = [
-      { header: 'Ticket Number', key: 'ticket_number', width: 20 },
-      { header: 'Full Name', key: 'full_name', width: 30 },
-      { header: 'Email', key: 'email', width: 35 },
-      { header: 'Phone', key: 'phone_number', width: 20 },
-      { header: 'Organization', key: 'organization', width: 30 },
-      { header: 'Job Title', key: 'job_title', width: 30 },
-      { header: 'Attendee Notes', key: 'attendee_notes', width: 45 },
-      { header: 'Ticket Type', key: 'ticket_type', width: 25 },
-      { header: 'Payment Status', key: 'payment_status', width: 15 },
-      { header: 'Net Amount', key: 'net_amount', width: 12 },
-      { header: 'Status', key: 'status', width: 12 },
-      { header: 'Scan Status', key: 'scan_status', width: 12 },
-      { header: 'Source', key: 'source', width: 35 },
-    ];
-    selected.forEach(reg => {
-      sheet.addRow({
-        ticket_number: reg.ticket_number || reg.id,
-        full_name: reg.full_name, email: reg.email, phone_number: reg.phone_number,
-        organization: reg.organization || '', job_title: reg.job_title || '', attendee_notes: reg.notes || '',
-        ticket_type: reg.ticket_type, payment_status: reg.orders?.payment_status || 'UNKNOWN',
-        net_amount: reg.orders?.net_amount || 0, status: reg.status, scan_status: reg.scan_status,
-        source: getTicketSourceLabel(reg),
-      });
-    });
-    const buffer = await workbook.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url;
-    a.download = `TEDxAmman_Selected_${selected.length}_${new Date().toISOString().split('T')[0]}.xlsx`;
-    a.click(); window.URL.revokeObjectURL(url);
-  };
+  const bulkExportSelected = () => doExport('selected');
 
   const bulkResendEmails = async () => {
     const selected = registrations.filter(r => selectedIds.has(r.id) && r.status === 'VALID');
@@ -424,7 +393,7 @@ export default function Registrations() {
           <h1 className="text-xl sm:text-2xl font-black text-white">Registrations</h1>
           <p className="text-gray-500 text-xs mt-1">Manage all tickets and attendees</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button onClick={refreshData} disabled={isRefreshing}
             className="flex items-center gap-2 px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-50">
             <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} /> Refresh
@@ -486,32 +455,35 @@ export default function Registrations() {
           <p className="text-lg font-black text-blue-400">{summaryStats.scanned}</p>
         </div>
         <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-          <p className="text-[9px] text-gray-500 uppercase tracking-wider font-bold">Revenue (paid only)</p>
-          <p className="text-lg font-black text-ted-red">{summaryStats.revenue.toLocaleString(undefined, { minimumFractionDigits: 2 })} <span className="text-xs font-normal text-gray-500">JOD</span></p>
+          <p className="text-[9px] text-gray-500 uppercase tracking-wider font-bold">Collected on matching orders</p>
+          <p className="text-lg font-black text-ted-red">{formatJod(summaryStats.revenue)} <span className="text-xs font-normal text-gray-500">JOD</span></p>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2">
-        <div className="col-span-2 sm:col-span-3 lg:col-span-2 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={14} />
-          <input type="text" placeholder="Search name, email, phone, ticket #, order ID" value={search} onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-9 pr-3 py-2 text-white text-xs focus:border-ted-red outline-none" />
+      <p className="text-xs text-zinc-400">{filteredData.length} matching {filteredData.length === 1 ? 'attendee' : 'attendees'} across {orderRows.length} linked {orderRows.length === 1 ? 'order' : 'orders'}. Each paid order contributes its full amount once, including when only one attendee matches.</p>
+      <section aria-label="Registration filters" className="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-0 flex-1 basis-48"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={14} />
+            <span className="sr-only">Search registrations</span><input type="search" placeholder="Name, email, phone or reference" value={search} onChange={e => setSearch(e.target.value)} className="w-full rounded-lg border border-zinc-800 bg-zinc-950 py-2 pl-9 pr-3 text-sm text-white" />
+          </label>
+          <button type="button" aria-expanded={showFilters} aria-controls="registration-filters" onClick={() => setShowFilters(!showFilters)} className="ops-button sm:hidden">Filters{activeFilters > 0 && ` (${activeFilters})`}</button>
+          {(search || activeFilters > 0) && <button type="button" className="ops-button" onClick={clearFilters}>Clear filters</button>}
         </div>
-        <select value={filterPayment} onChange={(e) => setFilterPayment(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
+        <div id="registration-filters" className={`${showFilters ? 'grid' : 'hidden'} sm:grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-2 mt-2 [&_select]:min-w-0 [&_select]:w-full`}>
+        <select aria-label="Payment status" value={filterPayment} onChange={(e) => setFilterPayment(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
           <option value="ALL">All Payments</option><option value="PAID">Paid</option><option value="WAIVED">Waived / Gifted</option><option value="UNPAID">Unpaid</option><option value="FAILED">Failed</option><option value="REFUNDED">Refunded</option>
         </select>
-        <select value={filterScanned} onChange={(e) => setFilterScanned(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
+        <select aria-label="Scan status" value={filterScanned} onChange={(e) => setFilterScanned(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
           <option value="ALL">All Scan</option><option value="SCANNED">Scanned</option><option value="NOT_SCANNED">Not Scanned</option>
         </select>
-        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
+        <select aria-label="Ticket status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
           <option value="ALL">All Status</option><option value="VALID">Valid</option><option value="CANCELLED">Cancelled</option>
         </select>
-        <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
+        <select aria-label="Ticket class" value={filterType} onChange={(e) => setFilterType(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
           <option value="ALL">All Types</option>
           {TICKET_TIERS.map(tier => (<option key={tier.name} value={tier.name}>{tier.name}</option>))}
         </select>
-        <select value={filterIssueType} onChange={(e) => setFilterIssueType(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
+        <select aria-label="Ticket source" value={filterIssueType} onChange={(e) => setFilterIssueType(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-ted-red outline-none">
           <option value="ALL">All Sources</option>
           <option value="online">Online Purchase</option>
           <option value="ONLINE_PURCHASE">Online (Legacy)</option>
@@ -521,11 +493,10 @@ export default function Registrations() {
           <option value="custom_price">Custom Price</option>
           <option value="invoice_only">Invoice Only</option>
         </select>
-        <div className="flex gap-1">
-          <input type="date" value={filterDateFrom} onChange={(e) => setFilterDateFrom(e.target.value)} className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-2 text-white text-xs focus:border-ted-red outline-none" title="From date" />
-          <input type="date" value={filterDateTo} onChange={(e) => setFilterDateTo(e.target.value)} className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-2 text-white text-xs focus:border-ted-red outline-none" title="To date" />
+        <label className="min-w-0 text-xs text-zinc-300">From date<input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} className="block min-w-0 w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-2 text-white" /></label>
+        <label className="min-w-0 text-xs text-zinc-300">To date<input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} className="block min-w-0 w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-2 text-white" /></label>
         </div>
-      </div>
+      </section>
 
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
@@ -537,7 +508,7 @@ export default function Registrations() {
             <button onClick={() => { const allIds = new Set(filteredData.map(r => r.id)); setSelectedIds(allIds); }}
               className="text-[10px] text-ted-red hover:text-red-300 underline">Select All {filteredData.length}</button>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button onClick={() => bulkExportSelected()} className="flex items-center gap-1 px-3 py-1.5 bg-green-700 hover:bg-green-600 text-white text-[10px] font-bold rounded-lg transition-colors">
               <Download size={12} /> Export Selected
             </button>
@@ -563,7 +534,7 @@ export default function Registrations() {
           <thead>
             <tr className="bg-zinc-950 border-b border-zinc-800 text-[10px] uppercase tracking-wider text-gray-500">
               <th className="p-3 w-8">
-                <input type="checkbox" checked={paginatedData.length > 0 && paginatedData.every(r => selectedIds.has(r.id))}
+                <input type="checkbox" aria-label="Select all attendees on this page" checked={paginatedData.length > 0 && paginatedData.every(r => selectedIds.has(r.id))}
                   onChange={(e) => {
                     const newSet = new Set(selectedIds);
                     paginatedData.forEach(r => e.target.checked ? newSet.add(r.id) : newSet.delete(r.id));
@@ -587,7 +558,7 @@ export default function Registrations() {
               paginatedData.map((reg) => (
                 <tr key={reg.id} className={`hover:bg-zinc-800/30 transition-colors ${selectedIds.has(reg.id) ? 'bg-ted-red/5' : ''}`}>
                   <td className="p-3 w-8">
-                    <input type="checkbox" checked={selectedIds.has(reg.id)}
+                    <input type="checkbox" aria-label={`Select ${reg.full_name}`} checked={selectedIds.has(reg.id)}
                       onChange={(e) => {
                         const newSet = new Set(selectedIds);
                         if (e.target.checked) newSet.add(reg.id); else newSet.delete(reg.id);
@@ -617,12 +588,12 @@ export default function Registrations() {
                     <p className="text-gray-600 text-[9px] font-bold tracking-wider mt-0.5">{getTicketSourceLabel(reg)}</p>
                   </td>
                   <td className="p-3">
-                    {reg.orders?.payment_status === 'PAID' ? (
+                    {paymentStatus(reg) === 'PAID' ? (
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-green-500/10 text-green-500 text-[9px] font-bold rounded uppercase"><CheckCircle2 size={10} /> Paid</span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-red-500/10 text-red-400 text-[9px] font-bold rounded uppercase"><XCircle size={10} /> {reg.orders?.payment_status || 'UNPAID'}</span>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-red-500/10 text-red-400 text-[9px] font-bold rounded uppercase"><XCircle size={10} /> {paymentStatus(reg)}</span>
                     )}
-                    <p className="text-gray-500 text-[10px] mt-0.5">{reg.orders?.net_amount || 0} JOD</p>
+                    {reg.orders?.net_amount != null && <p className="text-gray-500 text-[10px] mt-0.5">Order total {formatJod(reg.orders.net_amount)} JOD</p>}
                   </td>
                   <td className="p-3 min-w-[155px]">
                     <p className="text-gray-300 text-[10px] font-semibold">{formatAdminDate(reg.created_at)}</p>
@@ -753,12 +724,12 @@ export default function Registrations() {
               <section>
                 <h4 className="text-xs font-bold text-ted-red uppercase tracking-wider mb-3">Financial Details</h4>
                 <div className="grid grid-cols-2 gap-3">
-                  <InfoRow label="Payment Status" value={selectedTicket.orders?.payment_status || 'UNKNOWN'} badge={selectedTicket.orders?.payment_status === 'PAID' ? 'green' : 'red'} />
+                  <InfoRow label="Payment Status" value={paymentStatus(selectedTicket)} badge={paymentStatus(selectedTicket) === 'PAID' ? 'green' : 'red'} />
                   <InfoRow label="Payment Method" value={selectedTicket.orders?.payment_method?.replace('_', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()) || 'N/A'} />
-                  <InfoRow label="Base Cost" value={`${selectedTicket.orders?.base_cost || 0} JOD`} />
-                  <InfoRow label="Discount" value={`-${selectedTicket.orders?.discount_amount || 0} JOD`} />
-                  <InfoRow label="Service Charge" value={`+${selectedTicket.orders?.service_charge || 0} JOD`} />
-                  <InfoRow label="Net Amount" value={`${selectedTicket.orders?.net_amount || 0} JOD`} highlight />
+                  <InfoRow label="Base Cost" value={`${formatJod(selectedTicket.orders?.base_cost || 0)} JOD`} />
+                  <InfoRow label="Discount" value={`-${formatJod(selectedTicket.orders?.discount_amount || 0)} JOD`} />
+                  <InfoRow label="Service Charge" value={`+${formatJod(selectedTicket.orders?.service_charge || 0)} JOD`} />
+                  <InfoRow label="Order total" value={`${formatJod(selectedTicket.orders?.net_amount || 0)} JOD`} highlight />
                   {selectedTicket.orders?.promo_codes?.code && (
                     <InfoRow label="Promo Code" value={`${selectedTicket.orders.promo_codes.code} (${selectedTicket.orders.promo_codes.discount_type}: ${selectedTicket.orders.promo_codes.discount_value})`} />
                   )}

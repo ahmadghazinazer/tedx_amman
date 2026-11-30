@@ -1,0 +1,58 @@
+.invoice-toolbar button { min-height: 40px; }
+.invoice-warning {
+  display: flex; align-items: flex-start; gap: .7rem; padding: .9rem 1rem;
+  color: #ffd7ce; background: #311c1c; border: 1px solid #723332; border-radius: .65rem;
+}
+.invoice-warning > svg { flex-shrink: 0; margin-top: .15rem; }
+.invoice-warning strong, .invoice-empty p { font-size: .9rem; }
+.invoice-warning p, .invoice-empty span { font-size: .8rem; color: #e1c6c2; line-height: 1.6; }
+.invoice-empty {
+  padding: 2.5rem 1rem; display: grid; place-items: center; gap: .45rem; text-align: center;
+  border: 1px solid #303036; border-radius: .75rem; background: #18181b; color: #eeeef1;
+}
+.invoice-empty > svg { color: #b7a4d3; }
+.invoice-empty span { color: #b6b4bd; }
+.invoice-empty button, .invoice-detail-link { color: #d6b8fa; text-decoration: underline; text-underline-offset: .22em; }
+.invoice-empty button { font-size: .82rem; min-height: 44px; }
+.invoice-detail-link { display: inline-flex; align-items: center; gap: .25rem; font: 650 .8rem/1.4 ui-monospace, monospace; text-align: left; overflow-wrap: anywhere; }
+.invoice-detail-link svg { flex-shrink: 0; }
+.invoice-dialog {
+  width: min(32rem, calc(100vw - 1.5rem)); max-width: none;
+  max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); margin: auto; padding: 0;
+  overflow-y: auto; overscroll-behavior: contain; background: #18181b; color: #f4f4f5;
+  border: 1px solid #3f3f46; border-radius: 1rem; box-shadow: 0 20px 90px #0009;
+}
+.invoice-dialog-wide { width: min(42rem, calc(100vw - 1.5rem)); }
+.invoice-dialog::backdrop { background: #070709c9; backdrop-filter: blur(3px); }
+.invoice-dialog-heading { position: sticky; top: 0; z-index: 1; background: #18181b; }
+.invoice-dialog-heading h2 { overflow-wrap: anywhere; }
+.invoice-dialog input, .invoice-dialog textarea { min-width: 0; }
+.invoice-dialog :focus-visible, .invoice-workspace button:focus-visible { outline: 2px solid #d8b4fe; outline-offset: 2px; }
+.invoice-dialog-heading h2:focus { outline: none; }
+
+@media (max-width: 767px) {
+  .invoice-list { overflow: hidden; }
+  .invoice-list table, .invoice-list tbody { display: block; width: 100%; }
+  .invoice-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .invoice-list .invoice-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'buyer amount' 'reference status'; align-items: start;
+    gap: .35rem .65rem; padding: .9rem 1rem .65rem;
+  }
+  .invoice-row td { display: none; padding: 0; min-width: 0; }
+  .invoice-row .invoice-buyer { display: block; grid-area: buyer; overflow-wrap: anywhere; }
+  .invoice-buyer p { display: none; }
+  .invoice-buyer p:first-child { display: block; font-size: .9rem; line-height: 1.4; color: #fafafa; }
+  .invoice-row .invoice-amount { display: block; grid-area: amount; text-align: right; white-space: nowrap; }
+  .invoice-row .invoice-reference { display: block; grid-area: reference; }
+  .invoice-reference > p { display: none; }
+  .invoice-detail-link { min-height: 44px; }
+  .invoice-row .invoice-status { display: block; grid-area: status; align-self: center; text-align: right; }
+  .invoice-status > span:first-child { font-size: .64rem; }
+  .invoice-dialog-heading button { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+}
+@media (min-width: 370px) and (max-width: 639px) {
+  .invoice-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .invoice-summary > div { padding: .65rem; }
+  .invoice-summary > div > p { font-size: .95rem; overflow-wrap: anywhere; }
+}

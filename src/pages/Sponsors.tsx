@@ -1,8 +1,9 @@
 import { PILLAR_DETAILS } from '../content/conference2027';
+import CurrentPartners from '../components/partners/CurrentPartners';
 import SponsorCallRequest from '../components/SponsorCallRequest';
 import './Sponsors.css';
 import { motion } from 'framer-motion';
-import { FiUsers, FiGlobe, FiAward } from 'react-icons/fi';
+import { FiArrowDown, FiArrowUpRight } from 'react-icons/fi';
 
 import ingotLogo from '../assets/ingot.png?optimized';
 import psutLogo from '../assets/psut.png?optimized';
@@ -13,7 +14,7 @@ import almamlakaLogo from '../assets/almamlaka-tv-logo-png_seeklogo-615668.png?o
 import signiaLogo from '../assets/signiaamman.jpg?optimized';
 import uncleOsakaLogo from '../assets/uncleosaka.png?optimized';
 import quillLogo from '../assets/quill-dga4d77-.png?optimized';
-import sponsorHero from '../assets/hero_venue.jpg?optimized';
+import sponsorHero from '../assets/romanethaeteratnight.jpg?optimized';
 import { SEO } from '../components/SEO';
 import { formatConferenceDate, getConferenceYear, getActivePillars, isPlanned2027Conference, useSiteSettings } from '../context/SiteSettingsContext';
 
@@ -86,91 +87,54 @@ export default function Sponsors() {
       <SEO title="Our Sponsors & Partners - TEDxAmman" description="Meet the sponsors and partners who make TEDxAmman possible. Join leading organizations supporting Ideas Change Everything." />
       <div className="sponsors-page bg-[#0a0a0a] font-sans text-gray-100 overflow-x-hidden">
 
-        {/* ═══════════════════════════════════════════════════════════════
-          2026 PARTNERSHIP HERO
-          ═══════════════════════════════════════════════════════════════ */}
-        <section className="sponsors-hero relative min-h-[100dvh] flex flex-col items-center justify-center text-center px-6 bg-[#0a0a0a] text-white overflow-hidden">
-          {/* Background Image */}
-          <div className="absolute inset-0 w-full h-full">
-            <img src={sponsorHero} alt="TEDxAmman Venue" className="w-full h-full object-cover opacity-30" />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0a0a0a]/50 via-[#0a0a0a]/80 to-[#0a0a0a]" />
+        <section className="sponsors-hero sponsors-hero--editorial" aria-labelledby="sponsors-hero-heading">
+          <div className="sponsors-hero-image" aria-hidden="true">
+            <img src={sponsorHero} alt="" decoding="async" fetchPriority="high" />
           </div>
-
-          {/* Decorative glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-ted-red/20 blur-[200px] pointer-events-none" />
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6 }}
-            className="relative z-10 inline-flex items-center gap-2 text-white text-sm font-medium mb-8"
-          >
-            <FiGlobe className="w-4 h-4 text-ted-red" />
-            {conferenceDateLabel} · {settings.statusSponsorships === 'OPEN' ? 'Partnership enquiries open' : 'Partnership information'}
-          </motion.div>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="relative z-10 text-5xl md:text-7xl font-bold mb-6 tracking-tight text-white"
-          >
-            Partner With <span className="bg-clip-text text-transparent bg-gradient-to-r from-ted-red to-red-500">TEDxAmman</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="relative z-10 text-lg md:text-xl text-gray-400 font-light max-w-2xl leading-relaxed mb-10"
-          >
-            {planned ? 'Partner with the largest TEDx conference in MENA. Connect your work with BEYOND WHY: youth, technology and community. Our developing 2027 conference plans to welcome 4,000+ attendees across three spaces in downtown Amman.' : 'Connect your organization with ideas and conversations at TEDxAmman. Explore partnership opportunities for the upcoming conference.'}
-          </motion.p>
-
-          {/* Stats row */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="sponsors-hero-stats relative z-10 flex flex-wrap items-center justify-center gap-6 mb-12"
-          >
-            {[
-              { icon: FiUsers, label: planned ? '4,000+ expected attendees' : '4,000+ attendees in 2025' },
-              { icon: FiGlobe, label: 'Three conference pillars' },
-              { icon: FiAward, label: '2025 Global Idea Search host' },
-            ].map((item, i) => (
-              <div key={i} className="flex items-center gap-2 text-sm text-gray-300">
-                <item.icon className="text-ted-red w-4 h-4" />
-                <span>{item.label}</span>
-              </div>
-            ))}
-          </motion.div>
-
-          {/* CTA Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            id="sponsor-contact"
-            className="relative z-10 flex flex-wrap items-center justify-center gap-4"
-          >
-            <a
-              href="#legacy"
-              className="ted-action flex items-center gap-2 px-8 py-3.5 bg-transparent border border-gray-600 hover:border-gray-400 text-gray-300 hover:text-white rounded-full font-semibold transition-colors duration-300"
-            >
-              <span className="ted-action-label">View 2025 Partners</span>
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-              </svg>
-            </a>
-            <SponsorCallRequest />
-          </motion.div>
+          <div className="sponsors-hero-shell">
+            <p className="sponsors-kicker">TEDxAmman {conferenceYear} / Partnerships</p>
+            <h1 id="sponsors-hero-heading">Partners in<br /><span>what comes next.</span></h1>
+            <p className="sponsors-hero-description">{planned ? 'Great ideas need people who believe in them. Together, we’re bringing Beyond Why to life in the heart of Amman.' : 'Ideas, people and organizations coming together to create something meaningful in Amman.'}</p>
+            <div className="sponsors-hero-meta">
+              <span>{conferenceDateLabel}</span><span>Amman, Jordan</span>
+              <span>{settings.statusSponsorships === 'OPEN' ? 'Partnership enquiries open' : 'Partnership information'}</span>
+            </div>
+            <div className="sponsors-hero-actions" id="sponsor-contact">
+              <a className="sponsors-button sponsors-button-red" href={planned ? '#partners-2027' : '#legacy'}>{planned ? 'Meet our 2027 partners' : 'View 2025 Partners'} <FiArrowDown aria-hidden="true" /></a>
+              <SponsorCallRequest label="Start a conversation" className="sponsors-button sponsors-button-outline" />
+            </div>
+          </div>
+          <a className="sponsors-hero-scroll" href={planned ? '#partners-2027' : '#legacy'}>
+            <span>Scroll to explore</span><FiArrowDown aria-hidden="true" />
+          </a>
+          <span className="sponsors-hero-caption">A shared experience. An enduring connection.</span>
         </section>
 
-        {planned && <section className="sponsors-collaboration bg-white text-zinc-950 px-6 py-20"><div className="max-w-6xl mx-auto"><p className="text-ted-red text-sm font-bold uppercase tracking-[0.15em]">Potential collaboration</p><h2 className="mt-4 text-4xl font-bold tracking-tight">A purpose for every partnership.</h2><p className="mt-5 max-w-3xl text-zinc-600 leading-relaxed">Help create conversations, practical experiences and lasting community connections. These are proposed collaboration areas; organizations are not being presented as confirmed 2027 partners.</p><div className="grid gap-10 lg:grid-cols-3 mt-12">{getActivePillars(settings).map(pillar => <article key={pillar.id} className="border-t border-zinc-300 pt-6"><h3 className="text-xl font-black">{pillar.title}</h3><p className="mt-4 text-zinc-600 leading-relaxed">{pillar.description}</p><h4 className="mt-6 font-bold">Potential collaborators</h4><p className="mt-2 text-zinc-600">{PILLAR_DETAILS[pillar.id].partners}.</p></article>)}</div></div></section>}
+        {planned && <CurrentPartners />}
+
+        {planned && (
+          <section className="sponsors-collaboration" aria-labelledby="sponsors-collaboration-heading">
+            <div className="sponsors-current-shell">
+              <header className="sponsors-collaboration-heading">
+                <div><p className="sponsors-current-eyebrow">Beyond Why / Shared purpose</p><h2 id="sponsors-collaboration-heading">Three pillars.<br /><span>Lasting possibilities.</span></h2></div>
+                <p>From youth and peace to technology and community, explore where your organization can contribute. These are potential collaboration areas, separate from the confirmed partners above.</p>
+              </header>
+              <div className="sponsors-pillar-grid">
+                {getActivePillars(settings).map((pillar, index) => (
+                  <article key={pillar.id}>
+                    <span className="sponsors-pillar-index">0{index + 1}</span>
+                    <h3>{pillar.title}</h3><p>{pillar.description}</p>
+                    <details><summary>Potential collaborators</summary><p>{PILLAR_DETAILS[pillar.id].partners}.</p></details>
+                  </article>
+                ))}
+              </div>
+              <a className="sponsors-text-link" href="/theme">Explore Beyond Why <FiArrowUpRight aria-hidden="true" /></a>
+            </div>
+          </section>
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════
-          2026 SPONSORSHIP TIERS
+          HISTORICAL PARTNERSHIP TIERS
           ═══════════════════════════════════════════════════════════════ */}
         {!planned && (
         <section className="sponsors-section py-24 bg-white border-t border-gray-100 relative">
@@ -274,121 +238,20 @@ export default function Sponsors() {
         </section>
         )}
 
-        {/* ═══════════════════════════════════════════════════════════════
-          2025 IMPACT BRIDGE - Proven Results → 2026 Opportunity
-          ═══════════════════════════════════════════════════════════════ */}
-        <section className="sponsors-impact sponsors-section py-24 bg-[#0a0a0a] relative overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_50%,rgba(230,43,30,0.06),transparent_60%)] pointer-events-none" />
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ted-red/40 to-transparent" />
-
-          <div className="max-w-6xl mx-auto px-6">
-            {/* Section Header */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="sponsors-section-heading text-center mb-16"
-            >
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-ted-red uppercase mb-6">
-                <FiAward className="w-3.5 h-3.5" />
-                Proven Impact
-              </div>
-              <h2 className="text-4xl md:text-5xl font-black text-white mb-5">
-                What Our 2025 Sponsors <span className="text-ted-red">Achieved</span>
-              </h2>
-              <p className="text-gray-400 text-lg max-w-2xl mx-auto leading-relaxed">
-                The inaugural TEDxAmman wasn't just an event - it was a movement. Here's the measurable impact our partners gained.
-              </p>
-            </motion.div>
-
-            {/* Impact Stats Grid */}
-            <div className="sponsors-impact-stats grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-16">
-              {[
-                { stat: '4,000+', label: 'Live Attendees', sub: 'Sold-out capacity' },
-                { stat: '14', label: 'World-Class Speakers', sub: 'Including TED Global finalists' },
-                { stat: '200M+', label: 'Social Media Reach', sub: 'Organic impressions' },
-                { stat: '15+', label: 'Countries Represented', sub: 'Global audience diversity' },
-              ].map((item, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1, duration: 0.5 }}
-                  className="bg-white/[0.03] backdrop-blur-sm border border-white/[0.08] rounded-2xl p-6 text-center group hover:border-ted-red/30 transition-all duration-300"
-                >
-                  <div className="text-3xl md:text-4xl font-black text-ted-red mb-2 group-hover:scale-110 transition-transform duration-300">{item.stat}</div>
-                  <div className="text-sm font-bold text-white mb-1">{item.label}</div>
-                  <div className="text-[10px] text-gray-500 uppercase tracking-wider">{item.sub}</div>
-                </motion.div>
-              ))}
+        <section className="sponsors-impact" aria-labelledby="sponsors-impact-heading">
+          <div className="sponsors-current-shell">
+            <header className="sponsors-impact-heading">
+              <div><p className="sponsors-kicker">Our foundation / TEDxAmman 2025</p><h2 id="sponsors-impact-heading">Rooted in Amman.<br /><span>Connected to the world.</span></h2></div>
+              <p>Our 2025 edition brought a community together at the Roman Theatre. That shared experience is the foundation for what comes next.</p>
+            </header>
+            <dl className="sponsors-impact-figures" aria-label="TEDxAmman 2025 in numbers">
+              {[{value:'4,000+',label:'People brought together'},{value:'6',label:'TEDxAmman main-stage speakers'},{value:'8',label:'Regional Global Idea Search speakers'},{value:'9',label:'Global Idea Search host cities worldwide'}].map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+            </dl>
+            <div className="sponsors-impact-stories">
+              <article><span>01 / A global stage</span><h3>Ideas that travel.</h3><p>Amman joined nine TED Global Idea Search host cities. Nelly Attar’s journey continued from our stage to TED2026 in Vancouver.</p></article>
+              <article><span>02 / A shared setting</span><h3>History meets possibility.</h3><p>The Roman Theatre, Odeon Theatre and Hashemite Square brought ideas and community into the heart of Amman.</p></article>
             </div>
-
-            {/* Highlights */}
-            <div className="sponsors-impact-highlights grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-              {[
-                {
-                  icon: '🌍',
-                  title: 'TED Global Recognition',
-                  desc: 'One of our 2025 Global Idea Search speakers was selected as an official speaker at TED 2026 in Vancouver.',
-                },
-                {
-                  icon: '📺',
-                  title: 'Media Coverage',
-                  desc: 'Featured by Al Mamlaka TV, Jordan Times, and major regional outlets. Sponsors received extensive brand visibility across all media coverage.',
-                },
-                {
-                  icon: '🎪',
-                  title: 'Historic Amman Venue',
-                  desc: 'The Roman Theatre brought the 2025 conference into a historic setting in downtown Amman.',
-                },
-              ].map((item, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.15, duration: 0.5 }}
-                  className="bg-white/[0.02] border border-white/[0.08] rounded-2xl p-8 hover:border-ted-red/20 transition-all duration-300"
-                >
-                  <div className="text-3xl mb-4">{item.icon}</div>
-                  <h3 className="text-lg font-bold text-white mb-3">{item.title}</h3>
-                  <p className="text-gray-400 text-sm leading-relaxed">{item.desc}</p>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Why 2026 is Even Bigger */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="sponsors-opportunity bg-gradient-to-r from-ted-red/10 via-ted-red/5 to-ted-red/10 border border-ted-red/20 rounded-2xl p-8 md:p-12 text-center"
-            >
-              <h3 className="text-2xl md:text-3xl font-black text-white mb-4">
-                Why {conferenceYear} is an <span className="text-ted-red">Even Bigger</span> Opportunity
-              </h3>
-              <p className="text-gray-300 text-base max-w-3xl mx-auto leading-relaxed mb-8">
-                After a sold-out inaugural conference, TEDxAmman {conferenceYear} has unprecedented demand. We're expecting expanded media partnerships,
-                an even larger speaker lineup, and the global spotlight that comes with being <strong className="text-white">the proven #1 TEDx event in MENA</strong>.
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
-                {[
-                  '📈 Expanded Media Reach',
-                  '🎤 Bigger Speaker Lineup',
-                  '🌐 International Sponsor Interest',
-                  '🏛️ Same Iconic Venue'
-                ].map((item, i) => (
-                  <span key={i} className="text-sm text-gray-300">
-                    {item}
-                  </span>
-                ))}
-              </div>
-              <SponsorCallRequest
-                label={`Secure Your ${conferenceYear} Partnership`}
-                className="ted-action inline-flex items-center gap-2 px-10 py-4 bg-ted-red hover:bg-red-700 text-white rounded-full font-bold text-lg tracking-wide transition-all duration-300 shadow-[0_10px_30px_rgba(230,43,30,0.4)] hover:shadow-[0_16px_40px_rgba(230,43,30,0.5)] hover:-translate-y-1"
-              />
-            </motion.div>
+            <a className="sponsors-text-link" href="/legacy">Discover the 2025 story <FiArrowUpRight aria-hidden="true" /></a>
           </div>
         </section>
 

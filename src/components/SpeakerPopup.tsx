@@ -131,6 +131,7 @@ const SpeakerPopup = ({ isOpen, onClose, speaker }: SpeakerPopupProps) => {
                     <div className="relative w-full aspect-video rounded-2xl overflow-hidden shadow-lg border border-gray-100">
                       <iframe
                         src={embedUrl}
+                        referrerPolicy="strict-origin"
                         title={`${speaker?.name}'s TEDx Talk`}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen

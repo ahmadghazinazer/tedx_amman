@@ -1,3 +1,5 @@
+import { formatJod, jodFils } from '../../src/utils/jod';
+import { invoicePricing } from '../shared/invoice-pricing';
 import { readAllPages } from '../shared/paginated-read';
 import { TICKET_PRICES_JOD } from '../shared/ticket-checkout';
 import { validatePromo } from '../shared/promo-validation';
@@ -324,7 +326,7 @@ async function generateInvoicePDF(invoice: any): Promise<Buffer> {
     const amountPaid = isPaid ? total : 0;
 
     // Helper: format number with commas
-    const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmt = formatJod;
 
     // Helper: format date safely
     const fmtDate = (d: any) => {
@@ -404,9 +406,12 @@ async function generateInvoicePDF(invoice: any): Promise<Buffer> {
 
     // ── LINE ITEMS TABLE ──
     y = 215;
+    const recordedSubtotal = Number(invoice.subtotal) || (jodFils(total) + jodFils(invoice.discount_amount || 0) - jodFils(invoice.tax_amount || 0)) / 1000;
+    const legacyQuantity = Number(invoice.ticket_qty) || 1;
+    const subtotalFils = jodFils(recordedSubtotal);
     const lineItems: any[] = Array.isArray(invoice.line_items) && invoice.line_items.length > 0
       ? invoice.line_items
-      : [{ description: invoice.ticket_type ? invoice.ticket_type + ' \u2014 TEDxAmman 2027' : 'TEDxAmman 2027 Ticket', qty: invoice.ticket_qty || 1, unitPrice: Number(invoice.subtotal || invoice.amount), total: Number(invoice.subtotal || invoice.amount) }];
+      : [{ description: invoice.ticket_type ? invoice.ticket_type + ' \u2014 TEDxAmman 2027' : 'TEDxAmman 2027 Ticket', qty: legacyQuantity, unitPrice: subtotalFils % legacyQuantity === 0 ? subtotalFils / legacyQuantity / 1000 : null, total: recordedSubtotal }];
 
     doc.rect(M, y, PW, 18).fill(DARK);
     doc.fontSize(6).fillColor('#ffffff').font('Helvetica-Bold');
@@ -427,7 +432,7 @@ async function generateInvoicePDF(invoice: any): Promise<Buffer> {
       doc.text(String(i + 1), M + 6, y + 5, { width: 16 });
       doc.font('Helvetica-Bold').text((item.description || '').substring(0, 55), M + 22, y + 5, { width: 220 });
       doc.font('Helvetica').text(String(item.qty || 1), 310, y + 5, { width: 35, align: 'center' });
-      doc.text(fmt(Number(item.unitPrice || 0)), 345, y + 5, { width: 65, align: 'right' });
+      doc.text(item.unitPrice == null ? '—' : fmt(item.unitPrice), 345, y + 5, { width: 65, align: 'right' });
       doc.fillColor(itemDiscount > 0 && i === 0 ? RED : LIGHT).text(
         itemDiscount > 0 && i === 0 ? '-' + fmt(itemDiscount) : '\u2014', 410, y + 5, { width: 55, align: 'right' }
       );
@@ -444,7 +449,7 @@ async function generateInvoicePDF(invoice: any): Promise<Buffer> {
 
     doc.roundedRect(totalsX, totalsY, totalsCardW, totalsH, 4).fillAndStroke(CARD_BG, BORDER);
 
-    const subtotal = Number(invoice.subtotal || invoice.amount || 0);
+    const subtotal = recordedSubtotal;
     const discount = Number(invoice.discount_amount || 0);
     const tax = Number(invoice.tax_amount || 0);
 
@@ -473,7 +478,7 @@ async function generateInvoicePDF(invoice: any): Promise<Buffer> {
 
     tY += 2;
     const dueLabel = isPaid ? 'BALANCE DUE' : 'TOTAL DUE';
-    const dueAmount = isPaid ? 0 : total;
+    const dueAmount = isPaid || isCancelled ? 0 : total;
     const dueBarColor = isPaid ? '#22c55e' : RED;
     doc.roundedRect(totalsX + 4, tY - 2, totalsCardW - 8, 22, 3).fill(dueBarColor);
     doc.fontSize(8).fillColor('#ffffff').font('Helvetica-Bold').text(dueLabel, totalsX + 12, tY + 4, { width: 90 });
@@ -505,7 +510,7 @@ async function generateInvoicePDF(invoice: any): Promise<Buffer> {
     const ticketFields = [
       { label: 'Tickets', value: String(invoice.ticket_qty || lineItems.reduce((s: number, li: any) => s + (li.qty || 1), 0)) },
       { label: 'Type', value: invoice.ticket_type || 'General' },
-      { label: 'Generated', value: isPaid ? 'Yes' : 'Pending Payment' },
+      { label: 'Generated', value: isCancelled ? 'Cancelled' : isPaid ? 'Yes' : 'Pending Payment' },
       { label: 'Mode', value: invoice.order_id ? 'Invoice + Ticket' : 'Invoice Only' },
     ];
     const tfW = (PW - 16) / 4;
@@ -519,11 +524,11 @@ async function generateInvoicePDF(invoice: any): Promise<Buffer> {
     y += 48;
     const payInst = invoice.payment_instructions || 'Bank Transfer to TEDxAmman. Please include the invoice number in your transfer description. For payment confirmation: team-management@TEDxAmman.org';
 
-    if (!isPaid) {
+    if (!isPaid && !isCancelled) {
       doc.roundedRect(M, y, PW * 0.65, 48, 4).fillAndStroke('#fffbeb', '#fbbf24');
       doc.fontSize(5.5).fillColor('#92400e').font('Helvetica-Bold').text('PAYMENT INSTRUCTIONS', M + 8, y + 6);
       doc.fontSize(7).fillColor('#78350f').font('Helvetica').text(payInst, M + 8, y + 16, { width: PW * 0.65 - 16 });
-    } else {
+    } else if (isPaid) {
       doc.roundedRect(M, y, PW * 0.65, 28, 4).fillAndStroke('#f0fdf4', '#86efac');
       doc.fontSize(5.5).fillColor('#166534').font('Helvetica-Bold').text('PAYMENT STATUS', M + 8, y + 6);
       const paidMsg = 'Payment received. No outstanding balance.' + (invoice.payment_method ? ' Method: ' + invoice.payment_method : '') + (invoice.payment_reference ? ' Ref: ' + invoice.payment_reference : '');
@@ -566,11 +571,11 @@ function generateInvoiceEmailHTML(invoice: any): string {
   const invoiceDate = invoice.generated_at ? new Date(invoice.generated_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   const buyerName = escapeHtml(invoice.buyer_name || invoice.company_name || 'Valued Client');
   const companyName = invoice.company_name ? escapeHtml(invoice.company_name) : buyerName;
-  const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = formatJod;
 
   const statusColor = isPaid ? '#22c55e' : isCancelled ? '#ef4444' : '#e62b1e';
   const statusText = isPaid ? 'PAID' : isCancelled ? 'CANCELLED' : (invoice.invoice_status || 'ISSUED');
-  const balanceDue = isPaid ? 0 : total;
+  const balanceDue = isPaid || isCancelled ? 0 : total;
 
   // Status-aware message
   const statusMessage = isPaid
@@ -685,7 +690,7 @@ function generateInvoiceEmailHTML(invoice: any): string {
                   <td style="padding:20px;text-align:center;">
                     <div style="font-size:10px;color:${statusColor};font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">${isPaid ? 'Amount Paid' : isCancelled ? 'Cancelled' : 'Total Due'}</div>
                     <div style="font-size:32px;color:${statusColor};font-weight:900;letter-spacing:-1px;">${fmt(isPaid ? total : balanceDue)} JOD</div>
-                    ${isPaid ? '<div style="font-size:12px;color:#22c55e;margin-top:4px;font-weight:600;">✓ Balance Due: 0.00 JOD</div>' : ''}
+                    ${isPaid ? '<div style="font-size:12px;color:#22c55e;margin-top:4px;font-weight:600;">✓ Balance Due: 0.000 JOD</div>' : ''}
                   </td>
                 </tr>
               </table>
@@ -709,7 +714,7 @@ function generateInvoiceEmailHTML(invoice: any): string {
             <td style="padding:0 40px 25px;">
               <div style="background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.2);border-left:4px solid #fbbf24;border-radius:0 10px 10px 0;padding:16px 20px;">
                 <div style="font-size:10px;color:#fbbf24;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">Payment Instructions</div>
-                <p style="margin:0;font-size:13px;color:#a0a0a0;line-height:1.6;">${invoice.payment_instructions || 'Bank Transfer to TEDxAmman. Please include the invoice number in your transfer description.'}</p>
+                <p style="margin:0;font-size:13px;color:#a0a0a0;line-height:1.6;">${escapeHtml(invoice.payment_instructions || 'Bank Transfer to TEDxAmman. Please include the invoice number in your transfer description.')}</p>
               </div>
             </td>
           </tr>` : ''}
@@ -718,7 +723,7 @@ function generateInvoiceEmailHTML(invoice: any): string {
           <tr>
             <td style="padding:0 40px 30px;text-align:center;">
               <p style="color:#a0a0a0;font-size:13px;margin:0 0 15px;">The full invoice PDF is attached to this email.</p>
-              <a href="mailto:team-management@TEDxAmman.org?subject=Invoice ${invoice.invoice_number}" style="display:inline-block;background:#e62b1e;color:#ffffff;font-size:13px;font-weight:700;padding:12px 32px;border-radius:8px;text-decoration:none;letter-spacing:0.5px;box-shadow:0 4px 14px rgba(230,43,30,0.3);">Contact Finance Team</a>
+              <a href="mailto:team-management@TEDxAmman.org?subject=Invoice%20${encodeURIComponent(invoice.invoice_number)}" style="display:inline-block;background:#e62b1e;color:#ffffff;font-size:13px;font-weight:700;padding:12px 32px;border-radius:8px;text-decoration:none;letter-spacing:0.5px;box-shadow:0 4px 14px rgba(230,43,30,0.3);">Contact Finance Team</a>
             </td>
           </tr>
 
@@ -1026,6 +1031,15 @@ export const handler: Handler = async (event) => {
     // =======================================================================
     // GET /registrations - Full list with admin user joins
     // =======================================================================
+    const fullRegistrations = canAccessAdminRoute(adminUser.role, '/admin/registrations', adminUser.pageAccess);
+    if (event.httpMethod === 'GET' && (action === 'unpaid-registrations' || (action === 'registrations' && !fullRegistrations))) {
+      const { data, error } = await readAllPages((from, to) => supabase
+        .from('admin_unpaid_registrations')
+        .select('id,full_name,email,phone_number,ticket_type,created_at,orders')
+        .order('created_at', { ascending: false }).order('id').range(from, to));
+      if (error) throw error;
+      return { statusCode: 200, headers: HEADERS, body: JSON.stringify(data) };
+    }
     if (event.httpMethod === 'GET' && action === 'registrations') {
       // Try full query first - may fail if Phase 2 migration hasn't run
       let data: any[] | null = null;
@@ -1444,7 +1458,7 @@ export const handler: Handler = async (event) => {
     // =======================================================================
     // PUT /registrations/payment-status - Update payment status of an order
     // =======================================================================
-    if (event.httpMethod === 'PUT' && action === 'payment-status') {
+    if (event.httpMethod === 'PUT' && (action === 'payment-status' || action === 'unpaid-payment-status')) {
       if (!['Super Admin', 'Ticketing Manager'].includes(adminUser.role)) {
         return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Forbidden' }) };
       }
@@ -1455,13 +1469,19 @@ export const handler: Handler = async (event) => {
       const statuses = ['PAID', 'WAIVED', 'UNPAID', 'PENDING', 'FAILED', 'REFUNDED', 'VOIDED', 'CANCELLED', 'ABANDONED'];
       if (typeof newStatus !== 'string' || !statuses.includes(newStatus)) throw new AdminInputError('Invalid payment status.');
       if (paymentDate && (typeof paymentDate !== 'string' || !Number.isFinite(Date.parse(paymentDate)))) throw new AdminInputError('Invalid payment date.');
-      const { data: result, error } = await supabase.rpc('admin_set_order_payment', {
-        p_order_id: order, p_status: newStatus, p_admin_id: adminUser.id, p_note: note,
+      const payment = { p_order_id: order, p_status: newStatus, p_admin_id: adminUser.id, p_note: note };
+      const unpaidOnly = !fullRegistrations || action === 'unpaid-payment-status';
+      if (unpaidOnly && !['PAID', 'VOIDED'].includes(newStatus)) {
+        return { statusCode: 403, headers: HEADERS, body: JSON.stringify({ error: 'Action unavailable in the unpaid workspace.' }) };
+      }
+      const { data: result, error } = !unpaidOnly ? await supabase.rpc('admin_set_order_payment', {
+        ...payment,
         p_method: adminText(paymentMethod, 'Payment method', 50) || null,
         p_reference: adminText(paymentReference, 'Payment reference', 255) || null,
         p_paid_at: paymentDate || null,
-      });
+      }) : await supabase.rpc('admin_set_unpaid_order_payment', payment);
       if (error) {
+        if (error.code === 'PT409') return { statusCode: 409, headers: HEADERS, body: JSON.stringify({ error: 'There are too few available seats to restore this order. Its payment status is unchanged.' }) };
         if (error.code === 'P0002') return { statusCode: 404, headers: HEADERS, body: JSON.stringify({ error: 'Order not found' }) };
         throw error;
       }
@@ -1476,7 +1496,7 @@ export const handler: Handler = async (event) => {
          <p><strong>Old Status:</strong> ${oldData.payment_status}</p>
          <p><strong>New Status:</strong> ${newStatus}</p>
          <p><strong>Admin Note/Reason:</strong> ${escapeHtml(note)}</p>
-         <p><strong>Order ID:</strong> ${orderId}</p>`
+        <p><strong>Order ID:</strong> ${escapeHtml(order)}</p>`
       );
 
       return { statusCode: 200, headers: HEADERS, body: JSON.stringify(data) };
@@ -1789,9 +1809,9 @@ export const handler: Handler = async (event) => {
       if (!order_id && !buyer_name) {
         return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Buyer name is required for standalone invoices' }) };
       }
-      if (!amount || Number(amount) <= 0) {
-        return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invoice amount must be greater than 0' }) };
-      }
+      let pricing;
+      try { pricing = invoicePricing({amount, subtotal, discount_amount, tax_amount, line_items}); }
+      catch (error) { return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: error instanceof Error ? error.message : 'Invalid invoice amounts.' }) }; }
 
       // Auto-generate invoice number: INV-YEAR-XXXX
       const year = new Date().getFullYear();
@@ -1801,7 +1821,7 @@ export const handler: Handler = async (event) => {
 
       const insertPayload: any = {
         invoice_number,
-        amount: Number(amount),
+        ...pricing,
         invoice_status: 'ISSUED',
         generated_by_admin_id: adminUser.id,
         buyer_name: buyer_name || null,
@@ -1809,11 +1829,7 @@ export const handler: Handler = async (event) => {
         buyer_phone: buyer_phone || null,
         company_name: company_name || null,
         company_address: company_address || null,
-        line_items: line_items || [],
-        subtotal: subtotal || amount,
-        discount_amount: discount_amount || 0,
         discount_description: discount_description || null,
-        tax_amount: tax_amount || 0,
         notes: notes || null,
         due_date: due_date || null,
         ticket_type: ticket_type || null,

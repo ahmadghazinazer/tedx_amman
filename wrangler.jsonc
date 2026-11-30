@@ -12,11 +12,18 @@
   "assets": {
     "directory": ".cloudflare/assets-preview",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "404-page",
     "run_worker_first": [
       "/.netlify/functions/*",
       "/__health",
+      "/webhooks/cybersource",
+      "/webhooks/health",
       "/admin*",
+      "/invite",
+      "/org-invite",
+      "/role-studio*",
+      "/interview",
+      "/tedx-workshop-registration*",
       "/videos/*",
       "/assets/*.mp4",
       "/assets/*.webm",
@@ -69,22 +76,47 @@
         "crons": [
           "* * * * *",
           "0 * * * *",
-          "17 2 * * *"
+          "17 2 * * *",
+          "*/5 * * * *"
         ]
       },
       "assets": {
         "directory": ".cloudflare/assets-production",
         "binding": "ASSETS",
-        "not_found_handling": "single-page-application",
+        "not_found_handling": "404-page",
         "run_worker_first": [
           "/.netlify/functions/*",
           "/__health",
+          "/webhooks/cybersource",
+          "/webhooks/health",
           "/admin*",
+          "/invite",
+          "/org-invite",
+          "/role-studio*",
+          "/interview",
+          "/tedx-workshop-registration*",
           "/videos/*",
           "/assets/*.mp4",
           "/assets/*.webm",
           "/assets/*.mov",
           "/assets/*.m4v"
+        ]
+      },
+      "queues": {
+        "producers": [
+          {
+            "binding": "EMAIL_DISPATCH_QUEUE",
+            "queue": "tedxamman-email-dispatch"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "tedxamman-email-dispatch",
+            "max_batch_size": 1,
+            "max_batch_timeout": 1,
+            "max_retries": 0,
+            "max_concurrency": 1
+          }
         ]
       }
     }

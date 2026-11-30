@@ -1,4 +1,6 @@
 import { CONFERENCE_2027_DRAFT } from '../../content/conference2027';
+import { Link } from 'react-router-dom';
+import { canAccessAdminRoute } from '../../utils/admin-permissions';
 import { adminFetch } from '../../utils/admin-fetch';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -22,7 +24,7 @@ const BEYOND_WHY_DEFAULTS = { ...CONFERENCE_2027_DRAFT, conferenceDate: '2027-07
 const dateInputValue = (isoDate: string) => isoDate.slice(0, 10);
 
 export default function SiteSettingsPage() {
-  const { token } = useAdminAuth();
+  const { token, user } = useAdminAuth();
   const { settings, isLoading, refreshSettings } = useSiteSettings();
   const [form, setForm] = useState<SiteSettings>(settings);
   const [conferenceDate, setConferenceDate] = useState(dateInputValue(settings.conferenceDate));
@@ -654,8 +656,8 @@ export default function SiteSettingsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Sponsorships</label>
-              <select
+              <label htmlFor="partnership-status" className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Partnerships</label>
+              <select id="partnership-status"
                 value={form.statusSponsorships}
                 onChange={(e) => updateField('statusSponsorships', e.target.value as any)}
                 className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-white outline-none focus:border-ted-red appearance-none"
@@ -666,9 +668,9 @@ export default function SiteSettingsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Ticket Sales & Registration</label>
+              <label htmlFor="ticket-sales-mode" className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Ticket Sales &amp; Registration</label>
               <select
-                value={form.statusTicketSales}
+                id="ticket-sales-mode" value={form.statusTicketSales}
                 onChange={(e) => updateField('statusTicketSales', e.target.value as any)}
                 className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-white outline-none focus:border-ted-red appearance-none"
               >
@@ -677,6 +679,9 @@ export default function SiteSettingsPage() {
                 <option value="WAITLIST">Waitlist Only</option>
                 <option value="SOLD_OUT">Sold Out</option>
               </select>
+              {canAccessAdminRoute(user?.role, '/admin', user?.pageAccess) && <Link
+                className="mt-1 inline-flex min-h-10 items-center text-sm text-red-300 underline underline-offset-4"
+                to="/admin#ticketing">Check ticket sales readiness</Link>}
             </div>
           </div>
         </section>

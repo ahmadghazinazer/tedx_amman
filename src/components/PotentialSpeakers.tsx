@@ -43,6 +43,7 @@ export default function PotentialSpeakersPage({ children }: { children?: ReactNo
           mobilePoster={speakersMobilePoster}
           description="A speaker on the TEDxAmman 2025 stage at the Roman Theatre, with the audience surrounding the stage"
           className="potential-film__video"
+          interactiveHero
           priority
         />
         <div className="potential-film__shade" aria-hidden="true" />

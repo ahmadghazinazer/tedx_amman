@@ -22,6 +22,7 @@ export default function MandatoryTotpSetupGate({ onActivated }: MandatoryTotpSet
   const { token, user, login, logout, updateUser } = useAdminAuth();
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
+  const [setupAttempt, setSetupAttempt] = useState(0);
   const [error, setError] = useState('');
 
   // Setup state
@@ -35,7 +36,10 @@ export default function MandatoryTotpSetupGate({ onActivated }: MandatoryTotpSet
 
   // Generate TOTP Secret & QR Code on mount
   useEffect(() => {
+    const controller = new AbortController();
     const initSetup = async () => {
+      setSecret('');
+      setVerificationCode('');
       setLoading(true);
       setError('');
       try {
@@ -45,10 +49,11 @@ export default function MandatoryTotpSetupGate({ onActivated }: MandatoryTotpSet
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ action: 'setup' }),
+          body: JSON.stringify({ action: 'setup' }), signal:controller.signal,
         });
         const data = await res.json();
-        if (res.ok) {
+        if (controller.signal.aborted) return;
+        if (res.ok && data.secret && data.qrCode && Array.isArray(data.backupCodes) && data.backupCodes.length===8) {
           setSecret(data.secret);
           setUri(data.uri);
           setQrCode(data.qrCode);
@@ -57,14 +62,15 @@ export default function MandatoryTotpSetupGate({ onActivated }: MandatoryTotpSet
           setError(data.error || 'Failed to initialize 2FA setup details.');
         }
       } catch (err) {
-        setError('Network error during 2FA initialization.');
+        if (!controller.signal.aborted) setError('Network error during 2FA initialization.');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
-    initSetup();
-  }, [token]);
+    void initSetup();
+    return () => controller.abort();
+  }, [token,setupAttempt]);
 
   const copySecret = () => {
     navigator.clipboard.writeText(secret);
@@ -125,6 +131,7 @@ export default function MandatoryTotpSetupGate({ onActivated }: MandatoryTotpSet
         }
         onActivated();
       } else {
+        if (res.status===409) setSecret('');
         setError(data.error || 'Verification failed. Please check the 6-digit code and try again.');
       }
     } catch (err) {
@@ -186,6 +193,8 @@ export default function MandatoryTotpSetupGate({ onActivated }: MandatoryTotpSet
             <Loader2 className="w-8 h-8 text-ted-red animate-spin" />
             <p className="text-xs text-zinc-400">Generating secure 2FA keys &amp; QR Code...</p>
           </div>
+        ) : !secret ? (
+          <button type="button" className="rounded-lg bg-ted-red px-4 py-2" onClick={() => setSetupAttempt(value => value+1)}>Retry authenticator setup</button>
         ) : (
           <form onSubmit={handleActivate} className="space-y-6">
             {/* Step 1: Scan QR Code */}

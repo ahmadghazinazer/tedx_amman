@@ -17,4 +17,10 @@ window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
     gtag('js', new Date());
 
-    gtag('config', 'G-15JFQX8YYM');
+    gtag('config', 'G-15JFQX8YYM', { page_referrer: '', page_location: location.origin + location.pathname });
+
+const googleTag = document.createElement('script');
+googleTag.async = true;
+googleTag.referrerPolicy = 'no-referrer';
+googleTag.src = 'https://www.googletagmanager.com/gtag/js?id=G-15JFQX8YYM';
+document.head.appendChild(googleTag);

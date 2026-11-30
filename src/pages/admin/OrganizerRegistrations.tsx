@@ -1,10 +1,10 @@
 import { downloadExcel } from '../../utils/excel-export';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2, ChevronRight, Download, ExternalLink, FileCheck2, FileText,
   Image as ImageIcon, Loader2, Megaphone, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X,
 } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../components/Toast';
 import { fetchNetlifyFunction } from '../../utils/api';
@@ -37,7 +37,30 @@ const statusClass = (status: string) => status === 'verified' || status === 'sen
     ? 'border-red-500/25 bg-red-500/10 text-red-300'
     : 'border-amber-500/25 bg-amber-500/10 text-amber-200';
 
+const RoleStudioReview = lazy(() => import('./RoleStudioReview'));
+
 export default function OrganizerRegistrations() {
+  const [params] = useSearchParams();
+  const studio = params.get('view') === 'role-studio';
+  const urlFor = (showStudio: boolean) => {
+    const next = new URLSearchParams(params);
+    if (showStudio) next.set('view', 'role-studio');
+    else next.delete('view');
+    return { search: next.toString() };
+  };
+  return <>
+    <nav aria-label="Organizer tools" className="mb-6 flex flex-wrap gap-2">
+      {([[false, 'Registrations'], [true, 'Role Studio']] as const).map(([tab, label]) => {
+        const active = studio === tab;
+        return <Link key={String(label)} to={urlFor(tab === true)} aria-current={active ? 'page' : undefined}
+          className={`rounded-lg border px-4 py-2 text-sm font-semibold ${active ? 'border-red-500 bg-red-950 text-white' : 'border-zinc-600 text-zinc-300'}`}>{label}</Link>;
+      })}
+    </nav>
+    {studio ? <Suspense fallback={<p role="status">Loading Role Studio…</p>}><RoleStudioReview /></Suspense> : <OrganizerRegistrationList />}
+  </>;
+}
+
+function OrganizerRegistrationList() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const deepLinkOpened = useRef(false);
@@ -222,7 +245,7 @@ export default function OrganizerRegistrations() {
 
       <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3 sm:flex-row">
         <label className="relative flex-1"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" /><span className="sr-only">Search registrations</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, email, phone, or role" className="min-h-11 w-full rounded-xl border border-zinc-700 bg-black/30 pl-10 pr-4 text-sm text-white outline-none focus:border-ted-red" /></label>
-        <select value={filter} onChange={e => setFilter(e.target.value)} className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-4 text-sm text-white outline-none focus:border-ted-red"><option value="all">All review statuses</option>{reviewOptions.map(option => <option key={option} value={option}>{humanize(option)}</option>)}</select>
+        <select aria-label="Review status" value={filter} onChange={e => setFilter(e.target.value)} className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-4 text-sm text-white outline-none focus:border-ted-red"><option value="all">All review statuses</option>{reviewOptions.map(option => <option key={option} value={option}>{humanize(option)}</option>)}</select>
       </div>
 
       <div className="mt-5 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/50">

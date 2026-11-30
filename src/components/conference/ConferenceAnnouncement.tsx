@@ -101,7 +101,7 @@ export function ConferenceAnnouncement({ settings }: { settings: SiteSettings })
           <p className="conference-hero__description">From asking why to exploring what comes next. Youth, technology and the human experience meet in the heart of Amman.</p>
           <a href="#pillars" className={`${linkStyle} conference-hero__cta ted-action`}><span className="ted-action-label">Get to know the theme</span></a>
         </motion.div>
-        <ConferenceCountdown date={settings.conferenceDate} active={pageVisible && inView} />
+        {!settings.dateSurpriseMode && <ConferenceCountdown date={settings.conferenceDate} active={pageVisible && inView} />}
       </div>
     </section>
   );

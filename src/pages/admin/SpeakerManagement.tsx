@@ -1,3 +1,5 @@
+import { usePortraitCutout } from '../../utils/portrait-cutout';
+import { Link } from 'react-router-dom';
 import { adminFetch } from '../../utils/admin-fetch';
 import { FormEvent, useCallback, useEffect, useState, useRef } from 'react';
 import {
@@ -48,6 +50,7 @@ export interface SpeakerRecord {
   video_url?: string;
   website?: string;
   created_at?: string;
+  updated_at?: string;
 }
 
 const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
@@ -71,7 +74,8 @@ const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 1000;
 
 export default function SpeakerManagement() {
-  const { token } = useAdminAuth();
+  const { token, user } = useAdminAuth();
+  const mutationAttempt = useRef<{signature:string;key:string}|null>(null);
   const { settings, refreshSettings } = useSiteSettings();
   const [speakers, setSpeakers] = useState<SpeakerRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,14 +91,16 @@ export default function SpeakerManagement() {
     setError('');
     setMessage('');
     try {
-      const res = await adminFetch('/.netlify/functions/site-settings', {
-        method: 'PUT',
+      const res = await adminFetch('/.netlify/functions/curation-nomination-intake', {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          statusSpeakerNominations: nextStatus,
+          status: nextStatus,
+          expected: settings.statusSpeakerNominations,
+          requestKey: crypto.randomUUID(),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -153,8 +159,7 @@ export default function SpeakerManagement() {
 
   // Canvas Studio State
   const [sourceImage, setSourceImage] = useState<HTMLImageElement | null>(null);
-  const [cutoutImage, setCutoutImage] = useState<HTMLImageElement | null>(null);
-  const [isRemovingBg, setIsRemovingBg] = useState(false);
+  const { cutoutImage, processing: isRemovingBg, clear: clearPortrait, select: selectPortrait } = usePortraitCutout(setMessage, setError);
   const [bgPreset, setBgPreset] = useState<StudioBackground>('tedx_geometric_x');
   const [zoom, setZoom] = useState<number>(1.0);
   const [panX, setPanX] = useState<number>(0);
@@ -183,8 +188,15 @@ export default function SpeakerManagement() {
   // ─── API Helper ─────────────────────────────────────────────────────────────
   const request = useCallback(
     async (init?: RequestInit) => {
-      const response = await adminFetch('/.netlify/functions/admin-speakers', {
-        ...init,
+      let prepared=init;
+      const mutation=init?.method&&init.method!=='GET';
+      if(mutation&&typeof init?.body==='string'){
+        const signature=init.method+':'+init.body;
+        if(mutationAttempt.current?.signature!==signature)mutationAttempt.current={signature,key:crypto.randomUUID()};
+        prepared={...init,body:JSON.stringify({...JSON.parse(init.body),requestKey:mutationAttempt.current.key})};
+      }
+      const response = await adminFetch('/.netlify/functions/admin-speakers'+(!mutation?'?year='+selectedYear:''), {
+        ...prepared,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
@@ -193,9 +205,10 @@ export default function SpeakerManagement() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || 'Unable to manage speakers.');
+      if(mutation)mutationAttempt.current=null;
       return payload;
     },
-    [token]
+    [token, selectedYear]
   );
 
   const loadSpeakers = useCallback(async () => {
@@ -366,48 +379,6 @@ export default function SpeakerManagement() {
     }
   }, [renderCanvas, sourceImage, cutoutImage]);
 
-  // ─── Perform AI Background Removal ──────────────────────────────────────────
-  const performAiBackgroundRemoval = async (fileOrImage: Blob | HTMLImageElement) => {
-    setIsRemovingBg(true);
-    setError('');
-    try {
-      let imageBlob: Blob;
-      if (fileOrImage instanceof HTMLImageElement) {
-        const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = fileOrImage.naturalWidth || fileOrImage.width;
-        tempCanvas.height = fileOrImage.naturalHeight || fileOrImage.height;
-        const tempCtx = tempCanvas.getContext('2d');
-        if (tempCtx) {
-          tempCtx.drawImage(fileOrImage, 0, 0);
-          imageBlob = await new Promise<Blob>((resolve) => tempCanvas.toBlob((b) => resolve(b!), 'image/png'));
-        } else {
-          throw new Error('Canvas not supported');
-        }
-      } else {
-        imageBlob = fileOrImage;
-      }
-
-      const config = {
-        publicPath: `${window.location.origin}/imgly-data/`,
-        debug: false,
-      };
-      const { removeBackground } = await import('@imgly/background-removal');
-      const resultBlob = await removeBackground(imageBlob, config);
-      const cutoutUrl = URL.createObjectURL(resultBlob);
-      const cutoutImg = new Image();
-      cutoutImg.onload = () => {
-        setCutoutImage(cutoutImg);
-        setIsRemovingBg(false);
-        setMessage('AI background removal completed! Uniform 3D Red X studio wallpaper applied.');
-      };
-      cutoutImg.src = cutoutUrl;
-    } catch (err) {
-      console.warn('AI Background Removal error:', err);
-      setError('AI background removal could not process this image. You can still use zoom/pan.');
-      setIsRemovingBg(false);
-    }
-  };
-
   // ─── Image Upload Handler ───────────────────────────────────────────────────
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -422,22 +393,20 @@ export default function SpeakerManagement() {
     }
 
     setError('');
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        setSourceImage(img);
-        setZoom(1.0);
-        setPanX(0);
-        setPanY(0);
-      };
-      img.src = String(event.target?.result);
-    };
-    reader.readAsDataURL(file);
+    setSourceImage(null);
+    setImagePreview(null);
+    setImageBase64(null);
+    void selectPortrait(file, image => {
+      setSourceImage(image);
+      setZoom(1.0);
+      setPanX(0);
+      setPanY(0);
+    });
   };
 
   // ─── Reset Form ─────────────────────────────────────────────────────────────
   const resetForm = () => {
+    clearPortrait();
     setForm({
       name: '',
       title: '',
@@ -465,6 +434,7 @@ export default function SpeakerManagement() {
 
   // ─── Open Edit Form ─────────────────────────────────────────────────────────
   const startEdit = (speaker: SpeakerRecord) => {
+    clearPortrait();
     setEditingSpeakerId(speaker.id);
     setForm({
       name: speaker.name,
@@ -521,6 +491,7 @@ export default function SpeakerManagement() {
         // UPDATE
         const payload: any = {
           id: editingSpeakerId,
+          expectedUpdatedAt: speakers.find(s=>s.id===editingSpeakerId)?.updated_at,
           name: form.name,
           title: form.title,
           badge: form.badge,
@@ -593,6 +564,7 @@ export default function SpeakerManagement() {
         body: JSON.stringify({
           id: speaker.id,
           action: 'toggle_reveal',
+          expectedUpdatedAt: speaker.updated_at,
           is_revealed: !speaker.is_revealed,
         }),
       });
@@ -613,7 +585,7 @@ export default function SpeakerManagement() {
     try {
       await request({
         method: 'DELETE',
-        body: JSON.stringify({ id: speaker.id }),
+        body: JSON.stringify({ id: speaker.id, expectedUpdatedAt:speaker.updated_at }),
       });
       setMessage(`Deleted speaker "${speaker.name}".`);
       await loadSpeakers();
@@ -628,6 +600,7 @@ export default function SpeakerManagement() {
 
   return (
     <div className="space-y-8 pb-16">
+      {user?.role==='Curation Team'&&<Link to="/admin/curation" className="inline-flex text-sm text-red-300 hover:text-white">← Back to Curation workspace</Link>}
       <PotentialSpeakersPanel />
       {/* ─── Header & Top Actions ────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#111116] p-6 rounded-2xl border border-white/10 shadow-xl">
@@ -648,7 +621,7 @@ export default function SpeakerManagement() {
         <div className="flex items-center gap-3">
           {/* Year selector */}
           <div className="flex items-center bg-black/40 border border-white/10 rounded-xl p-1 text-xs">
-            {[2027, 2026, 2025].map((year) => (
+            {(user?.role==='Curation Team'?[2027]:[2027, 2026, 2025]).map((year) => (
               <button
                 key={year}
                 onClick={() => setSelectedYear(year)}
@@ -1031,8 +1004,8 @@ export default function SpeakerManagement() {
                       className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-ted-red"
                     >
                       <option value={2027} className="bg-zinc-900">2027 Edition</option>
-                      <option value={2026} className="bg-zinc-900">2026 Edition</option>
-                      <option value={2025} className="bg-zinc-900">2025 Edition</option>
+                      {user?.role!=='Curation Team'&&<option value={2026} className="bg-zinc-900">2026 Edition</option>}
+                      {user?.role!=='Curation Team'&&<option value={2025} className="bg-zinc-900">2025 Edition</option>}
                     </select>
                   </div>
 
@@ -1192,7 +1165,7 @@ export default function SpeakerManagement() {
                 </button>
                 <button
                   type="submit"
-                  disabled={Boolean(working)}
+                  disabled={Boolean(working) || isRemovingBg}
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-ted-red to-red-700 hover:from-red-600 hover:to-ted-red text-white text-xs font-bold tracking-wider uppercase transition-all shadow-lg shadow-ted-red/20 disabled:opacity-50"
                 >
                   {working || (editingSpeakerId ? 'Save Changes' : 'Publish Speaker')}
@@ -1316,13 +1289,13 @@ export default function SpeakerManagement() {
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
-                        <button
+                        {user?.role!=='Curation Team'&&<button
                           onClick={() => deleteSpeaker(speaker)}
                           className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 transition-colors"
                           title="Delete Speaker"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </button>}
                       </div>
                     </div>
                   </div>

@@ -1,0 +1,293 @@
+[
+  {
+    "id": "desk.consent",
+    "kind": "welcome",
+    "section": "desk",
+    "title": {
+      "en": "Call time",
+      "ar": "موعد المناوبة"
+    },
+    "message": {
+      "en": "You're opening the fictional paper exhibition demo.",
+      "ar": "أنت تفتح تجربة المعرض الورقي الخيالية."
+    },
+    "options": [],
+    "speaker": {
+      "en": "Organizer Desk",
+      "ar": "مكتب المنظّمين"
+    },
+    "transcript": {
+      "en": "Welcome to the public development demo.",
+      "ar": "أهلاً بك في تجربة التطوير العامة."
+    }
+  },
+  {
+    "id": "desk.hours",
+    "kind": "profile",
+    "section": "desk",
+    "title": {
+      "en": "Your week",
+      "ar": "أسبوعك"
+    },
+    "message": {
+      "en": "When can the crew count on you?",
+      "ar": "متى الفريق بقدر يعتمد عليك؟"
+    },
+    "options": []
+  },
+  {
+    "id": "desk.languages",
+    "kind": "profile",
+    "section": "desk",
+    "title": {
+      "en": "Working languages",
+      "ar": "لغات التواصل"
+    },
+    "message": {
+      "en": "Which languages can you use on a shift?",
+      "ar": "بأي لغات بتقدر تتواصل وقت المناوبة؟"
+    },
+    "options": [
+      {
+        "id": "en",
+        "label": {
+          "en": "English",
+          "ar": "الإنجليزية"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "ar",
+        "label": {
+          "en": "Arabic",
+          "ar": "العربية"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "other",
+        "label": {
+          "en": "Another language",
+          "ar": "لغة أخرى"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      }
+    ]
+  },
+  {
+    "id": "desk.returning",
+    "kind": "profile",
+    "section": "desk",
+    "title": {
+      "en": "Been on shift before?",
+      "ar": "اشتغلت معنا قبل؟"
+    },
+    "message": {
+      "en": "Tell the desk if this is your first TEDxAmman shift.",
+      "ar": "خبرنا إذا هاي أول مناوبة إلك معنا."
+    },
+    "options": [
+      {
+        "id": "new",
+        "label": {
+          "en": "My first TEDxAmman shift",
+          "ar": "هاي أول مناوبة إلي مع TEDxAmman"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "returning",
+        "label": {
+          "en": "I’ve worked a TEDxAmman shift before",
+          "ar": "سبق واشتغلت بمناوبة مع TEDxAmman"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      }
+    ]
+  },
+  {
+    "id": "desk.skills",
+    "kind": "profile",
+    "section": "desk",
+    "title": {
+      "en": "Your toolkit",
+      "ar": "مهاراتك"
+    },
+    "message": {
+      "en": "Pin the skills you would bring to the crew.",
+      "ar": "ثبّت المهارات اللي ممكن تساعد فيها الفريق."
+    },
+    "options": [
+      {
+        "id": "design",
+        "label": {
+          "en": "Design",
+          "ar": "التصميم"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "video",
+        "label": {
+          "en": "Video production",
+          "ar": "إنتاج الفيديو"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "driving",
+        "label": {
+          "en": "Driving",
+          "ar": "القيادة"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "first_aid",
+        "label": {
+          "en": "First aid",
+          "ar": "الإسعافات الأولية"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "speaking",
+        "label": {
+          "en": "Public speaking",
+          "ar": "التحدث أمام الجمهور"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "sales",
+        "label": {
+          "en": "Sales",
+          "ar": "المبيعات"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "coding",
+        "label": {
+          "en": "Programming",
+          "ar": "البرمجة"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "writing",
+        "label": {
+          "en": "Writing",
+          "ar": "الكتابة"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      },
+      {
+        "id": "events",
+        "label": {
+          "en": "Event operations",
+          "ar": "تنظيم الفعاليات"
+        },
+        "outcome": {
+          "en": "The exhibition team logged your demo response.",
+          "ar": "سجّل فريق المعرض إجابتك التجريبية."
+        },
+        "evidence": {},
+        "queue": 0
+      }
+    ]
+  },
+  {
+    "id": "desk.help",
+    "kind": "profile",
+    "section": "desk",
+    "title": {
+      "en": "A message from the desk",
+      "ar": "رسالة من المكتب"
+    },
+    "message": {
+      "en": "What do friends usually ask you to help with?",
+      "ar": "بأي شغلة أصحابك غالباً بطلبوا مساعدتك؟"
+    },
+    "options": []
+  },
+  {
+    "id": "jobs.claim",
+    "kind": "tasks",
+    "section": "jobs",
+    "title": {
+      "en": "Backstage job board",
+      "ar": "لوحة المهام"
+    },
+    "message": {
+      "en": "Claim five jobs you want. Set aside two you would rather avoid.",
+      "ar": "اختار خمس مهام بتحب تستلمها ومهمتين بتفضّل تتجنّبهم."
+    },
+    "options": []
+  }
+]

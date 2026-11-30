@@ -32,11 +32,11 @@ try{
  const after=await api(settingsPath);
  if(JSON.stringify(after.bindings.filter(b=>b.type==='secret_text').map(b=>b.name).sort())!==JSON.stringify(names)||after.bindings.find(b=>b.name==='CF_RUN_SCHEDULES')?.text!=='true')throw new Error('Activated bindings verification failed.');
  const schedules=await api(`accounts/${c.account_id}/workers/scripts/tedxamman/schedules`);
- const expected=['* * * * *','0 * * * *','17 2 * * *'].sort();
+ const expected=[...config.env.production.triggers.crons].sort();
  if(JSON.stringify(schedules.schedules.map(s=>s.cron).sort())!==JSON.stringify(expected))throw new Error('Production cron inventory mismatch.');
  const live=await(await fetch('https://tedxamman.org/__health')).json();
  if(live.platform!=='cloudflare'||!live.scheduledJobsEnabled||live.previewReadOnly)throw new Error('Live schedule activation not confirmed.');
  await writeFile('wrangler.jsonc',JSON.stringify(config,null,2)+'\n');
  await writeFile('.cloudflare/production-scheduler-activation.json',JSON.stringify({checkedAt:new Date().toISOString(),worker:'tedxamman',originalSecretBindings:names.length,netlifyExecutionStopped:true,schedules:expected,schedulesEnabled:true,subscriptionPrice:0,health:live},null,2));
- console.log('Cloudflare production schedules enabled: three original cron expressions, 23 original secrets preserved, Workers Free.');
+ console.log('Production schedules verified against Wrangler configuration. Existing secrets preserved.');
 }finally{await unlink(temporary);}

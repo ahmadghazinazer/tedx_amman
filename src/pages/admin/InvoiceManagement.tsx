@@ -1,13 +1,15 @@
+import { formatJod, jodFils } from '../../utils/jod';
 import { adminFetch } from '../../utils/admin-fetch';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import './InvoiceManagement.css';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../components/Toast';
 import { getConferenceYear, useSiteSettings } from '../../context/SiteSettingsContext';
 import { TICKET_TIERS } from '../../config/tickets';
 import {
-  FileText, Search, RefreshCw, AlertCircle, Download, Plus, Eye, XCircle,
-  Send, Printer, CheckCircle2, Clock, Ban, DollarSign, Building2, User,
-  Mail, Phone, Calendar, Tag, Trash2, ChevronRight, X
+  FileText, Search, RefreshCw, AlertCircle, Download, Plus, XCircle,
+  Send, Printer, CheckCircle2, Clock, DollarSign, User,
+  Calendar, Tag, Trash2, ChevronRight, X
 } from 'lucide-react';
 
 interface LineItem {
@@ -27,11 +29,14 @@ export default function InvoiceManagement() {
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [lastLoaded, setLastLoaded] = useState<Date | null>(null);
+  const currentRead = useRef<AbortController | null>(null);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
-  const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedInvoice = invoices.find(invoice => invoice.id === selectedId);
 
   // Create Invoice
   const [showCreate, setShowCreate] = useState(false);
@@ -46,23 +51,51 @@ export default function InvoiceManagement() {
   const [lineItems, setLineItems] = useState<LineItem[]>([{ ...EMPTY_LINE_ITEM }]);
 
   const fetchInvoices = useCallback(async (showLoading = true) => {
-    if (showLoading) setLoading(true);
+    currentRead.current?.abort();
+    const controller = new AbortController();
+    currentRead.current = controller;
+    if (showLoading) {
+      setLoading(true);
+      setLastLoaded(null);
+      setInvoices([]);
+      setError('');
+    } else {
+      setIsRefreshing(true);
+    }
     try {
-      const response = await adminFetch('/.netlify/functions/admin-api/invoices', { headers: { 'Authorization': `Bearer ${token}` } });
-      if (!response.ok) throw new Error('Failed to fetch invoices');
-      setInvoices(await response.json());
-    } catch (err: any) { setError(err.message); }
-    finally { setLoading(false); setIsRefreshing(false); }
+      const response = await adminFetch('/.netlify/functions/admin-api/invoices', {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error('Invoice data is unavailable.');
+      const records = await response.json();
+      if (!Array.isArray(records)) throw new Error('Invoice data is unavailable.');
+      if (controller.signal.aborted) return;
+      setInvoices(records);
+      setSelectedId(id => records.some(record => record.id === id) ? id : null);
+      setLastLoaded(new Date());
+      setError('');
+    } catch {
+      if (!controller.signal.aborted) setError('Invoice data could not be refreshed.');
+    } finally {
+      if (!controller.signal.aborted) {
+        setLoading(false);
+        setIsRefreshing(false);
+      }
+    }
   }, [token]);
 
-  useEffect(() => { fetchInvoices(); }, [fetchInvoices]);
+  useEffect(() => {
+    void fetchInvoices();
+    return () => currentRead.current?.abort();
+  }, [fetchInvoices]);
 
   // Line item helpers
   const updateLineItem = (index: number, field: keyof LineItem, value: string | number) => {
     const updated = [...lineItems];
     (updated[index] as any)[field] = value;
     if (field === 'qty' || field === 'unitPrice') {
-      updated[index].total = Number(updated[index].qty) * Number(updated[index].unitPrice);
+      updated[index].total = Number(updated[index].qty) * jodFils(updated[index].unitPrice) / 1000;
     }
     setLineItems(updated);
   };
@@ -73,8 +106,8 @@ export default function InvoiceManagement() {
     setLineItems(lineItems.filter((_, i) => i !== index));
   };
 
-  const subtotal = lineItems.reduce((sum, item) => sum + item.total, 0);
-  const totalAmount = subtotal - createForm.discountAmount;
+  const subtotal = lineItems.reduce((sum, item) => sum + jodFils(item.total), 0) / 1000;
+  const totalAmount = (jodFils(subtotal) - jodFils(createForm.discountAmount)) / 1000;
 
   // Auto-fill line items from ticket type selection
   const handleTicketTypeChange = (typeName: string) => {
@@ -85,7 +118,7 @@ export default function InvoiceManagement() {
         description: `${tier.name} - TEDxAmman ${conferenceYear}`,
         qty: createForm.ticketQty || 1,
         unitPrice: tier.price,
-        total: tier.price * (createForm.ticketQty || 1)
+        total: jodFils(tier.price) * (createForm.ticketQty || 1) / 1000
       };
       setLineItems([newItem]);
     }
@@ -96,7 +129,7 @@ export default function InvoiceManagement() {
     if (lineItems.length === 1 && lineItems[0].unitPrice > 0) {
       const updated = [...lineItems];
       updated[0].qty = qty;
-      updated[0].total = qty * updated[0].unitPrice;
+      updated[0].total = qty * jodFils(updated[0].unitPrice) / 1000;
       setLineItems(updated);
     }
   };
@@ -153,8 +186,8 @@ export default function InvoiceManagement() {
       });
       if (!response.ok) throw new Error((await response.json()).error || 'Failed to update');
       showToast(`Invoice ${newStatus.toLowerCase()}`, 'success');
+      setInvoices(rows => rows.map(invoice => invoice.id === id ? { ...invoice, invoice_status: newStatus } : invoice));
       await fetchInvoices(false);
-      if (selectedInvoice?.id === id) setSelectedInvoice({ ...selectedInvoice, invoice_status: newStatus });
     } catch (err: any) { showToast(err.message, 'error'); }
     finally { setProcessingId(null); }
   };
@@ -228,18 +261,19 @@ export default function InvoiceManagement() {
       { header: 'Buyer', key: 'buyer_name', width: 25 },
       { header: 'Company', key: 'company_name', width: 25 },
       { header: 'Email', key: 'buyer_email', width: 30 },
-      { header: 'Amount', key: 'amount', width: 12 },
+      { header: 'Amount (JOD)', key: 'amount', width: 12 },
       { header: 'Status', key: 'invoice_status', width: 12 },
       { header: 'Due Date', key: 'due_date', width: 15 },
       { header: 'Sent', key: 'sent_at', width: 18 },
       { header: 'Created', key: 'generated_at', width: 18 },
     ];
+    sheet.getColumn('amount').numFmt = '#,##0.000';
     filtered.forEach(inv => sheet.addRow({
       invoice_number: inv.invoice_number,
       buyer_name: inv.buyer_name || inv.orders?.buyer_name || '',
       company_name: inv.company_name || '',
       buyer_email: inv.buyer_email || inv.orders?.buyer_email || '',
-      amount: inv.amount,
+      amount: Number(inv.amount),
       invoice_status: inv.invoice_status,
       due_date: inv.due_date ? new Date(inv.due_date).toLocaleDateString() : '',
       sent_at: inv.sent_at ? new Date(inv.sent_at).toLocaleString() : '',
@@ -270,10 +304,11 @@ export default function InvoiceManagement() {
     issued: filtered.filter(i => i.invoice_status === 'ISSUED').length,
     paid: filtered.filter(i => i.invoice_status === 'PAID').length,
     overdue: filtered.filter(i => i.invoice_status === 'ISSUED' && i.due_date && new Date(i.due_date) < new Date()).length,
-    totalAmount: filtered.reduce((sum, i) => sum + (Number(i.amount) || 0), 0),
-    paidAmount: filtered.filter(i => i.invoice_status === 'PAID').reduce((sum: number, i: any) => sum + (Number(i.amount) || 0), 0),
+    totalAmount: filtered.reduce((sum, i) => sum + jodFils(i.amount || 0), 0) / 1000,
+    paidAmount: filtered.filter(i => i.invoice_status === 'PAID').reduce((sum: number, i: any) => sum + jodFils(i.amount || 0), 0) / 1000,
   };
 
+  const hasFilters = search !== '' || filterStatus !== 'ALL';
   const canModify = user?.role === 'Super Admin';
 
   const getStatusColor = (status: string) => {
@@ -287,7 +322,8 @@ export default function InvoiceManagement() {
   };
 
   if (loading) return (
-    <div className="space-y-4 animate-pulse">
+    <div role="status" className="space-y-4 motion-safe:animate-pulse">
+      <p className="text-sm text-zinc-300">Loading invoices…</p>
       <div className="h-8 w-48 bg-zinc-800 rounded-lg" />
       <div className="h-12 bg-zinc-900 border border-zinc-800 rounded-xl" />
       <div className="h-96 bg-zinc-900 border border-zinc-800 rounded-xl" />
@@ -295,57 +331,65 @@ export default function InvoiceManagement() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="invoice-workspace space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
             <FileText size={22} className="text-purple-400" /> Invoice Management
           </h1>
-          <p className="text-gray-500 text-xs mt-1">{filtered.length} invoices</p>
+          {lastLoaded && <p className="text-zinc-400 text-xs mt-1" aria-live="polite">
+            {hasFilters ? `${filtered.length} of ${invoices.length} invoices` : `${invoices.length} invoice${invoices.length === 1 ? '' : 's'}`}
+          </p>}
         </div>
-        <div className="flex gap-2">
+        <div className="invoice-toolbar flex flex-wrap gap-2">
           {canModify && (
-            <button onClick={() => { setShowCreate(true); resetForm(); }}
+            <button onClick={event => { event.currentTarget.focus({ preventScroll: true }); resetForm(); setShowCreate(true); }}
               className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 text-white text-xs font-bold rounded-lg transition-all shadow-lg shadow-purple-900/20">
               <Plus size={14} /> Create Invoice
             </button>
           )}
-          <button onClick={() => { setIsRefreshing(true); fetchInvoices(false); }} disabled={isRefreshing}
+          <button onClick={() => void fetchInvoices(false)} disabled={isRefreshing}
             className="flex items-center gap-1.5 px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-50">
             <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} /> Refresh
           </button>
-          <button onClick={exportInvoices}
-            className="flex items-center gap-1.5 px-3 py-2 bg-green-700 hover:bg-green-600 text-white text-xs font-bold rounded-lg transition-colors">
+          <button onClick={exportInvoices} disabled={!lastLoaded || filtered.length === 0}
+            className="flex items-center gap-1.5 px-3 py-2 bg-green-700 hover:bg-green-600 text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-50">
             <Download size={14} /> Export
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="p-3 bg-red-900/20 border border-red-900/30 text-red-300 rounded-lg flex items-center gap-2 text-xs">
-          <AlertCircle size={14} /> {error}
+        <div role="alert" className="invoice-warning">
+          <AlertCircle size={18} aria-hidden="true" />
+          <div><strong>{lastLoaded ? error : 'Unable to load invoices.'}</strong>
+            <p>{lastLoaded
+              ? `Showing the last successful update at ${lastLoaded.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+              : 'Use Refresh to load the invoice list and financial totals.'}</p>
+          </div>
         </div>
       )}
 
+      {lastLoaded && <>
       {/* Summary Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+      <div className="invoice-summary grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
         <SummaryCard label="Total Invoices" value={summaryStats.total} icon={<FileText size={14} className="text-purple-400" />} />
         <SummaryCard label="Issued / Pending" value={summaryStats.issued} icon={<Clock size={14} className="text-blue-400" />} />
         <SummaryCard label="Paid" value={summaryStats.paid} icon={<CheckCircle2 size={14} className="text-green-400" />} />
         <SummaryCard label="Overdue" value={summaryStats.overdue} icon={<AlertCircle size={14} className="text-red-400" />} danger />
-        <SummaryCard label="Total Billed" value={`${summaryStats.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })} JOD`} icon={<DollarSign size={14} className="text-ted-red" />} />
-        <SummaryCard label="Collected" value={`${summaryStats.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })} JOD`} icon={<DollarSign size={14} className="text-green-400" />} />
+        <SummaryCard label="Total Billed" value={`${formatJod(summaryStats.totalAmount)} JOD`} icon={<DollarSign size={14} className="text-ted-red" />} />
+        <SummaryCard label="Collected" value={`${formatJod(summaryStats.paidAmount)} JOD`} icon={<DollarSign size={14} className="text-green-400" />} />
       </div>
 
       {/* Search */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 flex flex-col sm:flex-row gap-2">
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={14} />
-          <input type="text" placeholder="Search by invoice #, buyer, company, email..." value={search} onChange={(e) => setSearch(e.target.value)}
+          <input type="search" aria-label="Search invoices" placeholder="Search by invoice #, buyer, company, email..." value={search} onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-9 pr-3 py-2 text-white text-xs focus:border-purple-500 outline-none" />
         </div>
-        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}
+        <select aria-label="Invoice status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}
           className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-purple-500 outline-none">
           <option value="ALL">All Statuses</option>
           <option value="ISSUED">Issued</option>
@@ -356,8 +400,16 @@ export default function InvoiceManagement() {
       </div>
 
       {/* Invoice Table */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+      {filtered.length === 0 ? (
+        <div className="invoice-empty">
+          <FileText size={26} aria-hidden="true" />
+          <p>{hasFilters ? 'No matching invoices' : 'No invoices yet'}</p>
+          {hasFilters
+            ? <button type="button" onClick={() => { setSearch(''); setFilterStatus('ALL'); }}>Clear filters</button>
+            : canModify && <span>Use Create Invoice to add your first invoice.</span>}
+        </div>
+      ) : <div className="invoice-list bg-zinc-900 border border-zinc-800 rounded-xl overflow-x-auto">
+        <table role="table" aria-label="Invoices" className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-zinc-950 border-b border-zinc-800 text-[10px] uppercase tracking-wider text-gray-500">
               <th className="p-3 font-bold">Invoice #</th>
@@ -370,33 +422,34 @@ export default function InvoiceManagement() {
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800/50">
-            {filtered.length === 0 ? (
-              <tr><td colSpan={7} className="p-12 text-center text-gray-500">
-                <FileText size={32} className="mx-auto mb-3 text-zinc-700" />
-                <p className="text-sm font-medium">No invoices yet</p>
-                <p className="text-xs mt-1">Create your first invoice to get started</p>
-              </td></tr>
-            ) : (
-              filtered.map((inv) => {
+            {filtered.map((inv) => {
                 const isOverdue = inv.invoice_status === 'ISSUED' && inv.due_date && new Date(inv.due_date) < new Date();
                 return (
-                  <tr key={inv.id} className="hover:bg-zinc-800/30 transition-colors cursor-pointer" onClick={() => setSelectedInvoice(inv)}>
-                    <td className="p-3">
-                      <p className="text-white text-xs font-mono font-bold">{inv.invoice_number}</p>
+                  <tr key={inv.id} className="invoice-row hover:bg-zinc-800/30 transition-colors cursor-pointer"
+                    onClick={event => {
+                      if ((event.target as HTMLElement).closest('button')) return;
+                      event.currentTarget.querySelector('button')?.focus({ preventScroll: true });
+                      setSelectedId(inv.id);
+                    }}>
+                    <td className="invoice-reference p-3">
+                      <button type="button" className="invoice-detail-link" aria-haspopup="dialog"
+                        aria-label={`View invoice ${inv.invoice_number}`} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setSelectedId(inv.id); }}>
+                        {inv.invoice_number}<ChevronRight size={14} aria-hidden="true" />
+                      </button>
                       <p className="text-[9px] text-gray-600 mt-0.5">{new Date(inv.generated_at).toLocaleDateString()}</p>
                     </td>
-                    <td className="p-3">
+                    <td className="invoice-buyer p-3">
                       <p className="text-white text-xs font-medium">{inv.company_name || inv.buyer_name || inv.orders?.buyer_name || 'N/A'}</p>
                       {inv.company_name && inv.buyer_name && <p className="text-gray-500 text-[10px]">{inv.buyer_name}</p>}
                       <p className="text-gray-600 text-[10px]">{inv.buyer_email || inv.orders?.buyer_email || ''}</p>
                     </td>
-                    <td className="p-3">
-                      <p className="text-white text-sm font-bold">{Number(inv.amount).toFixed(2)} <span className="text-[9px] text-gray-500">JOD</span></p>
+                    <td className="invoice-amount p-3">
+                      <p className="text-white text-sm font-bold">{formatJod(inv.amount)} <span className="text-[9px] text-gray-500">JOD</span></p>
                       {Number(inv.discount_amount) > 0 && (
-                        <p className="text-[9px] text-red-400">-{Number(inv.discount_amount).toFixed(2)} discount</p>
+                        <p className="text-[9px] text-red-400">-{formatJod(inv.discount_amount)} discount</p>
                       )}
                     </td>
-                    <td className="p-3">
+                    <td className="invoice-status p-3">
                       <span className={`inline-flex px-2 py-0.5 text-[9px] font-bold rounded-full border ${getStatusColor(inv.invoice_status)}`}>
                         {inv.invoice_status}
                       </span>
@@ -436,33 +489,32 @@ export default function InvoiceManagement() {
                     )}
                   </tr>
                 );
-              })
-            )}
+              })}
           </tbody>
         </table>
-      </div>
+      </div>}
+      </>}
 
       {/* =================== CREATE INVOICE MODAL =================== */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-8 bg-black/80 backdrop-blur-sm overflow-y-auto" onClick={() => setShowCreate(false)}>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl my-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <InvoiceDialog titleId="invoice-editor-title" wide busy={isCreating} close={() => setShowCreate(false)}>
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 border-b border-zinc-800">
+            <div className="invoice-dialog-heading flex items-center justify-between p-5 border-b border-zinc-800">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center">
                   <FileText size={18} className="text-white" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-black text-white">Create Invoice</h2>
+                  <h2 id="invoice-editor-title" tabIndex={-1} className="text-lg font-black text-white">Create Invoice</h2>
                   <p className="text-[10px] text-gray-500">Generate a new TEDxAmman invoice</p>
                 </div>
               </div>
-              <button onClick={() => setShowCreate(false)} className="p-2 text-gray-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors">
+              <button disabled={isCreating} aria-label="Close invoice editor" onClick={() => setShowCreate(false)} className="p-2 text-gray-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors">
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="p-5 space-y-5 max-h-[70vh] overflow-y-auto">
+            <form onSubmit={handleCreate} className="p-5 space-y-5">
               {/* Buyer Info */}
               <div>
                 <h3 className="text-xs font-bold text-purple-400 uppercase tracking-wider mb-3 flex items-center gap-2">
@@ -470,33 +522,33 @@ export default function InvoiceManagement() {
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Full Name *</label>
-                    <input type="text" required value={createForm.buyerName} onChange={(e) => setCreateForm({ ...createForm, buyerName: e.target.value })}
+                    <label htmlFor="invoice-buyer-name" className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Full Name *</label>
+                    <input id="invoice-buyer-name" type="text" required value={createForm.buyerName} onChange={(e) => setCreateForm({ ...createForm, buyerName: e.target.value })}
                       placeholder="Ahmad Al-Nazer"
                       className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-white text-xs focus:border-purple-500 outline-none" />
                   </div>
                   <div>
-                    <label className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Email</label>
-                    <input type="email" value={createForm.buyerEmail} onChange={(e) => setCreateForm({ ...createForm, buyerEmail: e.target.value })}
+                    <label htmlFor="invoice-buyer-email" className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Email</label>
+                    <input id="invoice-buyer-email" type="email" value={createForm.buyerEmail} onChange={(e) => setCreateForm({ ...createForm, buyerEmail: e.target.value })}
                       placeholder="ahmad@company.com"
                       className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-white text-xs focus:border-purple-500 outline-none" />
                   </div>
                   <div>
-                    <label className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Phone</label>
-                    <input type="tel" value={createForm.buyerPhone} onChange={(e) => setCreateForm({ ...createForm, buyerPhone: e.target.value })}
+                    <label htmlFor="invoice-buyer-phone" className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Phone</label>
+                    <input id="invoice-buyer-phone" type="tel" value={createForm.buyerPhone} onChange={(e) => setCreateForm({ ...createForm, buyerPhone: e.target.value })}
                       placeholder="+962 7XX XXX XXX"
                       className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-white text-xs focus:border-purple-500 outline-none" />
                   </div>
                   <div>
-                    <label className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Company / Organization</label>
-                    <input type="text" value={createForm.companyName} onChange={(e) => setCreateForm({ ...createForm, companyName: e.target.value })}
+                    <label htmlFor="invoice-company-name" className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Company / Organization</label>
+                    <input id="invoice-company-name" type="text" value={createForm.companyName} onChange={(e) => setCreateForm({ ...createForm, companyName: e.target.value })}
                       placeholder="Acme Corporation"
                       className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-white text-xs focus:border-purple-500 outline-none" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <label className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Billing Address</label>
-                  <input type="text" value={createForm.companyAddress} onChange={(e) => setCreateForm({ ...createForm, companyAddress: e.target.value })}
+                  <label htmlFor="invoice-company-address" className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Billing Address</label>
+                  <input id="invoice-company-address" type="text" value={createForm.companyAddress} onChange={(e) => setCreateForm({ ...createForm, companyAddress: e.target.value })}
                     placeholder="Amman, Jordan"
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-white text-xs focus:border-purple-500 outline-none" />
                 </div>
@@ -514,14 +566,14 @@ export default function InvoiceManagement() {
                         ? 'bg-ted-red/20 text-ted-red border-ted-red/40'
                         : 'bg-zinc-800 text-gray-400 border-zinc-700 hover:border-zinc-600'
                         }`}>
-                      {tier.name} - {tier.price} JOD
+                      {tier.name} - {formatJod(tier.price)} JOD
                     </button>
                   ))}
                 </div>
                 {createForm.ticketType && (
                   <div className="mt-2 flex items-center gap-2">
-                    <label className="text-[10px] text-gray-500 font-bold">QTY:</label>
-                    <input type="number" min="1" value={createForm.ticketQty} onChange={(e) => handleTicketQtyChange(parseInt(e.target.value) || 1)}
+                    <label htmlFor="invoice-ticket-qty" className="text-[10px] text-gray-500 font-bold">QTY:</label>
+                    <input id="invoice-ticket-qty" type="number" min="1" value={createForm.ticketQty} onChange={(e) => handleTicketQtyChange(parseInt(e.target.value) || 1)}
                       className="w-20 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1.5 text-white text-xs text-center focus:border-purple-500 outline-none" />
                   </div>
                 )}
@@ -543,18 +595,18 @@ export default function InvoiceManagement() {
                   </div>
                   {lineItems.map((item, index) => (
                     <div key={index} className="grid grid-cols-12 gap-2 items-center">
-                      <input type="text" value={item.description} onChange={(e) => updateLineItem(index, 'description', e.target.value)}
+                      <input type="text" aria-label={`Line ${index + 1} description`} required={item.total > 0} value={item.description} onChange={(e) => updateLineItem(index, 'description', e.target.value)}
                         placeholder="Item description..."
                         className="col-span-5 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-purple-500 outline-none" />
-                      <input type="number" min="1" value={item.qty} onChange={(e) => updateLineItem(index, 'qty', parseInt(e.target.value) || 0)}
+                      <input type="number" min="1" aria-label={`Line ${index + 1} quantity`} value={item.qty} onChange={(e) => updateLineItem(index, 'qty', parseInt(e.target.value) || 0)}
                         className="col-span-2 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-2 text-white text-xs text-center focus:border-purple-500 outline-none" />
-                      <input type="number" step="0.01" min="0" value={item.unitPrice || ''} onChange={(e) => updateLineItem(index, 'unitPrice', parseFloat(e.target.value) || 0)}
-                        placeholder="0.00"
+                      <input type="number" step="0.001" min="0" aria-label={`Line ${index + 1} unit price in JOD`} value={item.unitPrice || ''} onChange={(e) => updateLineItem(index, 'unitPrice', parseFloat(e.target.value) || 0)}
+                        placeholder="0.000"
                         className="col-span-2 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-2 text-white text-xs text-right focus:border-purple-500 outline-none" />
                       <div className="col-span-2 text-right text-white text-xs font-bold pr-1">
-                        {item.total.toFixed(2)}
+                        {formatJod(item.total)}
                       </div>
-                      <button type="button" onClick={() => removeLineItem(index)} disabled={lineItems.length === 1}
+                      <button type="button" aria-label={`Remove line ${index + 1}`} onClick={() => removeLineItem(index)} disabled={lineItems.length === 1}
                         className="col-span-1 p-1.5 text-gray-600 hover:text-red-400 rounded-lg transition-colors disabled:opacity-20">
                         <Trash2 size={12} />
                       </button>
@@ -572,20 +624,20 @@ export default function InvoiceManagement() {
                 <div className="space-y-2">
                   <div className="flex justify-between text-xs">
                     <span className="text-gray-400">Subtotal</span>
-                    <span className="text-white font-bold">{subtotal.toFixed(2)} JOD</span>
+                    <span className="text-white font-bold">{formatJod(subtotal)} JOD</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-400 shrink-0">Discount</span>
-                    <input type="number" step="0.01" min="0" value={createForm.discountAmount || ''} onChange={(e) => setCreateForm({ ...createForm, discountAmount: parseFloat(e.target.value) || 0 })}
-                      placeholder="0.00"
+                    <input type="number" step="0.001" min="0" aria-label="Discount amount in JOD" value={createForm.discountAmount || ''} onChange={(e) => setCreateForm({ ...createForm, discountAmount: parseFloat(e.target.value) || 0 })}
+                      placeholder="0.000"
                       className="w-24 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-red-400 text-right focus:border-purple-500 outline-none" />
-                    <input type="text" value={createForm.discountDescription} onChange={(e) => setCreateForm({ ...createForm, discountDescription: e.target.value })}
+                    <input type="text" aria-label="Discount reason" value={createForm.discountDescription} onChange={(e) => setCreateForm({ ...createForm, discountDescription: e.target.value })}
                       placeholder="Discount reason (optional)"
                       className="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-gray-300 focus:border-purple-500 outline-none" />
                   </div>
                   <div className="border-t border-zinc-800 pt-2 mt-2 flex justify-between">
                     <span className="text-sm font-bold text-white">Total Due</span>
-                    <span className="text-lg font-black text-ted-red">{totalAmount.toFixed(2)} <span className="text-xs">JOD</span></span>
+                    <span className="text-lg font-black text-ted-red">{formatJod(totalAmount)} <span className="text-xs">JOD</span></span>
                   </div>
                 </div>
               </div>
@@ -593,15 +645,15 @@ export default function InvoiceManagement() {
               {/* Notes + Due Date */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] text-gray-500 font-bold uppercase block mb-1 flex items-center gap-1">
+                  <label htmlFor="invoice-due-date" className="text-[10px] text-gray-500 font-bold uppercase block mb-1 flex items-center gap-1">
                     <Calendar size={10} /> Due Date
                   </label>
-                  <input type="date" value={createForm.dueDate} onChange={(e) => setCreateForm({ ...createForm, dueDate: e.target.value })}
+                  <input id="invoice-due-date" type="date" value={createForm.dueDate} onChange={(e) => setCreateForm({ ...createForm, dueDate: e.target.value })}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-white text-xs focus:border-purple-500 outline-none" />
                 </div>
                 <div>
-                  <label className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Notes / Comments</label>
-                  <textarea value={createForm.notes} onChange={(e) => setCreateForm({ ...createForm, notes: e.target.value })}
+                  <label htmlFor="invoice-notes" className="text-[10px] text-gray-500 font-bold uppercase block mb-1">Notes / Comments</label>
+                  <textarea id="invoice-notes" value={createForm.notes} onChange={(e) => setCreateForm({ ...createForm, notes: e.target.value })}
                     placeholder="Thank you notes, special terms, internal comments..."
                     rows={2}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-white text-xs focus:border-purple-500 outline-none resize-none" />
@@ -610,10 +662,10 @@ export default function InvoiceManagement() {
 
               {/* Payment Instructions */}
               <div>
-                <label className="text-[10px] text-gray-500 font-bold uppercase block mb-1 flex items-center gap-1">
+                <label htmlFor="invoice-payment-instructions" className="text-[10px] text-gray-500 font-bold uppercase block mb-1 flex items-center gap-1">
                   <DollarSign size={10} /> Payment Instructions <span className="text-gray-600 normal-case">(printed on invoice PDF)</span>
                 </label>
-                <textarea value={createForm.paymentInstructions} onChange={(e) => setCreateForm({ ...createForm, paymentInstructions: e.target.value })}
+                <textarea id="invoice-payment-instructions" value={createForm.paymentInstructions} onChange={(e) => setCreateForm({ ...createForm, paymentInstructions: e.target.value })}
                   placeholder="Bank Transfer to TEDxAmman - Arab Bank, Amman, Jordan. Account Name: TEDxAmman. IBAN: JO00ARAB0000000000000000. Please reference the invoice number in your transfer."
                   rows={3}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-white text-xs focus:border-purple-500 outline-none resize-none" />
@@ -627,35 +679,33 @@ export default function InvoiceManagement() {
                   {isCreating ? (
                     <><RefreshCw size={14} className="animate-spin" /> Creating...</>
                   ) : (
-                    <><FileText size={14} /> Create Invoice - {totalAmount.toFixed(2)} JOD</>
+                    <><FileText size={14} /> Create Invoice - {formatJod(totalAmount)} JOD</>
                   )}
                 </button>
-                <button type="button" onClick={() => setShowCreate(false)}
+                <button type="button" disabled={isCreating} onClick={() => setShowCreate(false)}
                   className="px-6 py-3 bg-zinc-800 text-gray-300 font-bold text-sm rounded-xl hover:bg-zinc-700 transition-colors">
                   Cancel
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </InvoiceDialog>
       )}
 
       {/* =================== INVOICE DETAIL DRAWER =================== */}
       {selectedInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={() => setSelectedInvoice(null)}>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <InvoiceDialog titleId="invoice-detail-title" close={() => setSelectedId(null)}>
             {/* Header */}
-            <div className="p-5 border-b border-zinc-800">
-              <div className="flex items-center justify-between">
+            <div className="invoice-dialog-heading p-5 border-b border-zinc-800">
+              <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-[9px] text-purple-400 uppercase tracking-wider font-bold">Invoice</p>
-                  <h3 className="text-xl font-black text-white font-mono">{selectedInvoice.invoice_number}</h3>
+                  <h2 id="invoice-detail-title" tabIndex={-1} className="text-xl font-black text-white font-mono">{selectedInvoice.invoice_number}</h2>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full border ${getStatusColor(selectedInvoice.invoice_status)}`}>
                     {selectedInvoice.invoice_status}
                   </span>
-                  <button onClick={() => setSelectedInvoice(null)} className="p-1.5 text-gray-500 hover:text-white hover:bg-zinc-800 rounded-lg">
+                  <button aria-label="Close invoice details" onClick={() => setSelectedId(null)} className="p-1.5 text-gray-500 hover:text-white hover:bg-zinc-800 rounded-lg">
                     <XCircle size={18} />
                   </button>
                 </div>
@@ -665,8 +715,8 @@ export default function InvoiceManagement() {
             <div className="p-5 space-y-4">
               {/* Amount Card */}
               <div className="bg-gradient-to-br from-purple-900/20 to-purple-950/30 border border-purple-900/30 rounded-xl p-4 text-center">
-                <p className="text-[10px] text-purple-300 uppercase font-bold">Total Due</p>
-                <p className="text-3xl font-black text-white mt-1">{Number(selectedInvoice.amount).toFixed(2)} <span className="text-lg text-purple-300">JOD</span></p>
+                <p className="text-[10px] text-purple-300 uppercase font-bold">Invoice amount</p>
+                <p className="text-3xl font-black text-white mt-1">{formatJod(selectedInvoice.amount)} <span className="text-lg text-purple-300">JOD</span></p>
                 {selectedInvoice.due_date && (
                   <p className="text-xs text-gray-400 mt-2">Due: {new Date(selectedInvoice.due_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
                 )}
@@ -679,7 +729,7 @@ export default function InvoiceManagement() {
                 <InfoRow label="Email" value={selectedInvoice.buyer_email || selectedInvoice.orders?.buyer_email || 'N/A'} />
                 <InfoRow label="Phone" value={selectedInvoice.buyer_phone || 'N/A'} />
                 {Number(selectedInvoice.discount_amount) > 0 && (
-                  <InfoRow label="Discount" value={`-${Number(selectedInvoice.discount_amount).toFixed(2)} JOD ${selectedInvoice.discount_description ? `(${selectedInvoice.discount_description})` : ''}`} />
+                  <InfoRow label="Discount" value={`-${formatJod(selectedInvoice.discount_amount)} JOD ${selectedInvoice.discount_description ? `(${selectedInvoice.discount_description})` : ''}`} />
                 )}
                 <InfoRow label="Created" value={selectedInvoice.generated_at ? new Date(selectedInvoice.generated_at).toLocaleString() : 'N/A'} />
                 <InfoRow label="Created By" value={selectedInvoice.admin_users?.username || 'System'} />
@@ -703,9 +753,9 @@ export default function InvoiceManagement() {
                       <div key={i} className="flex justify-between items-center px-3 py-2 border-b border-zinc-800/50 last:border-0">
                         <div>
                           <p className="text-xs text-white">{item.description}</p>
-                          <p className="text-[9px] text-gray-500">{item.qty} × {Number(item.unitPrice || 0).toFixed(2)} JOD</p>
+                          <p className="text-[9px] text-gray-500">{item.qty} × {formatJod(item.unitPrice || 0)} JOD</p>
                         </div>
-                        <p className="text-xs font-bold text-white">{Number(item.total || 0).toFixed(2)} JOD</p>
+                        <p className="text-xs font-bold text-white">{formatJod(item.total || 0)} JOD</p>
                       </div>
                     ))}
                   </div>
@@ -750,10 +800,33 @@ export default function InvoiceManagement() {
                 </div>
               )}
             </div>
-          </div>
-        </div>
+        </InvoiceDialog>
       )}
     </div>
+  );
+}
+
+function InvoiceDialog({ titleId, close, wide, busy, children }: {
+  titleId: string; close: () => void; wide?: boolean; busy?: boolean; children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = ref.current;
+    dialog?.showModal();
+    dialog?.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true });
+    return () => {
+      dialog?.close();
+      opener?.focus({ preventScroll: true });
+    };
+  }, []);
+
+  return (
+    <dialog ref={ref} className={`invoice-dialog ${wide ? 'invoice-dialog-wide' : ''}`} aria-labelledby={titleId}
+      onCancel={event => { event.preventDefault(); if (!busy) close(); }}
+      onClick={event => { if (!busy && event.target === event.currentTarget) close(); }}>
+      <div>{children}</div>
+    </dialog>
   );
 }
 
@@ -771,8 +844,8 @@ function SummaryCard({ label, value, icon, danger }: { label: string; value: str
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-[9px] text-gray-600 uppercase tracking-wider font-bold">{label}</p>
+    <div className="min-w-0 break-words">
+      <p className="text-[10px] text-gray-400 uppercase tracking-wider font-bold">{label}</p>
       <p className="text-sm text-white">{value || '-'}</p>
     </div>
   );

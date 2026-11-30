@@ -1,17 +1,19 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Loader2, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { FormPrivacyLink } from './FormPrivacyLink';
 import { fetchNetlifyFunction } from '../utils/api';
 import './SponsorCallRequest.css';
 
 type SponsorCallRequestProps = {
   label?: string;
   className?: string;
+  partnershipCategory?: string;
 };
 
 export default function SponsorCallRequest({
   label = 'Request a call',
   className = 'ted-action px-8 py-3.5 font-semibold inline-flex items-center gap-2',
+  partnershipCategory,
 }: SponsorCallRequestProps) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -50,13 +52,13 @@ export default function SponsorCallRequest({
     finally { window.clearTimeout(timeout); pending.current = false; setSending(false); }
   };
   return <>
-    <button ref={trigger} type="button" className={className} aria-haspopup="dialog" onClick={() => {
+    <button ref={trigger} type="button" className={className} aria-label={partnershipCategory ? `${label} for ${partnershipCategory}` : undefined} aria-haspopup="dialog" onClick={() => {
       requestKey.current = crypto.randomUUID(); setSuccess(false); setError(''); setOpen(true); dialog.current?.showModal();
     }}><span className="ted-action-label">{label}</span><ArrowUpRight size={18} aria-hidden="true" /></button>
     <dialog ref={dialog} className="sponsor-call-dialog" aria-labelledby={titleId} onCancel={event => { if (pending.current) event.preventDefault(); }} onClose={() => { setOpen(false); trigger.current?.focus(); }} onClick={event => { if (event.target === dialog.current) close(); }}>
       {open && <div className="sponsor-call-content">
         <button type="button" aria-label="Close call request" className="sponsor-call-close" disabled={sending} onClick={close}><X size={20} /></button>
-        <p className="sponsor-call-eyebrow">TEDxAmman / Partnerships</p>
+        <p className="sponsor-call-eyebrow">TEDxAmman / {partnershipCategory || 'Partnerships'}</p>
         {success ? <div className="sponsor-call-success" role="status">
           <span className="sponsor-call-check"><Check size={28} /></span>
           <h2 id={titleId}>The conversation <span>starts here.</span></h2>
@@ -65,7 +67,7 @@ export default function SponsorCallRequest({
           <button className="ted-action px-7 py-3" type="button" onClick={close}><span className="ted-action-label">Back to partnerships</span><ArrowUpRight size={17} /></button>
         </div> : <>
           <h2 id={titleId}>Let’s talk <span>possibilities.</span></h2>
-          <p className="sponsor-call-intro">Tell us a little about your organization. Our partnerships team will contact you to arrange a call.</p>
+          <p className="sponsor-call-intro">{partnershipCategory ? `Share your interest in the ${partnershipCategory} category for TEDxAmman 2027. Our partnerships team will review your enquiry and contact you to discuss the next steps.` : 'Tell us a little about your organization. Our partnerships team will contact you to arrange a call.'}</p>
           <form onSubmit={submit} className="sponsor-call-form" aria-busy={sending}>
             <fieldset disabled={sending}>
               <div className="sponsor-call-fields">
@@ -74,12 +76,12 @@ export default function SponsorCallRequest({
                 <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={254} /></label>
                 <label>Company name<input name="company" autoComplete="organization" placeholder="Your organization" required maxLength={160} /></label>
                 <label className="sponsor-call-wide">Your position<input name="position" autoComplete="organization-title" placeholder="Your role at the company" required maxLength={120} /></label>
-                <label className="sponsor-call-wide">What would you like to explore?<textarea name="message" placeholder="Share your interests or ideas for a partnership…" rows={3} required maxLength={1500} /></label>
+                <label className="sponsor-call-wide">What would you like to explore?<textarea name="message" placeholder="Share your interests or ideas for a partnership…" defaultValue={partnershipCategory ? `I’m interested in the ${partnershipCategory} category for TEDxAmman 2027.\n\n` : undefined} rows={3} required maxLength={1500} /></label>
               </div>
               <label className="sponsor-call-trap" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
-              <p className="sponsor-call-note">We’ll use these details to respond to your request and send you a confirmation. <Link to="/legal" onClick={close}>Privacy information</Link>.</p>
+              <p className="sponsor-call-note">We’ll use these details to respond to your request and send you a confirmation. <FormPrivacyLink />.</p>
               {error && <p className="sponsor-call-error" role="alert">{error}</p>}
-              <button type="submit" className="ted-action sponsor-call-submit px-7 py-3.5"><span className="ted-action-label">{sending ? 'Sending your request…' : 'Request a call'}</span>{sending ? <Loader2 size={18} className="animate-spin" /> : <ArrowUpRight size={18} />}</button>
+              <button type="submit" className="ted-action sponsor-call-submit px-7 py-3.5"><span className="ted-action-label">{sending ? 'Sending your request…' : partnershipCategory ? 'Send enquiry' : 'Request a call'}</span>{sending ? <Loader2 size={18} className="animate-spin" /> : <ArrowUpRight size={18} />}</button>
             </fieldset>
           </form>
         </>}

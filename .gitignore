@@ -9,6 +9,7 @@ node_modules
 
 # Generated build and local runtime folders
 dist/
+backups/
 .venv/
 venv/
 __pycache__/
@@ -71,7 +72,7 @@ cloudflare/generated/
 .dev.vars.*
 !.dev.vars.example
 
-# Original production media lives in the encrypted GitHub Release backup
+# Original production media is backed up on the external SSD
 /TEDxAmman Extra Pics/
 /output/
 # Private interview reports and one-off operational scripts
@@ -100,3 +101,26 @@ cloudflare/generated/
 /scripts/test_meet_api.mjs
 /scripts/test_supabase.mjs
 /scripts/update_interviews.mjs
+
+# ExFAT/macOS metadata must stay ignored after media exceptions above
+._*
+.DS_Store
+
+# Historical one-off senders may contain private operational credentials.
+/scripts/send_missing_requirements_reminders.cjs
+/scripts/send_ted_profile_instructions.cjs
+/scripts/send_tedxamman_benefits_email.cjs
+
+# Private operator notes and locally installed tooling
+/.claude/
+/agent/
+/docs/CODING_AGENT_HANDOVER.md
+/docs/BANK_AL_ETIHAD_UAT_REQUEST.md
+/docs/operations/*
+
+# Attendee-specific interview administration and exported schedules
+/scripts/close_remaining_slots_and_refuse_unbooked.cjs
+/scripts/generate_interview_schedule_sheet.cjs
+/scripts/process_interview_decisions_and_notify.cjs
+/scripts/schedule_and_invite_final_interviews.cjs
+/scripts/sync_team_to_booked_interviews.cjs

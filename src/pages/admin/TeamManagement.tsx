@@ -1,3 +1,4 @@
+import { usePortraitCutout } from '../../utils/portrait-cutout';
 import { adminFetch } from '../../utils/admin-fetch';
 import { FormEvent, useCallback, useEffect, useState, useRef } from 'react';
 import {
@@ -44,6 +45,7 @@ export interface TeamMember {
   tier_title?: string | null;
   department?: string | null;
   created_at?: string;
+  updated_at?: string;
 }
 
 const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
@@ -93,6 +95,8 @@ export default function TeamManagement() {
 
   // Form & Editing State
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const editedMember = useRef<TeamMember | null>(null);
+  const portraitEdited = useRef(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
   const [form, setForm] = useState({
@@ -104,6 +108,7 @@ export default function TeamManagement() {
     tier_title: '',
     department: '',
     bio: '',
+    ted: '',
     linkedin: '',
     email: '',
     github: '',
@@ -112,8 +117,7 @@ export default function TeamManagement() {
 
   // Canvas Studio State
   const [rawImage, setRawImage] = useState<HTMLImageElement | null>(null);
-  const [cutoutImage, setCutoutImage] = useState<HTMLImageElement | null>(null);
-  const [isProcessingAi, setIsProcessingAi] = useState<boolean>(false);
+  const { cutoutImage, processing: isProcessingAi, clear: clearPortrait, select: selectPortrait } = usePortraitCutout(setMessage, setError);
   const [studioMode, setStudioMode] = useState<StudioStyleMode>('tedx_x_constellation');
   const [zoom, setZoom] = useState<number>(1.0);
   const [panX, setPanX] = useState<number>(0);
@@ -174,40 +178,9 @@ export default function TeamManagement() {
     loadMembers();
   }, [loadMembers]);
 
-  // ─── Neural AI Background Removal (Local Model) ─────────────────────────────
-  const runAiSegmentation = async (fileOrBlob: Blob) => {
-    setIsProcessingAi(true);
-    setError('');
-    setMessage('Neural AI isolating subject from background...');
-
-    try {
-      // Use local static model bundle to guarantee 100% offline & zero-cors reliability
-      const publicPath = `${window.location.origin}/imgly-data/`;
-      const { removeBackground } = await import('@imgly/background-removal');
-      const transparentBlob = await removeBackground(fileOrBlob, {
-        publicPath,
-        progress: (key, current, total) => {
-          console.log(`[AI Cutout] ${key}: ${Math.round((current / total) * 100)}%`);
-        },
-      });
-
-      const cutoutUrl = URL.createObjectURL(transparentBlob);
-      const cImg = new Image();
-      cImg.onload = () => {
-        setCutoutImage(cImg);
-        setIsProcessingAi(false);
-        setMessage('AI subject isolation completed! 3D "X" Constellation backdrop applied.');
-      };
-      cImg.src = cutoutUrl;
-    } catch (err) {
-      console.warn('AI Segmentation error:', err);
-      setIsProcessingAi(false);
-      setError('AI subject isolation encountered an issue. Using original photo.');
-    }
-  };
-
   // ─── Render Canvas Portrait ─────────────────────────────────────────────────
   const renderCanvas = useCallback(() => {
+    if (editedMember.current && !portraitEdited.current) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -356,22 +329,16 @@ export default function TeamManagement() {
     setError('');
     setMessage('');
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const img = new Image();
-      img.onload = async () => {
-        setRawImage(img);
-        setCutoutImage(null);
-        setZoom(1.0);
-        setPanX(0);
-        setPanY(0);
-
-        // Run local Neural AI segmentation
-        await runAiSegmentation(file);
-      };
-      img.src = String(event.target?.result);
-    };
-    reader.readAsDataURL(file);
+    portraitEdited.current = true;
+    setRawImage(null);
+    setImagePreview(null);
+    setImageBase64(null);
+    void selectPortrait(file, image => {
+      setRawImage(image);
+      setZoom(1.0);
+      setPanX(0);
+      setPanY(0);
+    });
   };
 
   // ─── Reset Form ─────────────────────────────────────────────────────────────
@@ -385,14 +352,17 @@ export default function TeamManagement() {
       tier_title: '',
       department: '',
       bio: '',
+      ted: '',
       linkedin: '',
       email: '',
       github: '',
       website: '',
     });
+    editedMember.current = null;
+    portraitEdited.current = false;
     setEditingMemberId(null);
     setRawImage(null);
-    setCutoutImage(null);
+    clearPortrait();
     setImageBase64(null);
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -401,6 +371,8 @@ export default function TeamManagement() {
 
   // ─── Start Edit ─────────────────────────────────────────────────────────────
   const startEdit = (member: TeamMember) => {
+    editedMember.current = member;
+    portraitEdited.current = false;
     setEditingMemberId(member.id);
 
     const getLink = (iconName: string) => {
@@ -420,6 +392,7 @@ export default function TeamManagement() {
       tier_title: member.tier_title || '',
       department: member.department || '',
       bio: member.bio || '',
+      ted: getLink('ted'),
       linkedin: getLink('linkedin'),
       email: getLink('mail') || getLink('email'),
       github: getLink('github'),
@@ -433,12 +406,12 @@ export default function TeamManagement() {
     setImagePreview(fullImageUrl);
     setImageBase64(null);
     setRawImage(null);
-    setCutoutImage(null);
+    clearPortrait();
 
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      setRawImage(img);
+      if (editedMember.current?.id === member.id && !portraitEdited.current) setRawImage(img);
     };
     img.src = fullImageUrl;
 
@@ -462,7 +435,9 @@ export default function TeamManagement() {
     setMessage('');
     setWorking('Saving team member...');
 
-    const links: TeamMemberLink[] = [];
+    const knownIcons = ['ted', 'linkedin', 'mail', 'email', 'github', 'globe', 'website', 'reports_to'];
+    const links = (editedMember.current?.links || []).filter(link => !knownIcons.includes(link.icon.toLowerCase()));
+    if (form.ted.trim()) links.push({ icon: 'ted', href: form.ted.trim() });
     if (form.linkedin.trim()) links.push({ icon: 'linkedin', href: form.linkedin.trim() });
     if (form.email.trim()) links.push({ icon: 'mail', href: form.email.trim().startsWith('mailto:') ? form.email.trim() : `mailto:${form.email.trim()}` });
     if (form.github.trim()) links.push({ icon: 'github', href: form.github.trim() });
@@ -474,6 +449,8 @@ export default function TeamManagement() {
         const payload: any = {
           id: editingMemberId,
           action: 'update_details',
+          expectedUpdatedAt: editedMember.current?.updated_at,
+          tedProfile: form.ted.trim(),
           name: form.name.trim(),
           role: form.role.trim(),
           tier: Number(form.tier),
@@ -508,6 +485,7 @@ export default function TeamManagement() {
             department: form.department.trim() || null,
             bio: form.bio.trim(),
             links,
+            tedProfile: form.ted.trim(),
             imageBase64,
           }),
         });
@@ -533,6 +511,7 @@ export default function TeamManagement() {
         body: JSON.stringify({
           id: member.id,
           action: 'set_status',
+          expectedUpdatedAt: member.updated_at,
           status: member.status === 'active' ? 'hidden' : 'active',
         }),
       });
@@ -553,7 +532,7 @@ export default function TeamManagement() {
     try {
       await request({
         method: 'DELETE',
-        body: JSON.stringify({ id: member.id }),
+        body: JSON.stringify({ id: member.id, expectedUpdatedAt: member.updated_at }),
       });
       setMessage(`Deleted member "${member.name}".`);
       await loadMembers();
@@ -751,7 +730,7 @@ export default function TeamManagement() {
                         <button
                           key={mode.id}
                           type="button"
-                          onClick={() => setStudioMode(mode.id)}
+                          onClick={() => { portraitEdited.current = true; setStudioMode(mode.id); }}
                           className={`p-2.5 rounded-xl border text-left text-[11px] transition-all flex flex-col justify-between ${
                             studioMode === mode.id
                               ? 'bg-white/15 border-ted-red text-white font-bold shadow-md shadow-ted-red/10'
@@ -777,7 +756,7 @@ export default function TeamManagement() {
                       max="3.0"
                       step="0.05"
                       value={zoom}
-                      onChange={(e) => setZoom(parseFloat(e.target.value))}
+                      onChange={(e) => { portraitEdited.current = true; setZoom(parseFloat(e.target.value)); }}
                       className="w-full accent-ted-red"
                     />
                   </div>
@@ -794,7 +773,7 @@ export default function TeamManagement() {
                       max="400"
                       step="5"
                       value={panX}
-                      onChange={(e) => setPanX(parseInt(e.target.value, 10))}
+                      onChange={(e) => { portraitEdited.current = true; setPanX(parseInt(e.target.value, 10)); }}
                       className="w-full accent-ted-red"
                     />
                   </div>
@@ -811,7 +790,7 @@ export default function TeamManagement() {
                       max="400"
                       step="5"
                       value={panY}
-                      onChange={(e) => setPanY(parseInt(e.target.value, 10))}
+                      onChange={(e) => { portraitEdited.current = true; setPanY(parseInt(e.target.value, 10)); }}
                       className="w-full accent-ted-red"
                     />
                   </div>
@@ -959,6 +938,12 @@ export default function TeamManagement() {
                   </label>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10">
+                      <span aria-hidden="true" className="text-xs font-bold text-ted-red">TED</span>
+                      <input type="url" aria-label="TED profile URL" placeholder="https://www.ted.com/profiles/…" value={form.ted}
+                        onChange={e => setForm({ ...form, ted: e.target.value })}
+                        className="w-full bg-transparent text-white placeholder-gray-500 text-xs focus:outline-none" />
+                    </div>
                     <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10">
                       <FiLinkedin className="w-4 h-4 text-ted-red shrink-0" />
                       <input

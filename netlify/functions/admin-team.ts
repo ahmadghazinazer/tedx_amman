@@ -4,6 +4,7 @@ import { Buffer } from 'buffer';
 import { randomUUID } from 'node:crypto';
 import { AdminAuthorizationError, getCorsHeaders, verifyAdminRequest, type AuthorizedAdmin } from '../shared/admin-security';
 import { trustedClientIp } from '../shared/public-request';
+import { publicTeamLinks } from '../../src/utils/public-team';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -76,26 +77,28 @@ const requestContext = (event: HandlerEvent) => ({
   user_agent: cleanText(event.headers['user-agent'] || '', 1000),
 });
 
-const writeAudit = async (
-  event: HandlerEvent,
-  admin: AuthorizedAdmin,
-  action: string,
-  entityId: string,
-  oldValue: unknown,
-  newValue: unknown,
-  reason: string,
+const mutateTeamMember = async (
+  event: HandlerEvent, admin: AuthorizedAdmin, action: string, id: string | null,
+  fields: Record<string, unknown>, expected: string | null, uploadedPath?: string,
 ) => {
-  const { error } = await supabase.from('audit_logs').insert({
-    admin_id: admin.id,
-    action,
-    entity_type: 'TEAM_MEMBER',
-    entity_id: entityId,
-    old_value_json: oldValue || null,
-    new_value_json: newValue || null,
-    reason,
-    ...requestContext(event),
+  const context = requestContext(event);
+  const { data, error } = await supabase.rpc('admin_mutate_team_member', {
+    p_admin: admin.id, p_action: action, p_id: id, p_fields: fields,
+    p_expected: expected, p_ip: context.ip_address, p_agent: context.user_agent,
   });
-  if (error) throw new RequestError('The team change was stopped because its required audit entry could not be saved.', 503);
+  if (!error) return data;
+  // A PostgreSQL error confirms rollback. A lost transport response can follow a commit.
+  if (uploadedPath && /^[A-Z0-9]{5}$/.test(error.code)) {
+    const { error: cleanupError } = await supabase.storage.from('team_photos').remove([uploadedPath]);
+    if (cleanupError) console.error('Unused team portrait requires cleanup.');
+  }
+  if (error.code === '40001') throw new RequestError('This member changed. Refresh the registry and reopen the latest profile before editing.', 409);
+  if (error.code === 'P0002') throw new RequestError('Team member not found.', 404);
+  if (error.code === '42501') throw new RequestError('This registry change is not permitted.', 403);
+  if (['22023', '22P02', '23514', '23503', '23502'].includes(error.code)) {
+    throw new RequestError('Check the member details and reporting relationship before saving.');
+  }
+  throw new RequestError('Unable to confirm the team change. Refresh the registry before retrying.', 503);
 };
 
 const getMember = async (id: string) => {
@@ -161,6 +164,7 @@ export const handler: Handler = async (event) => {
         const deptFromLinks = links.find((l: any) => l.icon === 'department')?.href;
         return {
           ...m,
+          links: isAdmin ? m.links : publicTeamLinks({ name: String(m.name || ''), links }),
           reports_to_id: m.reports_to_id || reportsToFromLinks || null,
           tier_title: m.tier_title || tierTitleFromLinks || null,
           department: m.department || deptFromLinks || null,
@@ -176,6 +180,10 @@ export const handler: Handler = async (event) => {
       ['Super Admin', 'Content Manager'], { pages: ['/admin/team-registry'] });
 
     const body = parseBody(event);
+    if (body.tedProfile !== undefined && body.tedProfile !== '') {
+      const allowed = publicTeamLinks({ name: '', links: [{ icon: 'ted', href: body.tedProfile }] });
+      if (!allowed.length) throw new RequestError('Use a public TED profile URL such as https://www.ted.com/profiles/123456.');
+    }
 
     if (event.httpMethod === 'POST') {
       const name = cleanText(body.name, 160);
@@ -228,28 +236,7 @@ export const handler: Handler = async (event) => {
       if (tierTitle) newMember.tier_title = tierTitle;
       if (department) newMember.department = department;
 
-      let { data, error } = await supabase.from('team_members').insert(newMember).select().single();
-      if (error && error.message?.includes('column')) {
-        // Fallback if migration hasn't been run in DB yet: embed hierarchy metadata into links
-        delete newMember.reports_to_id;
-        delete newMember.tier_title;
-        delete newMember.department;
-        const fallbackRes = await supabase.from('team_members').insert(newMember).select().single();
-        data = fallbackRes.data;
-        error = fallbackRes.error;
-      }
-      if (error) {
-        if (storagePath) await supabase.storage.from('team_photos').remove([storagePath]);
-        throw error;
-      }
-
-      try {
-        await writeAudit(event, admin, 'CREATE_TEAM_MEMBER', data.id, null, data, `Created public team record for ${name}`);
-      } catch (auditError) {
-        await supabase.from('team_members').delete().eq('id', data.id);
-        if (storagePath) await supabase.storage.from('team_photos').remove([storagePath]);
-        throw auditError;
-      }
+      const data = await mutateTeamMember(event, admin, 'create', null, newMember, null, storagePath);
       return respond(201, { member: data }, headers);
     }
 
@@ -258,19 +245,14 @@ export const handler: Handler = async (event) => {
       if (!id) throw new RequestError('Missing team member ID.');
       const previous = await getMember(id);
 
+      const expected = cleanText(body.expectedUpdatedAt || previous.updated_at, 64);
+      if (!Number.isFinite(Date.parse(expected))) throw new RequestError('Invalid registry version.');
       if (body.action === 'set_status') {
         const status = cleanText(body.status, 20) as typeof TEAM_STATUSES[number];
         if (!TEAM_STATUSES.includes(status)) throw new RequestError('Invalid team member status.');
         if (Number(previous.tier) === 0 && admin.role !== 'Super Admin') throw new RequestError('Only a Super Admin may change a founder record.', 403);
 
-        const { data, error } = await supabase.from('team_members').update({ status, updated_at: new Date().toISOString() }).eq('id', id).select().single();
-        if (error) throw error;
-        try {
-          await writeAudit(event, admin, 'UPDATE_TEAM_MEMBER_STATUS', id, previous, data, `Changed ${previous.name} visibility to ${status}`);
-        } catch (auditError) {
-          await supabase.from('team_members').update({ status: previous.status, updated_at: previous.updated_at }).eq('id', id);
-          throw auditError;
-        }
+        const data = await mutateTeamMember(event, admin, 'set_status', id, { status }, expected);
         return respond(200, { member: data }, headers);
       }
 
@@ -291,22 +273,7 @@ export const handler: Handler = async (event) => {
         if (tierTitle !== undefined) hierarchyUpdates.tier_title = tierTitle;
         if (department !== undefined) hierarchyUpdates.department = department;
 
-        let { data, error } = await supabase.from('team_members').update(hierarchyUpdates).eq('id', id).select().single();
-        if (error && error.message?.includes('column')) {
-          delete hierarchyUpdates.reports_to_id;
-          delete hierarchyUpdates.tier_title;
-          delete hierarchyUpdates.department;
-          const fallbackRes = await supabase.from('team_members').update(hierarchyUpdates).eq('id', id).select().single();
-          data = fallbackRes.data;
-          error = fallbackRes.error;
-        }
-        if (error) throw error;
-        try {
-          await writeAudit(event, admin, 'UPDATE_TEAM_MEMBER_HIERARCHY', id, previous, data, `Updated ${previous.name} hierarchy and public role`);
-        } catch (auditError) {
-          await supabase.from('team_members').update({ tier: previous.tier, role: previous.role, updated_at: previous.updated_at }).eq('id', id);
-          throw auditError;
-        }
+        const data = await mutateTeamMember(event, admin, 'update_hierarchy', id, hierarchyUpdates, expected);
         return respond(200, { member: data }, headers);
       }
 
@@ -318,6 +285,11 @@ export const handler: Handler = async (event) => {
         const status = (cleanText(body.status || previous.status, 20) as typeof TEAM_STATUSES[number]);
         const bio = body.bio !== undefined ? cleanText(body.bio, 5000) || null : previous.bio;
         const links = body.links !== undefined ? cleanLinks(body.links) : previous.links;
+        // Older registry editors omitted TED links entirely. Only an explicit edit may clear one.
+        if (body.links !== undefined && !Object.hasOwn(body, 'tedProfile') &&
+            !links.some((link: {icon: string}) => link.icon === 'ted') && Array.isArray(previous.links)) {
+          links.push(...previous.links.filter((link: {icon?: string} | null) => link?.icon === 'ted'));
+        }
         const reportsToId = body.reports_to_id !== undefined ? cleanText(body.reports_to_id, 80) || null : previous.reports_to_id;
         const tierTitle = body.tier_title !== undefined ? cleanText(body.tier_title, 100) || null : previous.tier_title;
         const department = body.department !== undefined ? cleanText(body.department, 100) || null : previous.department;
@@ -329,6 +301,7 @@ export const handler: Handler = async (event) => {
         }
 
         let imageUrl = cleanText(body.image_url || previous.image_url, 1200);
+        let uploadedPath: string | undefined;
 
         if (body.imageBase64) {
           const matches = String(body.imageBase64).match(/^data:([^;]+);base64,([A-Za-z0-9+/=]+)$/);
@@ -347,6 +320,7 @@ export const handler: Handler = async (event) => {
             upsert: true,
           });
           if (uploadError) throw uploadError;
+          uploadedPath = storagePath;
           imageUrl = `/team_photos/${storagePath}`;
         }
 
@@ -364,18 +338,7 @@ export const handler: Handler = async (event) => {
           updated_at: new Date().toISOString(),
         };
 
-        let { data, error } = await supabase.from('team_members').update(updates).eq('id', id).select().single();
-        if (error && error.message?.includes('column')) {
-          delete updates.reports_to_id;
-          delete updates.tier_title;
-          delete updates.department;
-          const fallbackRes = await supabase.from('team_members').update(updates).eq('id', id).select().single();
-          data = fallbackRes.data;
-          error = fallbackRes.error;
-        }
-        if (error) throw error;
-
-        await writeAudit(event, admin, 'UPDATE_TEAM_MEMBER_DETAILS', id, previous, data, `Updated profile details for ${name}`);
+        const data = await mutateTeamMember(event, admin, 'update_details', id, updates, expected, uploadedPath);
         return respond(200, { member: data }, headers);
       }
 
@@ -388,9 +351,9 @@ export const handler: Handler = async (event) => {
       const previous = await getMember(id);
       if (Number(previous.tier) === 0) throw new RequestError('Founder records are protected from permanent deletion.', 403);
 
-      await writeAudit(event, admin, 'DELETE_TEAM_MEMBER_INITIATED', id, previous, null, `Permanent deletion approved for ${previous.name}`);
-      const { error } = await supabase.from('team_members').delete().eq('id', id);
-      if (error) throw error;
+      const expected = cleanText(body.expectedUpdatedAt || previous.updated_at, 64);
+      if (!Number.isFinite(Date.parse(expected))) throw new RequestError('Invalid registry version.');
+      await mutateTeamMember(event, admin, 'delete', id, {}, expected);
 
       let storageRemoved = false;
       if (String(previous.image_url || '').startsWith('/team_photos/')) {
@@ -400,15 +363,6 @@ export const handler: Handler = async (event) => {
         if (storageError) console.error('Team photo cleanup failed:', storageError.message);
       }
 
-      await writeAudit(
-        event,
-        admin,
-        'DELETE_TEAM_MEMBER_COMPLETED',
-        id,
-        previous,
-        { deleted: true, storage_removed: storageRemoved },
-        `Permanently deleted ${previous.name}`,
-      );
       return respond(200, { success: true, storageRemoved }, headers);
     }
 

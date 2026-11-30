@@ -194,3 +194,6 @@ nav:is(.team-page-nav, .archive-hero-nav, .venue-hero-nav) a:is(:hover, :focus-v
     font-size: max(16px, 1em) !important;
   }
 }
+
+.public-skip-link { position: fixed; top: .75rem; left: .75rem; transform: translateY(-180%); z-index: 1000; padding: .75rem 1rem; background: #fff; color: #181818; border-radius: .5rem; }
+.public-skip-link:focus { transform: translateY(0); outline: 3px solid #e62b1e; }

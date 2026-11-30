@@ -1,0 +1,1444 @@
+[
+  {
+    "teamId": "curation",
+    "questions": [
+      {
+        "id": "CUR-1",
+        "approval": "draft",
+        "prompt": {
+          "en": "A tabletop exhibit has moved to another room.",
+          "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "CARE": -1
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "DET": 1
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "CALM": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "REL": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "CUR-2",
+        "approval": "draft",
+        "prompt": {
+          "en": "Two pencil sketches are ready, but only one fits the frame.",
+          "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "DET": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "CALM": 2
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "REL": 3
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "CRE": -1
+            }
+          }
+        ]
+      }
+    ],
+    "work": {
+      "id": "CUR-WORK",
+      "prompt": {
+        "en": "Write a brief update about the display that moved rooms.",
+        "ar": "اكتب تحديثاً قصيراً عن المعرض الذي انتقل إلى غرفة أخرى."
+      },
+      "criteria": [
+        {
+          "id": "idea",
+          "text": {
+            "en": "Demo review note 1",
+            "ar": "نموذج تدريبي 1"
+          },
+          "values": {
+            "CLR": 2
+          }
+        },
+        {
+          "id": "new",
+          "text": {
+            "en": "Demo review note 2",
+            "ar": "نموذج تدريبي 2"
+          },
+          "values": {
+            "PRI": 3
+          }
+        },
+        {
+          "id": "support",
+          "text": {
+            "en": "Demo review note 3",
+            "ar": "نموذج تدريبي 3"
+          },
+          "values": {
+            "CARE": -1
+          }
+        }
+      ],
+      "variants": [],
+      "choices": [
+        {
+          "id": "ceo",
+          "text": {
+            "en": "Demo display option 1",
+            "ar": "نموذج تدريبي 1"
+          },
+          "values": {
+            "CALM": 2
+          }
+        },
+        {
+          "id": "engineer",
+          "text": {
+            "en": "Demo display option 2",
+            "ar": "نموذج تدريبي 2"
+          },
+          "values": {
+            "REL": 3
+          }
+        },
+        {
+          "id": "poet",
+          "text": {
+            "en": "Demo display option 3",
+            "ar": "نموذج تدريبي 3"
+          },
+          "values": {
+            "CRE": -1
+          }
+        },
+        {
+          "id": "doctor",
+          "text": {
+            "en": "Demo display option 4",
+            "ar": "نموذج تدريبي 4"
+          },
+          "values": {
+            "IDEA": 1
+          }
+        }
+      ],
+      "conditional_criteria": [
+        {
+          "choiceId": "ceo",
+          "criterion": {
+            "id": "demo-note",
+            "text": {
+              "en": "Demo review note 4",
+              "ar": "نموذج تدريبي 4"
+            },
+            "values": {
+              "CLR": 2
+            }
+          }
+        }
+      ]
+    },
+    "camera": {
+      "en": "Describe one way to explain the paper exhibit to a visitor.",
+      "ar": "صف طريقة واحدة لتقديم المعرض الورقي لزائر."
+    }
+  },
+  {
+    "teamId": "partnerships",
+    "questions": [
+      {
+        "id": "PAR-1",
+        "approval": "draft",
+        "prompt": {
+          "en": "Two pencil sketches are ready, but only one fits the frame.",
+          "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "DET": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "CALM": 2
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "REL": 3
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "CRE": -1
+            }
+          }
+        ]
+      },
+      {
+        "id": "PAR-2",
+        "approval": "draft",
+        "prompt": {
+          "en": "Record who will return the empty supply box.",
+          "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "CALM": 2
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "REL": 3
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "CRE": -1
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "IDEA": 1
+            }
+          }
+        ]
+      }
+    ],
+    "work": {
+      "id": "PAR-WORK",
+      "prompt": {
+        "en": "Write a brief update about the display that moved rooms.",
+        "ar": "اكتب تحديثاً قصيراً عن المعرض الذي انتقل إلى غرفة أخرى."
+      },
+      "criteria": [
+        {
+          "id": "ask",
+          "text": {
+            "en": "Demo review note 2",
+            "ar": "نموذج تدريبي 2"
+          },
+          "values": {
+            "PRI": 3
+          }
+        },
+        {
+          "id": "value",
+          "text": {
+            "en": "Demo review note 3",
+            "ar": "نموذج تدريبي 3"
+          },
+          "values": {
+            "CARE": -1
+          }
+        },
+        {
+          "id": "personal",
+          "text": {
+            "en": "Demo review note 4",
+            "ar": "نموذج تدريبي 4"
+          },
+          "values": {
+            "DET": 1
+          }
+        },
+        {
+          "id": "next",
+          "text": {
+            "en": "Demo review note 5",
+            "ar": "نموذج تدريبي 5"
+          },
+          "values": {
+            "CALM": 2
+          }
+        }
+      ],
+      "variants": [],
+      "choices": []
+    },
+    "camera": {
+      "en": "Describe one way to explain the paper exhibit to a visitor.",
+      "ar": "صف طريقة واحدة لتقديم المعرض الورقي لزائر."
+    }
+  },
+  {
+    "teamId": "swat",
+    "questions": [
+      {
+        "id": "SWAT-1",
+        "approval": "draft",
+        "prompt": {
+          "en": "Record who will return the empty supply box.",
+          "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "CALM": 2
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "REL": 3
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "CRE": -1
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "IDEA": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "SWAT-2",
+        "approval": "draft",
+        "prompt": {
+          "en": "Check which sample label is attached to the display.",
+          "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "REL": 3
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "CRE": -1
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "IDEA": 1
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "SYS": 2
+            }
+          }
+        ]
+      }
+    ],
+    "work": {
+      "id": "SWAT-WORK",
+      "prompt": {
+        "en": "Write a brief update about the display that moved rooms.",
+        "ar": "اكتب تحديثاً قصيراً عن المعرض الذي انتقل إلى غرفة أخرى."
+      },
+      "criteria": [
+        {
+          "id": "positions",
+          "text": {
+            "en": "Demo review note 3",
+            "ar": "نموذج تدريبي 3"
+          },
+          "values": {
+            "CARE": -1
+          }
+        },
+        {
+          "id": "message",
+          "text": {
+            "en": "Demo review note 4",
+            "ar": "نموذج تدريبي 4"
+          },
+          "values": {
+            "DET": 1
+          }
+        },
+        {
+          "id": "contact",
+          "text": {
+            "en": "Demo review note 5",
+            "ar": "نموذج تدريبي 5"
+          },
+          "values": {
+            "CALM": 2
+          }
+        },
+        {
+          "id": "threshold",
+          "text": {
+            "en": "Demo review note 6",
+            "ar": "نموذج تدريبي 6"
+          },
+          "values": {
+            "REL": 3
+          }
+        }
+      ],
+      "variants": [],
+      "choices": []
+    },
+    "camera": {
+      "en": "Describe one way to explain the paper exhibit to a visitor.",
+      "ar": "صف طريقة واحدة لتقديم المعرض الورقي لزائر."
+    }
+  },
+  {
+    "teamId": "social",
+    "questions": [
+      {
+        "id": "SMC-1",
+        "approval": "draft",
+        "prompt": {
+          "en": "Check which sample label is attached to the display.",
+          "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "REL": 3
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "CRE": -1
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "IDEA": 1
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "SYS": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "SMC-2",
+        "approval": "draft",
+        "prompt": {
+          "en": "A tabletop exhibit has moved to another room.",
+          "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "CRE": -1
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "IDEA": 1
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "SYS": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "OWN": 3
+            }
+          }
+        ]
+      }
+    ],
+    "work": {
+      "id": "SMC-WORK",
+      "prompt": {
+        "en": "Write a brief update about the display that moved rooms.",
+        "ar": "اكتب تحديثاً قصيراً عن المعرض الذي انتقل إلى غرفة أخرى."
+      },
+      "criteria": [],
+      "variants": [
+        {
+          "id": "copy",
+          "text": {
+            "en": "Demo exhibit plan 1",
+            "ar": "نموذج تدريبي 1"
+          },
+          "criteria": [
+            {
+              "id": "hook",
+              "text": {
+                "en": "Demo review note 1",
+                "ar": "نموذج تدريبي 1"
+              },
+              "values": {
+                "CLR": 2
+              }
+            },
+            {
+              "id": "accuracy",
+              "text": {
+                "en": "Demo review note 2",
+                "ar": "نموذج تدريبي 2"
+              },
+              "values": {
+                "PRI": 3
+              }
+            },
+            {
+              "id": "action",
+              "text": {
+                "en": "Demo review note 3",
+                "ar": "نموذج تدريبي 3"
+              },
+              "values": {
+                "CARE": -1
+              }
+            },
+            {
+              "id": "tone",
+              "text": {
+                "en": "Demo review note 4",
+                "ar": "نموذج تدريبي 4"
+              },
+              "values": {
+                "DET": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "design-video",
+          "text": {
+            "en": "Demo exhibit plan 2",
+            "ar": "نموذج تدريبي 2"
+          },
+          "criteria": [
+            {
+              "id": "concrete",
+              "text": {
+                "en": "Demo review note 2",
+                "ar": "نموذج تدريبي 2"
+              },
+              "values": {
+                "PRI": 3
+              }
+            },
+            {
+              "id": "sequence",
+              "text": {
+                "en": "Demo review note 3",
+                "ar": "نموذج تدريبي 3"
+              },
+              "values": {
+                "CARE": -1
+              }
+            },
+            {
+              "id": "theme",
+              "text": {
+                "en": "Demo review note 4",
+                "ar": "نموذج تدريبي 4"
+              },
+              "values": {
+                "DET": 1
+              }
+            },
+            {
+              "id": "feasible",
+              "text": {
+                "en": "Demo review note 5",
+                "ar": "نموذج تدريبي 5"
+              },
+              "values": {
+                "CALM": 2
+              }
+            }
+          ]
+        }
+      ],
+      "choices": []
+    },
+    "camera": {
+      "en": "Describe one way to explain the paper exhibit to a visitor.",
+      "ar": "صف طريقة واحدة لتقديم المعرض الورقي لزائر."
+    }
+  },
+  {
+    "teamId": "cx",
+    "questions": [
+      {
+        "id": "CX-1",
+        "approval": "draft",
+        "prompt": {
+          "en": "A tabletop exhibit has moved to another room.",
+          "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "CRE": -1
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "IDEA": 1
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "SYS": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "OWN": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "CX-2",
+        "approval": "draft",
+        "prompt": {
+          "en": "Two pencil sketches are ready, but only one fits the frame.",
+          "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "IDEA": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "SYS": 2
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "OWN": 3
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "CLR": -1
+            }
+          }
+        ]
+      }
+    ],
+    "work": {
+      "id": "CX-WORK",
+      "prompt": {
+        "en": "Write a brief update about the display that moved rooms.",
+        "ar": "اكتب تحديثاً قصيراً عن المعرض الذي انتقل إلى غرفة أخرى."
+      },
+      "criteria": [],
+      "variants": [
+        {
+          "id": "experience",
+          "text": {
+            "en": "Demo exhibit plan 1",
+            "ar": "نموذج تدريبي 1"
+          },
+          "criteria": [
+            {
+              "id": "guest",
+              "text": {
+                "en": "Demo review note 1",
+                "ar": "نموذج تدريبي 1"
+              },
+              "values": {
+                "CLR": 2
+              }
+            },
+            {
+              "id": "feasible",
+              "text": {
+                "en": "Demo review note 2",
+                "ar": "نموذج تدريبي 2"
+              },
+              "values": {
+                "PRI": 3
+              }
+            },
+            {
+              "id": "partners",
+              "text": {
+                "en": "Demo review note 3",
+                "ar": "نموذج تدريبي 3"
+              },
+              "values": {
+                "CARE": -1
+              }
+            },
+            {
+              "id": "owner",
+              "text": {
+                "en": "Demo review note 4",
+                "ar": "نموذج تدريبي 4"
+              },
+              "values": {
+                "DET": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "guest-care",
+          "text": {
+            "en": "Demo exhibit plan 2",
+            "ar": "نموذج تدريبي 2"
+          },
+          "criteria": [
+            {
+              "id": "specific",
+              "text": {
+                "en": "Demo review note 2",
+                "ar": "نموذج تدريبي 2"
+              },
+              "values": {
+                "PRI": 3
+              }
+            },
+            {
+              "id": "ownership",
+              "text": {
+                "en": "Demo review note 3",
+                "ar": "نموذج تدريبي 3"
+              },
+              "values": {
+                "CARE": -1
+              }
+            },
+            {
+              "id": "change",
+              "text": {
+                "en": "Demo review note 4",
+                "ar": "نموذج تدريبي 4"
+              },
+              "values": {
+                "DET": 1
+              }
+            },
+            {
+              "id": "close",
+              "text": {
+                "en": "Demo review note 5",
+                "ar": "نموذج تدريبي 5"
+              },
+              "values": {
+                "CALM": 2
+              }
+            }
+          ]
+        }
+      ],
+      "choices": []
+    },
+    "camera": {
+      "en": "Describe one way to explain the paper exhibit to a visitor.",
+      "ar": "صف طريقة واحدة لتقديم المعرض الورقي لزائر."
+    }
+  },
+  {
+    "teamId": "tech",
+    "questions": [
+      {
+        "id": "TECH-1",
+        "approval": "draft",
+        "prompt": {
+          "en": "Two pencil sketches are ready, but only one fits the frame.",
+          "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "IDEA": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "SYS": 2
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "OWN": 3
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "CLR": -1
+            }
+          }
+        ]
+      },
+      {
+        "id": "TECH-2",
+        "approval": "draft",
+        "prompt": {
+          "en": "Record who will return the empty supply box.",
+          "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "SYS": 2
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "OWN": 3
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "CLR": -1
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "PRI": 1
+            }
+          }
+        ]
+      }
+    ],
+    "work": {
+      "id": "TECH-WORK",
+      "prompt": {
+        "en": "Write a brief update about the display that moved rooms.",
+        "ar": "اكتب تحديثاً قصيراً عن المعرض الذي انتقل إلى غرفة أخرى."
+      },
+      "criteria": [
+        {
+          "id": "fallback",
+          "text": {
+            "en": "Demo review note 6",
+            "ar": "نموذج تدريبي 6"
+          },
+          "values": {
+            "REL": 3
+          }
+        },
+        {
+          "id": "owner",
+          "text": {
+            "en": "Demo review note 7",
+            "ar": "نموذج تدريبي 7"
+          },
+          "values": {
+            "CRE": -1
+          }
+        },
+        {
+          "id": "record",
+          "text": {
+            "en": "Demo review note 8",
+            "ar": "نموذج تدريبي 8"
+          },
+          "values": {
+            "IDEA": 1
+          }
+        },
+        {
+          "id": "return",
+          "text": {
+            "en": "Demo review note 9",
+            "ar": "نموذج تدريبي 9"
+          },
+          "values": {
+            "SYS": 2
+          }
+        }
+      ],
+      "variants": [],
+      "choices": []
+    },
+    "camera": {
+      "en": "Describe one way to explain the paper exhibit to a visitor.",
+      "ar": "صف طريقة واحدة لتقديم المعرض الورقي لزائر."
+    }
+  },
+  {
+    "teamId": "international",
+    "questions": [
+      {
+        "id": "INTL-1",
+        "approval": "draft",
+        "prompt": {
+          "en": "Record who will return the empty supply box.",
+          "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "SYS": 2
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "OWN": 3
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "CLR": -1
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "PRI": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "INTL-2",
+        "approval": "draft",
+        "prompt": {
+          "en": "Check which sample label is attached to the display.",
+          "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "OWN": 3
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "CLR": -1
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "PRI": 1
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "CARE": 2
+            }
+          }
+        ]
+      }
+    ],
+    "work": {
+      "id": "INTL-WORK",
+      "prompt": {
+        "en": "Write a brief update about the display that moved rooms.",
+        "ar": "اكتب تحديثاً قصيراً عن المعرض الذي انتقل إلى غرفة أخرى."
+      },
+      "criteria": [
+        {
+          "id": "point",
+          "text": {
+            "en": "Demo review note 7",
+            "ar": "نموذج تدريبي 7"
+          },
+          "values": {
+            "CRE": -1
+          }
+        },
+        {
+          "id": "contact",
+          "text": {
+            "en": "Demo review note 8",
+            "ar": "نموذج تدريبي 8"
+          },
+          "values": {
+            "IDEA": 1
+          }
+        },
+        {
+          "id": "language",
+          "text": {
+            "en": "Demo review note 9",
+            "ar": "نموذج تدريبي 9"
+          },
+          "values": {
+            "SYS": 2
+          }
+        },
+        {
+          "id": "timing",
+          "text": {
+            "en": "Demo review note 10",
+            "ar": "نموذج تدريبي 10"
+          },
+          "values": {
+            "OWN": 3
+          }
+        }
+      ],
+      "variants": [],
+      "choices": []
+    },
+    "camera": {
+      "en": "Describe one way to explain the paper exhibit to a visitor.",
+      "ar": "صف طريقة واحدة لتقديم المعرض الورقي لزائر."
+    }
+  },
+  {
+    "teamId": "strategy",
+    "questions": [
+      {
+        "id": "STRAT-1",
+        "approval": "draft",
+        "prompt": {
+          "en": "Check which sample label is attached to the display.",
+          "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "OWN": 3
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "CLR": -1
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "PRI": 1
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "CARE": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "STRAT-2",
+        "approval": "draft",
+        "prompt": {
+          "en": "A tabletop exhibit has moved to another room.",
+          "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+        },
+        "options": [
+          {
+            "id": "a",
+            "text": {
+              "en": "Check the inventory sheet",
+              "ar": "تحقّق من ورقة الجرد"
+            },
+            "values": {
+              "CLR": -1
+            }
+          },
+          {
+            "id": "b",
+            "text": {
+              "en": "Ask the display team for confirmation",
+              "ar": "اطلب تأكيد فريق العرض"
+            },
+            "values": {
+              "PRI": 1
+            }
+          },
+          {
+            "id": "c",
+            "text": {
+              "en": "Schedule a check at the next break",
+              "ar": "حدّد موعد المراجعة عند الاستراحة"
+            },
+            "values": {
+              "CARE": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": {
+              "en": "Leave a note at the desk",
+              "ar": "اترك ملاحظة في المكتب"
+            },
+            "values": {
+              "DET": 3
+            }
+          }
+        ]
+      }
+    ],
+    "work": {
+      "id": "STRAT-WORK",
+      "prompt": {
+        "en": "Write a brief update about the display that moved rooms.",
+        "ar": "اكتب تحديثاً قصيراً عن المعرض الذي انتقل إلى غرفة أخرى."
+      },
+      "criteria": [
+        {
+          "id": "dependency",
+          "text": {
+            "en": "Demo review note 8",
+            "ar": "نموذج تدريبي 8"
+          },
+          "values": {
+            "IDEA": 1
+          }
+        },
+        {
+          "id": "dates",
+          "text": {
+            "en": "Demo review note 9",
+            "ar": "نموذج تدريبي 9"
+          },
+          "values": {
+            "SYS": 2
+          }
+        },
+        {
+          "id": "owner",
+          "text": {
+            "en": "Demo review note 10",
+            "ar": "نموذج تدريبي 10"
+          },
+          "values": {
+            "OWN": 3
+          }
+        },
+        {
+          "id": "check",
+          "text": {
+            "en": "Demo review note 11",
+            "ar": "نموذج تدريبي 11"
+          },
+          "values": {
+            "CLR": -1
+          }
+        }
+      ],
+      "variants": [],
+      "choices": []
+    },
+    "camera": {
+      "en": "Describe one way to explain the paper exhibit to a visitor.",
+      "ar": "صف طريقة واحدة لتقديم المعرض الورقي لزائر."
+    }
+  }
+]

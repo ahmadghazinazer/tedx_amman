@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { FormPrivacyLink } from '../components/FormPrivacyLink';
 import heroImage from '../assets/nomination_hero-optimized.webp';
 import './SpeakerNomination.css';
 import { SEO } from '../components/SEO';
@@ -252,7 +253,7 @@ export default function SpeakerNomination() {
                   <NominationField name="cvLink" label="Profile or CV link" type="url" placeholder="https://" hint="A LinkedIn profile, personal website or online CV." />
                 </div>
               </section>
-              <section className="nomination-privacy" aria-labelledby="nomination-privacy-title"><h2 id="nomination-privacy-title">A final note on privacy</h2><p>Before submitting, please review how TED / TEDx processes the information you provide:</p><ul><li>We will evaluate your nomination and share this information with staff members and third parties selected to review speaker nominations.</li><li>There is no deadline for nominating a speaker. Submitted nominations stay in our database for consideration at future conferences.</li><li>Your information will be processed in accordance with TED’s privacy policy.</li></ul><label><input type="checkbox" name="consent" required /><span>I consent and agree to TED / TEDx processing my information as described above. <span aria-hidden="true">*</span></span></label><Link to="/legal">Read our privacy information</Link></section>
+              <section className="nomination-privacy" aria-labelledby="nomination-privacy-title"><h2 id="nomination-privacy-title">A final note on privacy</h2><p>Before submitting, please review how TED / TEDx processes the information you provide:</p><ul><li>We will evaluate your nomination and share this information with staff members and third parties selected to review speaker nominations.</li><li>There is no deadline for nominating a speaker. Submitted nominations stay in our database for consideration at future conferences.</li><li>Your information will be processed in accordance with TED’s privacy policy.</li></ul><label><input type="checkbox" name="consent" required /><span>I consent and agree to TED / TEDx processing my information as described above. <span aria-hidden="true">*</span></span></label><FormPrivacyLink label="Read our privacy information" /></section>
               <div className="nomination-submit"><p>A nomination is a suggestion, not a confirmed invitation to speak.</p><button type="submit" className="nomination-primary" disabled={formStatus === 'submitting'}>{formStatus === 'submitting' ? 'Submitting…' : 'Submit nomination'}</button></div>
             </form>
           </>}

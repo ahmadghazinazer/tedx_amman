@@ -24,13 +24,15 @@ if(config.vars.CF_PREVIEW_READ_ONLY!=='true'||config.vars.CF_RUN_SCHEDULES!=='fa
 if(JSON.stringify([...config.env.production.triggers.crons].sort())!==JSON.stringify(manifest.scheduledJobs.map(j=>j.cron).sort()))throw new Error('Cloudflare schedules differ from the source functions.');
 if(manifest.workerGzipBytes>3*1024*1024)throw new Error('Worker exceeds the approved Free plan limit.');
 if(config.assets.run_worker_first===true)throw new Error('Static assets must bypass the Worker to preserve free static delivery.');
+const queue=config.env.production.queues;
+if(queue?.producers?.length!==1||queue.producers[0].binding!=='EMAIL_DISPATCH_QUEUE'||queue.producers[0].queue!=='tedxamman-email-dispatch'||queue.consumers?.length!==1||queue.consumers[0].queue!=='tedxamman-email-dispatch'||queue.consumers[0].max_batch_size!==1||queue.consumers[0].max_concurrency!==1||queue.consumers[0].max_retries!==0||config.env.preview.queues)throw new Error('Reviewed single-consumer Free email queue configuration required.');
 if(config.main.includes('audit'))throw new Error('Synthetic test endpoints must never be deployed as the website.');
 if(config.find_additional_modules!==false)throw new Error('Only the checked Worker bundle may be uploaded; exclude local test bundles and staged assets.');
 const privateValues=[];
 for(const filename of ['.env','.env.local']){
  try{for(const line of (await readFile(filename,'utf8')).split('\n')){
   const match=line.match(/^([A-Z_0-9]+)\s*=\s*(.+)$/);
-  if(match&&/SECRET|PASSWORD|TOKEN|PEPPER|ENCRYPTION|SERVICE_ROLE|SMTP_PASS|GEMINI_API_KEY|PRIVATE_KEY/.test(match[1])){
+  if(match&&/SECRET|PASSWORD|TOKEN|PEPPER|ENCRYPTION|SERVICE_ROLE|SMTP_PASS|GEMINI_API_KEY|PRIVATE_KEY|SIGNATURE_KEY_B64/.test(match[1])){
    const value=match[2].replace(/^['"]|['"]$/g,'').trim();if(value.length>=12)privateValues.push(value);
   }
  }}catch(error){if(error.code!=='ENOENT')throw error;}

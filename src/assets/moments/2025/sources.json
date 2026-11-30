@@ -3,6 +3,19 @@
   "notes": "Original photographs preserved; rotated and resized as WebP without altering content. Selected by visual review for the homepage caption and crop.",
   "photos": [
     {
+      "asset": "partner-square.webp",
+      "categoryPhoto": "08_Partners_and_Activations/01_EU7A5433.JPG",
+      "originalDimensions": [
+        5472,
+        3648
+      ],
+      "webDimensions": [
+        1350,
+        900
+      ],
+      "bytes": 164388
+    },
+    {
       "asset": "theatre-day.webp",
       "categoryPhoto": "01_Signature_Stage_and_Theatre/04_Copy of EU7A6012.JPG",
       "originalDimensions": [

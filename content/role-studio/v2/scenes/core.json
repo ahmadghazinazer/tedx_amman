@@ -1,0 +1,634 @@
+[
+  {
+    "id": "core.gate",
+    "kind": "triage",
+    "section": "core",
+    "title": {
+      "en": "Demo paper exhibition activity 1",
+      "ar": "نموذج تدريبي 1"
+    },
+    "message": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "options": [
+      {
+        "id": "handle",
+        "label": {
+          "en": "I’ll handle it",
+          "ar": "أنا بتولّاها"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "handoff",
+        "label": {
+          "en": "Hand it over",
+          "ar": "أحوّلها لزميل"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "park",
+        "label": {
+          "en": "Park for now",
+          "ar": "بأجّلها شوي"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ],
+    "speaker": {
+      "en": "Exhibit desk",
+      "ar": "مكتب المعرض"
+    },
+    "transcript": {
+      "en": "Paper exhibition dispatch 1 from core: check the sample label.",
+      "ar": "نداء المعرض التجريبي 1 من قسم التجهيز: تحقّق من الملصق."
+    }
+  },
+  {
+    "id": "core.clicker",
+    "kind": "triage",
+    "section": "core",
+    "title": {
+      "en": "Demo paper exhibition activity 2",
+      "ar": "نموذج تدريبي 2"
+    },
+    "message": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    },
+    "options": [
+      {
+        "id": "handle",
+        "label": {
+          "en": "I’ll handle it",
+          "ar": "أنا بتولّاها"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "handoff",
+        "label": {
+          "en": "Hand it over",
+          "ar": "أحوّلها لزميل"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "park",
+        "label": {
+          "en": "Park for now",
+          "ar": "بأجّلها شوي"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ],
+    "speaker": {
+      "en": "Exhibit desk",
+      "ar": "مكتب المعرض"
+    },
+    "transcript": {
+      "en": "Paper exhibition dispatch 2 from core: check the sample label.",
+      "ar": "نداء المعرض التجريبي 2 من قسم التجهيز: تحقّق من الملصق."
+    }
+  },
+  {
+    "id": "core.banner",
+    "kind": "triage",
+    "section": "core",
+    "title": {
+      "en": "Demo paper exhibition activity 3",
+      "ar": "نموذج تدريبي 3"
+    },
+    "message": {
+      "en": "Two pencil sketches are ready, but only one fits the frame.",
+      "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+    },
+    "options": [
+      {
+        "id": "handle",
+        "label": {
+          "en": "I’ll handle it",
+          "ar": "أنا بتولّاها"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "handoff",
+        "label": {
+          "en": "Hand it over",
+          "ar": "أحوّلها لزميل"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "park",
+        "label": {
+          "en": "Park for now",
+          "ar": "بأجّلها شوي"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ],
+    "speaker": {
+      "en": "Exhibit desk",
+      "ar": "مكتب المعرض"
+    }
+  },
+  {
+    "id": "core.guest",
+    "kind": "triage",
+    "section": "core",
+    "title": {
+      "en": "Demo paper exhibition activity 4",
+      "ar": "نموذج تدريبي 4"
+    },
+    "message": {
+      "en": "Record who will return the empty supply box.",
+      "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+    },
+    "options": [
+      {
+        "id": "handle",
+        "label": {
+          "en": "I’ll handle it",
+          "ar": "أنا بتولّاها"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "handoff",
+        "label": {
+          "en": "Hand it over",
+          "ar": "أحوّلها لزميل"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "park",
+        "label": {
+          "en": "Park for now",
+          "ar": "بأجّلها شوي"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ],
+    "speaker": {
+      "en": "Exhibit desk",
+      "ar": "مكتب المعرض"
+    }
+  },
+  {
+    "id": "core.place.1",
+    "kind": "place",
+    "section": "core",
+    "title": {
+      "en": "Demo paper exhibition activity 5",
+      "ar": "نموذج تدريبي 5"
+    },
+    "message": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "options": [
+      {
+        "id": "gate",
+        "label": {
+          "en": "Gate {gate}",
+          "ar": "بوابة {gate}"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "stage",
+        "label": {
+          "en": "Stage wing",
+          "ar": "جانب المسرح"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "terrace",
+        "label": {
+          "en": "Terrace ramp",
+          "ar": "منحدر المدرّج"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      },
+      {
+        "id": "village",
+        "label": {
+          "en": "Partner Village",
+          "ar": "قرية الشركاء"
+        },
+        "outcome": {
+          "en": "The demo team received option 4.",
+          "ar": "استلم الفريق التجريبي الخيار 4."
+        },
+        "evidence": {
+          "CLR": 2
+        },
+        "queue": 0
+      }
+    ]
+  },
+  {
+    "id": "core.place.2",
+    "kind": "place",
+    "section": "core",
+    "title": {
+      "en": "Demo paper exhibition activity 6",
+      "ar": "نموذج تدريبي 6"
+    },
+    "message": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    },
+    "options": [
+      {
+        "id": "gate",
+        "label": {
+          "en": "Gate {gate}",
+          "ar": "بوابة {gate}"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "stage",
+        "label": {
+          "en": "Stage wing",
+          "ar": "جانب المسرح"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "terrace",
+        "label": {
+          "en": "Terrace ramp",
+          "ar": "منحدر المدرّج"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      },
+      {
+        "id": "village",
+        "label": {
+          "en": "Partner Village",
+          "ar": "قرية الشركاء"
+        },
+        "outcome": {
+          "en": "The demo team received option 4.",
+          "ar": "استلم الفريق التجريبي الخيار 4."
+        },
+        "evidence": {
+          "CLR": 2
+        },
+        "queue": 0
+      }
+    ]
+  },
+  {
+    "id": "core.place.3",
+    "kind": "place",
+    "section": "core",
+    "title": {
+      "en": "Demo paper exhibition activity 7",
+      "ar": "نموذج تدريبي 7"
+    },
+    "message": {
+      "en": "Two pencil sketches are ready, but only one fits the frame.",
+      "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+    },
+    "options": [
+      {
+        "id": "gate",
+        "label": {
+          "en": "Gate {gate}",
+          "ar": "بوابة {gate}"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "stage",
+        "label": {
+          "en": "Stage wing",
+          "ar": "جانب المسرح"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "terrace",
+        "label": {
+          "en": "Terrace ramp",
+          "ar": "منحدر المدرّج"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      },
+      {
+        "id": "village",
+        "label": {
+          "en": "Partner Village",
+          "ar": "قرية الشركاء"
+        },
+        "outcome": {
+          "en": "The demo team received option 4.",
+          "ar": "استلم الفريق التجريبي الخيار 4."
+        },
+        "evidence": {
+          "CLR": 2
+        },
+        "queue": 0
+      }
+    ]
+  },
+  {
+    "id": "core.interrupt",
+    "kind": "reply",
+    "section": "core",
+    "title": {
+      "en": "Demo paper exhibition activity 8",
+      "ar": "نموذج تدريبي 8"
+    },
+    "message": {
+      "en": "Record who will return the empty supply box.",
+      "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+    },
+    "options": [
+      {
+        "id": "host",
+        "label": {
+          "en": "Check the inventory sheet",
+          "ar": "تحقّق من ورقة الجرد"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "go",
+        "label": {
+          "en": "Ask the display team for confirmation",
+          "ar": "اطلب تأكيد فريق العرض"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "radio",
+        "label": {
+          "en": "Schedule a check at the next break",
+          "ar": "حدّد موعد المراجعة عند الاستراحة"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ],
+    "speaker": {
+      "en": "Exhibit desk",
+      "ar": "مكتب المعرض"
+    },
+    "transcript": {
+      "en": "Paper exhibition dispatch 8 from core: check the sample label.",
+      "ar": "نداء المعرض التجريبي 8 من قسم التجهيز: تحقّق من الملصق."
+    },
+    "freeReply": true
+  },
+  {
+    "id": "core.pulse",
+    "kind": "pulse",
+    "section": "core",
+    "title": {
+      "en": "Demo paper exhibition activity 9",
+      "ar": "نموذج تدريبي 9"
+    },
+    "message": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "options": [
+      {
+        "id": "cue",
+        "label": {
+          "en": "Check the inventory sheet",
+          "ar": "تحقّق من ورقة الجرد"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "gate",
+        "label": {
+          "en": "Ask the display team for confirmation",
+          "ar": "اطلب تأكيد فريق العرض"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "banner",
+        "label": {
+          "en": "Schedule a check at the next break",
+          "ar": "حدّد موعد المراجعة عند الاستراحة"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ]
+  },
+  {
+    "id": "core.handover",
+    "kind": "handover",
+    "section": "core",
+    "title": {
+      "en": "Demo paper exhibition activity 10",
+      "ar": "نموذج تدريبي 10"
+    },
+    "message": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    },
+    "options": []
+  }
+]

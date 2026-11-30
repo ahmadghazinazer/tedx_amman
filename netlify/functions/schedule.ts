@@ -19,6 +19,12 @@ export const handler: Handler = async (event) => {
   // GET /schedule - Public schedule endpoint
   if (event.httpMethod === 'GET') {
     try {
+      if(event.queryStringParameters?.edition==='2027'){
+        const {data,error}=await supabase.from('event_programmes').select('edition,published,published_at').eq('edition',2027).single();
+        const headers={...HEADERS,'Cache-Control':'no-store'};
+        if(error||!data)return {statusCode:503,headers,body:JSON.stringify({error:'Programme currently unavailable.'})};
+        return {statusCode:200,headers,body:JSON.stringify({edition:2027,sessions:data.published,publishedAt:data.published_at})};
+      }
       const { data, error } = await supabase
         .from('event_schedule')
         .select('*')
@@ -34,7 +40,10 @@ export const handler: Handler = async (event) => {
         headers: HEADERS,
         body: JSON.stringify(data)
       };
-    } catch (e: any) {
+    } catch {
+      if (event.queryStringParameters?.edition === '2027') {
+        return { statusCode: 503, headers: { ...HEADERS, 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: 'Programme currently unavailable.' }) };
+      }
       return { statusCode: 200, headers: HEADERS, body: JSON.stringify([]) };
     }
   }

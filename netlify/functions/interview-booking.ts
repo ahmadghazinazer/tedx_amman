@@ -102,6 +102,7 @@ function buildCandidateEmail(params: {
   slotTimeLabel: string;
   durationMinutes: number;
   meetLink: string;
+  calendarInvitationCreated: boolean;
 }): string {
   const safeName = escapeHtml(params.firstName);
   const safeDate = escapeHtml(params.slotDateLabel);
@@ -127,7 +128,7 @@ function buildCandidateEmail(params: {
           <div style="display:inline-block;margin-bottom:20px;padding:7px 13px;background:#0d2010;border:1px solid #245b35;border-radius:999px;color:#67d58b;font-size:10px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;">&#10003; Interview Scheduled</div>
           <p style="margin:0 0 10px;color:#9a9a9a;font-size:15px;">Dear ${safeName},</p>
           <h1 style="margin:0 0 18px;color:#ffffff;font-size:28px;line-height:1.22;letter-spacing:-0.6px;">Your interview with TEDxAmman is confirmed.</h1>
-          <p style="margin:0 0 28px;color:#b4b4b4;font-size:15px;line-height:1.85;">We look forward to speaking with you. Please find your interview details and Google Meet link below. A calendar invitation (.ics file) is also attached to this email.</p>
+          <p style="margin:0 0 28px;color:#b4b4b4;font-size:15px;line-height:1.85;">We look forward to speaking with you. Please find your interview details and Google Meet link below. ${params.calendarInvitationCreated ? 'Your official calendar invitation is sent separately by communication@tedxamman.org. Please use that invitation only.' : 'Your booking is saved. The organizing team still needs to confirm the calendar invitation; please contact communication@tedxamman.org if you need help.'}</p>
 
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#090909;border:1px solid #303030;border-radius:14px;overflow:hidden;margin-bottom:28px;">
             <tr><td colspan="2" style="padding:14px 20px;background:#171717;border-bottom:1px solid #303030;color:#e62b1e;font-size:10px;font-weight:900;letter-spacing:1.8px;text-transform:uppercase;">Interview details</td></tr>
@@ -179,6 +180,7 @@ function buildOrganizerEmail(params: {
   durationMinutes: number;
   meetLink: string;
   notes?: string;
+  calendarInvitationCreated: boolean;
 }): string {
   const safeName = escapeHtml(params.candidateName);
   const safeCandidateEmail = escapeHtml(params.candidateEmail);
@@ -203,7 +205,7 @@ function buildOrganizerEmail(params: {
         </td></tr>
         <tr><td style="padding:40px 38px 36px;">
           <h1 style="margin:0 0 8px;color:#ffffff;font-size:22px;font-weight:900;">New Interview Booking</h1>
-          <p style="margin:0 0 28px;color:#888;font-size:14px;line-height:1.7;">A candidate has confirmed their interview slot. Their calendar invitation is attached to this email.</p>
+          <p style="margin:0 0 28px;color:#888;font-size:14px;line-height:1.7;">A candidate has confirmed their interview slot. ${params.calendarInvitationCreated ? 'The official invitation is managed by communication@tedxamman.org. This email does not create an additional calendar event.' : 'Calendar confirmation needs review. The booking remains saved; check the communication@tedxamman.org calendar before retrying any invitation.'}</p>
 
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#090909;border:1px solid #303030;border-radius:14px;overflow:hidden;margin-bottom:22px;">
             <tr><td colspan="2" style="padding:14px 20px;background:#171717;border-bottom:1px solid #303030;color:#e62b1e;font-size:10px;font-weight:900;letter-spacing:1.8px;text-transform:uppercase;">Candidate</td></tr>
@@ -293,6 +295,7 @@ export const handler: Handler = async (event) => {
       .from('interview_slots')
       .select('id, datetime')
       .eq('status', 'booked')
+      .gt('datetime', new Date().toISOString())
       .ilike('booked_by_email', email)
       .maybeSingle();
     if (existingBooking) {
@@ -335,6 +338,7 @@ export const handler: Handler = async (event) => {
     const startUtc = new Date(slot.datetime);
     const endUtc = new Date(startUtc.getTime() + slot.duration_minutes * 60 * 1000);
     let effectiveMeetLink = /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(slot.meet_link || '') ? slot.meet_link : '';
+    let calendarInvitationCreated = false;
 
     try {
       const gcal = await createGoogleCalendarMeeting({
@@ -359,32 +363,15 @@ export const handler: Handler = async (event) => {
           if (!cancelled) console.error('Calendar reconciliation needed for cancelled slot:', bookedSlot.id);
           return { statusCode: 409, headers: HEADERS, body: JSON.stringify({ error: 'The organizing team cancelled this slot while your booking was being confirmed. Please contact them for a new time.' }) };
         }
+        calendarInvitationCreated = true;
       }
     } catch (gcalErr) {
       console.warn('Google Calendar dynamic event creation skipped:', gcalErr);
     }
 
-    // 8. Build .ics file
-    const icsContent = buildIcs({
-      uid: `interview-${bookedSlot.id}@tedxamman.org`,
-      summary: `TEDxAmman Interview — ${fullName}`,
-      description: `TEDxAmman Interview\n\nDate: ${slotDateLabel}\nTime: ${slotTimeLabel} (Amman Time)\nDuration: ${slot.duration_minutes} minutes\n\nJoin via Google Meet:\n${effectiveMeetLink}\n\nThis interview is with the TEDxAmman Management Team.`,
-      location: effectiveMeetLink,
-      startUtc,
-      endUtc,
-      organizerEmail: EMAIL_CONFIG.SMTP_USER,
-      organizerName: 'TEDxAmman',
-      attendeeEmail: email,
-      attendeeName: fullName,
-      meetLink: effectiveMeetLink,
-    });
-
-    const icsAttachment = {
-      filename: 'TEDxAmman-Interview.ics',
-      content: Buffer.from(icsContent, 'utf-8'),
-      contentType: 'text/calendar; charset=utf-8; method=REQUEST',
-    };
-
+    // Google Calendar owns the single invitation. A second METHOD:REQUEST
+    // attachment would create another event with a different UID/organizer.
+    // Confirmation emails are informational, including on ambiguous API failure.
     // 9. Send confirmation email to candidate
     const candidateHtml = buildCandidateEmail({
       firstName,
@@ -393,6 +380,7 @@ export const handler: Handler = async (event) => {
       slotTimeLabel,
       durationMinutes: slot.duration_minutes,
       meetLink: effectiveMeetLink,
+      calendarInvitationCreated,
     });
 
     const candidateEmail = await sendSecureEmail({
@@ -400,10 +388,9 @@ export const handler: Handler = async (event) => {
       subject: `TEDxAmman Interview Confirmed — ${slotDateLabel} at ${slotTimeLabel}`,
       html: candidateHtml,
       emailType: 'INTERVIEW_BOOKING_CONFIRMED',
-      attachments: [icsAttachment],
     });
 
-    // 10. Send notification + calendar invite to organizers
+    // 10. Notify organizers without issuing a second calendar invitation.
     const organizerHtml = buildOrganizerEmail({
       candidateName: fullName,
       candidateEmail: email,
@@ -413,6 +400,7 @@ export const handler: Handler = async (event) => {
       durationMinutes: slot.duration_minutes,
       meetLink: effectiveMeetLink,
       notes: notes || undefined,
+      calendarInvitationCreated,
     });
 
     const organizerEmail = await sendSecureEmail({
@@ -420,7 +408,6 @@ export const handler: Handler = async (event) => {
       subject: `New Interview Booked: ${fullName} — ${slotDateLabel} at ${slotTimeLabel}`,
       html: organizerHtml,
       emailType: 'INTERVIEW_BOOKING_ORGANIZER_NOTIFY',
-      attachments: [icsAttachment],
       skipBcc: false,
     });
 

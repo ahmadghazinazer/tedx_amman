@@ -1,0 +1,58 @@
+[
+  {
+    "id": "camera.pass",
+    "kind": "media",
+    "section": "camera",
+    "title": {
+      "en": "Demo paper exhibition activity 1",
+      "ar": "نموذج تدريبي 1"
+    },
+    "message": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "options": []
+  },
+  {
+    "id": "lights.debrief",
+    "kind": "debrief",
+    "section": "closing",
+    "title": {
+      "en": "Meet the teams",
+      "ar": "تعرّف على الفرق"
+    },
+    "message": {
+      "en": "Rank your first three teams. Which team would you like to learn from?",
+      "ar": "رتّب أول ثلاثة فرق بتفضّلها. ومن أي فريق بتحب تتعلّم؟"
+    },
+    "options": []
+  },
+  {
+    "id": "lights.replay",
+    "kind": "replay",
+    "section": "closing",
+    "title": {
+      "en": "Your shift, replayed",
+      "ar": "مناوبتك، لحظة بلحظة"
+    },
+    "message": {
+      "en": "Replay what happened on your watch.",
+      "ar": "شوف شو صار خلال مناوبتك."
+    },
+    "options": []
+  },
+  {
+    "id": "lights.card",
+    "kind": "card",
+    "section": "closing",
+    "title": {
+      "en": "Your Organizer Card",
+      "ar": "بطاقة المنظّم"
+    },
+    "message": {
+      "en": "Your shift is in. The leads can now review your work.",
+      "ar": "وصلت مناوبتك. مسؤولين الفرق رح يراجعوا شغلك."
+    },
+    "options": []
+  }
+]

@@ -1,7 +1,18 @@
+import { EVENT_2027 } from '../content/event2027';
+
+const networkingSeating = "Includes all Orchestra benefits and front and central seating.";
+
+function describeSeating(seats: string) {
+  return {
+    description: `${seats} Enjoy the full TEDxAmman experience, including food, snacks, drinks, a special musical band and a DJ.`,
+    description2027: `${seats} Includes food, snacks and drinks. The planned programme features a Jordanian band, a solo violin performance, DJ sets and a light show.`,
+  };
+}
+
 export const TICKET_TIERS = [
   {
     name: "Class C Maxima",
-    description: "Uppermost seating - Includes Food, Snacks, Drinks, AutoStrad Band & DJ and the full TEDxAmman Experience.",
+    ...describeSeating("Uppermost seating with a panoramic view of the stage."),
     price: 40,
     priceStr: "40.00 JOD",
     isSoldOut: false,
@@ -15,7 +26,7 @@ export const TICKET_TIERS = [
   },
   {
     name: "Class B Media",
-    description: "Middle Seating - Includes Food, Snacks, Drinks, AutoStrad Band & DJ and the full TEDxAmman Experience.",
+    ...describeSeating("Middle seating on either side of the theatre."),
     price: 65,
     priceStr: "65.00 JOD",
     isSoldOut: false,
@@ -29,7 +40,7 @@ export const TICKET_TIERS = [
   },
   {
     name: "Class A Prima",
-    description: "Middle seats (premium) - Includes Food, Snacks, Drinks, AutoStrad Band & DJ and the full TEDxAmman Experience.",
+    ...describeSeating("Premium middle seating, closer to the stage."),
     price: 85,
     priceStr: "85.00 JOD",
     isSoldOut: false,
@@ -43,7 +54,7 @@ export const TICKET_TIERS = [
   },
   {
     name: "Orchestra Class (VIP)",
-    description: "Front/central (Orchestra Luxury) seats - Includes Food, Snacks, Drinks, AutoStrad Band & DJ and the full TEDxAmman Experience.",
+    ...describeSeating("Front and central seating in the Orchestra section."),
     price: 150,
     priceStr: "150.00 JOD",
     isSoldOut: false,
@@ -57,7 +68,9 @@ export const TICKET_TIERS = [
   },
   {
     name: "Networking Class + Luxury Dinner",
-    description: "All Orchestra benefits, plus an exclusive VIP dinner at Signia by Hilton Amman. The confirmed dinner date and time will be shared directly with networking ticket holders.",
+    description: networkingSeating,
+    description2027: `${networkingSeating} ${EVENT_2027.aftersTicket}`,
+    includesDinner: true,
     price: 177,
     priceStr: "177.00 JOD",
     isSoldOut: false,

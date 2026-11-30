@@ -6,7 +6,15 @@ export interface TicketAvailability { salesOpen: boolean; inventory: Array<{ nam
 export async function loadTicketAvailability(db: SupabaseClient): Promise<TicketAvailability> {
   const { data, error } = await db.rpc('public_ticket_availability');
   if (error || !data || typeof data.salesOpen !== 'boolean' || !Array.isArray(data.inventory)) throw new CheckoutValidationError('Ticket availability cannot be verified. Please try again later.', 503);
-  return data as TicketAvailability;
+  const inventory = data.inventory as TicketAvailability['inventory'];
+  if (!inventory.every(tier => tier && typeof tier.name === 'string' && typeof tier.status === 'string'
+    && typeof tier.available === 'boolean' && (tier.remaining === null || (Number.isSafeInteger(tier.remaining) && tier.remaining >= 0)))) {
+    throw new CheckoutValidationError('Ticket availability cannot be verified. Please try again later.', 503);
+  }
+  if (!data.salesOpen) return { salesOpen: false, inventory };
+  const page = await db.from('page_controls').select('state').eq('path', '/tickets').maybeSingle();
+  if (page.error) throw new CheckoutValidationError('Ticket availability cannot be verified. Please try again later.', 503);
+  return { salesOpen: page.data === null || page.data?.state === 'live', inventory };
 }
 
 export async function assertTicketAvailability(db: SupabaseClient, type: unknown, quantity: number) {

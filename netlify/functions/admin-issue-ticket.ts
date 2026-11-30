@@ -43,7 +43,7 @@ const emailImgStageWide = readServerAsset('src/assets/hero_venue.jpg');
 /* ─────────────────────────────────────────────────────────────
    Generate Branded PDF Receipt & Tickets
    ───────────────────────────────────────────────────────────── */
-export async function generateReceiptPDF(buyer: any, attendees: any[], ticketType: string, totalCost: number, orderId: string, ticketsWithQR: any[], includeReceipt: boolean = true, financials: any = null): Promise<Buffer> {
+export async function generateReceiptPDF(buyer: any, attendees: any[], ticketType: string, totalCost: number, orderId: string, ticketsWithQR: any[], includeReceipt: boolean = true, financials: any = null, options: { requireQr?: boolean } = {}): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'A4',
@@ -282,6 +282,10 @@ export async function generateReceiptPDF(buyer: any, attendees: any[], ticketTyp
         doc.fontSize(9).fill(GRAY).font('Helvetica');
         doc.text(`TICKET ID: ${t.dbTicket.id.split('-')[0].toUpperCase()}`, A4_WIDTH - 252, 550, { width: 194, align: 'center' });
       } catch (e) {
+        if (options.requireQr) {
+          doc.destroy();
+          throw new Error('Admission QR could not be embedded in the ticket PDF.');
+        }
         doc.text('QR Code rendering failed', A4_WIDTH - 230, 430);
       }
 

@@ -61,9 +61,12 @@ export function generateTotpUri(username: string, secret: string, issuer: string
  * Calculates current 6-digit TOTP code according to RFC 6238.
  */
 export function generateTotpCode(secretBase32: string, timeOffsetSeconds: number = 0): string {
-  const key = base32Decode(secretBase32);
   const epoch = Math.floor(Date.now() / 1000) + timeOffsetSeconds;
-  const timeStep = Math.floor(epoch / 30);
+  return totpAtStep(secretBase32, Math.floor(epoch / 30));
+}
+
+function totpAtStep(secretBase32: string, timeStep: number): string {
+  const key = base32Decode(secretBase32);
 
   const buffer = Buffer.alloc(8);
   buffer.writeBigUInt64BE(BigInt(timeStep));
@@ -85,15 +88,20 @@ export function generateTotpCode(secretBase32: string, timeOffsetSeconds: number
  * time-zone differences do not require a wider window. Callers may use a wider
  * window only to diagnose clock drift, never to authenticate a session.
  */
-export function verifyTotpCode(secretBase32: string, inputCode: string, windowSteps: number = 1): boolean {
+export function matchedTotpStep(secretBase32: string, inputCode: string, windowSteps = 1): number | null {
   const cleanCode = String(inputCode || '').trim();
-  if (cleanCode.length !== 6 || !/^\d{6}$/.test(cleanCode)) return false;
+  if (!/^\d{6}$/.test(cleanCode)) return null;
+  const currentStep = Math.floor(Date.now() / 30000);
 
   for (let w = -windowSteps; w <= windowSteps; w++) {
-    const calculated = generateTotpCode(secretBase32, w * 30);
-    if (crypto.timingSafeEqual(Buffer.from(calculated), Buffer.from(cleanCode))) return true;
+    const calculated = totpAtStep(secretBase32, currentStep + w);
+    if (crypto.timingSafeEqual(Buffer.from(calculated), Buffer.from(cleanCode))) return currentStep + w;
   }
-  return false;
+  return null;
+}
+
+export function verifyTotpCode(secretBase32: string, inputCode: string, windowSteps = 1): boolean {
+  return matchedTotpStep(secretBase32, inputCode, windowSteps) !== null;
 }
 
 /**

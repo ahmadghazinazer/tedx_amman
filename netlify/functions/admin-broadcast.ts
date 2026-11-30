@@ -112,14 +112,18 @@ export const handler: Handler = async event => {
     if (process.env.EMAIL_JOBS_ENABLED !== 'true') return json(503,{ error: 'Broadcast delivery is not enabled. Configure the email queue before sending.' });
     if (typeof body.requestKey !== 'string' || !uuid.test(body.requestKey)) throw new PublicRequestError('A valid broadcast request key is required.');
     if (typeof body.audience !== 'string') throw new PublicRequestError('Select a broadcast audience.');
-    // Reject an unusable SMTP configuration before queuing an entire audience.
-    try { await verifyRuntimeSmtp(); }
-    catch (error) { return json(503, { error: classifySmtpError(error).humanMessage }); }
     const recipients = organizerAudience
       ? deliveryMode === 'individual' ? [selectedOrganizer!.email] : [ORGANIZER_GROUP_TO]
       : await broadcastRecipients(body.audience);
     if (!recipients.length) return json(404,{ error: 'No recipients match this audience.' });
     if (organizerAudience && !organizerRecipients.length) return json(404,{ error: 'No verified organizers are available.' });
+    const matchingCount = organizerAudience && deliveryMode === 'group' ? organizerRecipients.length : recipients.length;
+    if (body.expectedRecipientCount !== undefined && body.expectedRecipientCount !== matchingCount) {
+      return json(409, {code:'AUDIENCE_CHANGED', error:'The recipient count changed. Review the updated audience before sending.'});
+    }
+    // Reject an unusable SMTP configuration before queuing an entire audience.
+    try { await verifyRuntimeSmtp(); }
+    catch (error) { return json(503, { error: classifySmtpError(error).humanMessage }); }
     const organizerCc = organizerAudience
       ? TEAM_MEMBER_CC.filter(address => deliveryMode === 'individual' || address !== ORGANIZER_GROUP_TO)
       : undefined;

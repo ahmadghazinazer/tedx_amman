@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import EmailDeliveryQueue from '../../components/admin/EmailDeliveryQueue';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { Send, Users, AlertCircle, Loader2, CheckCircle2, Type, Hash, ShieldAlert, Eye, EyeOff, TestTube2 } from 'lucide-react';
-import { useToast } from '../../components/Toast';
 import RichTextEditor from '../../components/admin/RichTextEditor';
 import { TICKET_TIERS } from '../../config/tickets';
 import { Navigate } from 'react-router-dom';
@@ -22,45 +21,44 @@ export default function Broadcast() {
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error', text: string } | null>(null);
   const [showPreview, setShowPreview] = useState(false);
-  const [recipientCount, setRecipientCount] = useState<number | null>(null);
-  const [loadingCount, setLoadingCount] = useState(false);
+  const [audienceInfo, setAudienceInfo] = useState<{
+    audience: string; count: number; organizers: Array<{ name: string; email: string }>;
+  } | null>(null);
+  const [failedAudience, setFailedAudience] = useState('');
+  const [refreshCount, setRefreshCount] = useState(0);
+  const currentInfo = audienceInfo?.audience === audience ? audienceInfo : null;
+  const recipientCount = currentInfo?.count ?? null;
+  const organizers = currentInfo?.organizers ?? [];
+  const loadingCount = !currentInfo && failedAudience !== audience;
   const [testEmail, setTestEmail] = useState('');
   const [organizerDeliveryMode, setOrganizerDeliveryMode] = useState<'group' | 'individual'>('group');
-  const [organizers, setOrganizers] = useState<Array<{ name: string; email: string }>>([]);
   const [selectedOrganizerEmail, setSelectedOrganizerEmail] = useState('');
   const canBroadcast = ['Super Admin','Communications Lead'].includes(user?.role || '');
   const isLocalDevelopment = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
-  // Fetch recipient count when audience changes
-  const fetchRecipientCount = useCallback(async () => {
-    if (!canBroadcast) return;
-    setLoadingCount(true);
-    try {
-      const response = await fetchNetlifyFunction(`admin-broadcast?audience=${encodeURIComponent(audience)}&countOnly=true${audience === 'ORGANIZERS_VERIFIED' ? '&list=true' : ''}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setRecipientCount(data.count ?? null);
-        if (audience === 'ORGANIZERS_VERIFIED') {
-          const list = Array.isArray(data.organizers) ? data.organizers : [];
-          setOrganizers(list);
-          setSelectedOrganizerEmail(current => list.some((person: { email: string }) => person.email === current) ? current : (list[0]?.email || ''));
-        } else {
-          setOrganizers([]);
-          setSelectedOrganizerEmail('');
-        }
-      }
-    } catch (err) {
-      console.error('Failed to fetch count:', err);
-    } finally {
-      setLoadingCount(false);
-    }
-  }, [audience, canBroadcast, token]);
-
   useEffect(() => {
-    fetchRecipientCount();
-  }, [fetchRecipientCount]);
+    if (!canBroadcast) return;
+    const controller = new AbortController();
+    setAudienceInfo(null);
+    setFailedAudience('');
+    void (async () => {
+      try {
+        const response = await fetchNetlifyFunction(`admin-broadcast?audience=${encodeURIComponent(audience)}&countOnly=true${audience === 'ORGANIZERS_VERIFIED' ? '&list=true' : ''}`, {
+          headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+        });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!Number.isSafeInteger(data.count) || data.count < 0) throw new Error();
+        if (controller.signal.aborted) return;
+        const list: Array<{name: string; email: string}> = Array.isArray(data.organizers) ? data.organizers : [];
+        setAudienceInfo({ audience, count: data.count, organizers: list });
+        setSelectedOrganizerEmail(current => list.some(person => person.email === current) ? current : '');
+      } catch {
+        if (!controller.signal.aborted) setFailedAudience(audience);
+      }
+    })();
+    return () => controller.abort();
+  }, [audience, canBroadcast, token, refreshCount]);
 
   if (!canBroadcast) {
     return <Navigate to="/admin" replace />;
@@ -68,11 +66,12 @@ export default function Broadcast() {
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentInfo || currentInfo.count < 1 || isLoading) return;
     if (!subject.trim() || !message.trim()) {
       setStatus({ type: 'error', text: 'Subject and message are required.' });
       return;
     }
-    if (audience === 'ORGANIZERS_VERIFIED' && organizerDeliveryMode === 'individual' && !selectedOrganizerEmail) {
+    if (audience === 'ORGANIZERS_VERIFIED' && organizerDeliveryMode === 'individual' && !organizers.some(person => person.email === selectedOrganizerEmail)) {
       setStatus({ type: 'error', text: 'Select the organizer who should receive this individual email.' });
       return;
     }
@@ -92,7 +91,7 @@ export default function Broadcast() {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          subject, message, audience,
+          subject, message, audience, expectedRecipientCount: effectiveCount,
           deliveryMode: audience === 'ORGANIZERS_VERIFIED' ? organizerDeliveryMode : undefined,
           recipientEmail: organizerDeliveryMode === 'individual' ? selectedOrganizerEmail : undefined,
           requestKey: await broadcastRequestKey(subject,message,`${audience}:${organizerDeliveryMode}:${selectedOrganizerEmail}`),
@@ -100,7 +99,13 @@ export default function Broadcast() {
       });
 
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Failed to send broadcast');
+      if (!response.ok) {
+        if (data.code === 'AUDIENCE_CHANGED') {
+          setAudienceInfo(null);
+          setRefreshCount(value => value + 1);
+        }
+        throw new Error(data.error || 'Failed to send broadcast');
+      }
 
       completeBroadcastRequest();
       setStatus({
@@ -181,9 +186,10 @@ export default function Broadcast() {
             {loadingCount ? (
               <span className="text-xs text-gray-500 animate-pulse">…</span>
             ) : (
-              <span className="text-sm font-black text-white">{recipientCount ?? '-'}</span>
+              <span className="text-sm font-black text-white">{recipientCount ?? 'Unavailable'}</span>
             )}
           </div>
+          {failedAudience === audience && <button type="button" className="text-xs underline" onClick={() => setRefreshCount(value => value + 1)}>Retry recipient count</button>}
           <button
             onClick={() => setShowPreview(!showPreview)}
             className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg border transition-colors ${showPreview ? 'bg-ted-red/10 border-ted-red/30 text-ted-red' : 'bg-zinc-800 border-zinc-700 text-gray-400 hover:text-white'}`}
@@ -212,8 +218,10 @@ export default function Broadcast() {
         <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
           <form onSubmit={handleSend} className="space-y-5">
             <div>
-              <label className="block text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Audience Segment</label>
+              <label htmlFor="broadcast-audience" className="block text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Audience Segment</label>
               <select
+                id="broadcast-audience"
+                disabled={isLoading}
                 value={audience}
                 onChange={(e) => setAudience(e.target.value)}
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-3 text-white focus:border-ted-red outline-none"
@@ -254,7 +262,7 @@ export default function Broadcast() {
                   <button type="button" onClick={() => setOrganizerDeliveryMode('group')} className={`rounded-lg border p-3 text-left ${organizerDeliveryMode === 'group' ? 'border-ted-red bg-ted-red/10 text-white' : 'border-zinc-700 text-gray-400'}`}><span className="block text-sm font-bold">One team email</span><span className="mt-1 block text-xs leading-5">One message greeting the full organizing team. Addresses remain private.</span></button>
                   <button type="button" onClick={() => setOrganizerDeliveryMode('individual')} className={`rounded-lg border p-3 text-left ${organizerDeliveryMode === 'individual' ? 'border-ted-red bg-ted-red/10 text-white' : 'border-zinc-700 text-gray-400'}`}><span className="block text-sm font-bold">One organizer</span><span className="mt-1 block text-xs leading-5">A private email beginning with the selected organizer's name.</span></button>
                 </div>
-                {organizerDeliveryMode === 'individual' && <label className="mt-4 block text-sm font-semibold text-gray-300">Organizer<select value={selectedOrganizerEmail} onChange={event => setSelectedOrganizerEmail(event.target.value)} className="mt-2 min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-white outline-none focus:border-ted-red">{organizers.map(person => <option key={person.email} value={person.email}>{person.name} — {person.email}</option>)}</select></label>}
+                {organizerDeliveryMode === 'individual' && <label className="mt-4 block text-sm font-semibold text-gray-300">Organizer<select value={selectedOrganizerEmail} onChange={event => setSelectedOrganizerEmail(event.target.value)} className="mt-2 min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-white outline-none focus:border-ted-red"><option value="">Choose an organizer…</option>{organizers.map(person => <option key={person.email} value={person.email}>{person.name} — {person.email}</option>)}</select></label>}
                 <p className="mt-3 text-xs leading-5 text-gray-500">The team mode sends one message with verified organizers in BCC and the required management addresses copied. The individual mode sends only to the selected organizer and automatically adds “Dear {organizerDeliveryMode === 'individual' ? (organizers.find(person => person.email === selectedOrganizerEmail)?.name || 'Organizer') : 'TEDxAmman 2027 Organizing Team'},”.</p>
               </div>
             )}
@@ -325,7 +333,7 @@ export default function Broadcast() {
             {/* Send Button */}
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !recipientCount || (audience === 'ORGANIZERS_VERIFIED' && organizerDeliveryMode === 'individual' && !selectedOrganizerEmail)}
               className="w-full flex justify-center items-center gap-2 bg-ted-red hover:bg-red-700 text-white font-bold py-4 rounded-lg transition-colors disabled:opacity-50"
             >
               {isLoading ? 'Sending Broadcast...' : (

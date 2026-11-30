@@ -1,7 +1,9 @@
+import InvitationSupport from '../components/InvitationSupport';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import { getConferenceYear, useSiteSettings } from '../context/SiteSettingsContext';
+import { ORGANIZER_CV_MAX_BYTES, ORGANIZER_CV_MAX_MB, ORGANIZER_TOTAL_MAX_BYTES, ORGANIZER_TOTAL_MAX_MB } from '../lib/organizer-upload-limits';
 
 // Event photos for the gallery
 import heroVenue from '../assets/hero_venue.jpg?optimized';
@@ -161,6 +163,18 @@ const INLINE_STYLES = `
 `;
 
 /* ─────────────── Types ─────────────── */
+const organizerSections = [
+  ['Personal Information', 'personal'],
+  ['Sizing & Merchandise', 'sizing'],
+  ['TEDx Experience', 'experience'],
+  ['Preferred Position', 'position'],
+  ['Photo & Documents', 'documents'],
+  ['Your Motivation', 'motivation'],
+  ['Your Official TED.com Profile', 'ted-profile'],
+  ['Additional Notes', 'notes'],
+  ['Terms & Conditions', 'terms'],
+] as const;
+
 type Phase = 'token' | 'reveal' | 'form' | 'success';
 
 /* ═══════════════════════════════════════════════════════════
@@ -291,7 +305,6 @@ export default function OrganizerInvitation() {
       const ndaArabicInput = myForm.querySelector<HTMLInputElement>('input[name="signedNdaArabic"]');
 
       let formalPhoto: { data: string; name: string; type: string } | undefined;
-      let cvResume: { data: string; name: string; type: string } | undefined;
 
       if (photoInput?.files?.[0]) {
         if (photoInput.files[0].size > 2 * 1024 * 1024) throw new Error('The formal photo must be smaller than 2 MB.');
@@ -300,24 +313,24 @@ export default function OrganizerInvitation() {
         }
         formalPhoto = await readFileAsBase64(photoInput.files[0]);
       }
-      if (cvInput?.files?.[0]) {
-        if (cvInput.files[0].size > 2 * 1024 * 1024) throw new Error('The CV must be smaller than 2 MB.');
-        if (![
-          'application/pdf',
-          'application/msword',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        ].includes(cvInput.files[0].type)) {
-          throw new Error('Upload the CV as a PDF, DOC, or DOCX file.');
-        }
-        cvResume = await readFileAsBase64(cvInput.files[0]);
+      const cvFile = cvInput?.files?.[0];
+      if (!cvFile || cvFile.size === 0) throw new Error('Upload your CV or resume before submitting.');
+      if (cvFile.size > ORGANIZER_CV_MAX_BYTES) throw new Error(`The CV must be ${ORGANIZER_CV_MAX_MB} MB or smaller.`);
+      if (![
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ].includes(cvFile.type)) {
+        throw new Error('Upload the CV as a PDF, DOC, or DOCX file.');
       }
+      const cvResume = await readFileAsBase64(cvFile);
       const ndaEnglishFile = ndaEnglishInput?.files?.[0];
       const ndaArabicFile = ndaArabicInput?.files?.[0];
       if (!ndaEnglishFile || !ndaArabicFile) throw new Error('Upload both signed NDA files before submitting.');
       await validatePdfFile(ndaEnglishFile, 'The signed English NDA');
       await validatePdfFile(ndaArabicFile, 'The signed Arabic NDA');
       const totalUploadBytes = (photoInput?.files?.[0]?.size || 0) + (cvInput?.files?.[0]?.size || 0) + ndaEnglishFile.size + ndaArabicFile.size;
-      if (totalUploadBytes > 4 * 1024 * 1024) throw new Error('Your documents exceed 4 MB combined. Compress them and try again.');
+      if (totalUploadBytes > ORGANIZER_TOTAL_MAX_BYTES) throw new Error(`Your documents exceed ${ORGANIZER_TOTAL_MAX_MB} MB combined. Compress them and try again.`);
       const signedNdaEnglish = await readFileAsBase64(ndaEnglishFile);
       const signedNdaArabic = await readFileAsBase64(ndaArabicFile);
 
@@ -499,6 +512,7 @@ export default function OrganizerInvitation() {
                     className="mb-6 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center max-w-sm"
                   >
                     {tokenError}
+                    <InvitationSupport />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -875,6 +889,19 @@ export default function OrganizerInvitation() {
                   </p>
                 </motion.div>
 
+                <aside aria-labelledby="org-prepare" className="mb-7 rounded-2xl border border-white/15 p-6">
+                  <h3 id="org-prepare" className="font-bold text-xl">Before you start</h3>
+                  <ul className="my-4 list-disc space-y-2 pl-5 text-sm text-gray-300">
+                    <li>A clear portrait in JPEG, PNG or WebP, up to 2 MB</li>
+                    <li>Your CV in PDF or Word, up to {ORGANIZER_CV_MAX_MB} MB</li>
+                    <li>Signed copies of the <a href="/documents/TEDxAmman_Organizer_NDA_English.pdf" target="_blank" rel="noreferrer" className="underline">English agreement</a> and <a href="/documents/TEDxAmman_Organizer_NDA_Arabic.pdf" target="_blank" rel="noreferrer" className="underline">Arabic agreement</a>, both in PDF</li>
+                    <li>Your public TED.com profile link and display name</li>
+                  </ul>
+                  <p className="text-sm text-gray-300">All files together must fit within {ORGANIZER_TOTAL_MAX_MB} MB.</p>
+                  <nav aria-label="Registration sections" className="mt-5 flex flex-wrap gap-x-4 gap-y-3 text-sm">
+                    {organizerSections.map(([label, id]) => <a key={id} href={'#org-section-' + id} className="underline underline-offset-4 text-white">{label}</a>)}
+                  </nav>
+                </aside>
                 {/* Form Card */}
                 <motion.div
                   initial={{ opacity: 0, y: 30 }}
@@ -909,7 +936,7 @@ export default function OrganizerInvitation() {
                     <div>
                       <div className="flex items-center gap-3 mb-6">
                         <div className="w-8 h-8 rounded-lg bg-ted-red/10 border border-ted-red/20 flex items-center justify-center text-ted-red text-sm font-bold">1</div>
-                        <h3 className="text-lg font-bold text-white">Personal Information</h3>
+                        <h3 id="org-section-personal" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-white">Personal Information</h3>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -1010,7 +1037,7 @@ export default function OrganizerInvitation() {
                     <div>
                       <div className="flex items-center gap-3 mb-6">
                         <div className="w-8 h-8 rounded-lg bg-ted-red/10 border border-ted-red/20 flex items-center justify-center text-ted-red text-sm font-bold">2</div>
-                        <h3 className="text-lg font-bold text-white">Sizing & Merchandise</h3>
+                        <h3 id="org-section-sizing" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-white">Sizing & Merchandise</h3>
                       </div>
                       <p className="text-gray-500 text-sm mb-5 -mt-2">
                         We'll prepare exclusive TEDxAmman branded merchandise just for you.
@@ -1083,7 +1110,7 @@ export default function OrganizerInvitation() {
                     <div>
                       <div className="flex items-center gap-3 mb-6">
                         <div className="w-8 h-8 rounded-lg bg-ted-red/10 border border-ted-red/20 flex items-center justify-center text-ted-red text-sm font-bold">3</div>
-                        <h3 className="text-lg font-bold text-white">TEDx Experience</h3>
+                        <h3 id="org-section-experience" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-white">TEDx Experience</h3>
                       </div>
 
                       <div className="space-y-6">
@@ -1166,7 +1193,7 @@ export default function OrganizerInvitation() {
                     <div>
                       <div className="flex items-center gap-3 mb-6">
                         <div className="w-8 h-8 rounded-lg bg-ted-red/10 border border-ted-red/20 flex items-center justify-center text-ted-red text-sm font-bold">4</div>
-                        <h3 className="text-lg font-bold text-white">Preferred Position</h3>
+                        <h3 id="org-section-position" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-white">Preferred Position</h3>
                       </div>
                       <p className="text-gray-500 text-sm mb-5 -mt-2">
                         Select the role that best suits your skills and passions. You may be assigned based on team needs.
@@ -1198,7 +1225,7 @@ export default function OrganizerInvitation() {
                     <div>
                       <div className="flex items-center gap-3 mb-6">
                         <div className="w-8 h-8 rounded-lg bg-ted-red/10 border border-ted-red/20 flex items-center justify-center text-ted-red text-sm font-bold">5</div>
-                        <h3 className="text-lg font-bold text-white">Photo & Documents</h3>
+                        <h3 id="org-section-documents" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-white">Photo & Documents</h3>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -1217,13 +1244,13 @@ export default function OrganizerInvitation() {
                         </div>
                         <div className="space-y-2">
                           <label htmlFor="org-cv" className={labelClass}>
-                            CV / Resume <span className="text-gray-600 font-normal">(Optional)</span>
+                            CV / Resume <span className="text-ted-red">*</span>
                           </label>
                           <p className="text-xs text-gray-500 -mt-1 mb-1">
-                            Upload your CV or resume (PDF or Word, max 2 MB).
+                            Upload your CV or resume (PDF or Word, max {ORGANIZER_CV_MAX_MB} MB).
                           </p>
                           <input
-                            type="file" name="cvResume" id="org-cv"
+                            type="file" name="cvResume" id="org-cv" required
                             accept=".pdf,.doc,.docx"
                             className="w-full text-sm text-gray-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border file:border-white/10 file:text-sm file:font-semibold file:bg-white/5 file:text-gray-300 hover:file:bg-white/10 file:transition-all file:duration-300 file:cursor-pointer cursor-pointer"
                           />
@@ -1283,7 +1310,7 @@ export default function OrganizerInvitation() {
                             I confirm that I downloaded, reviewed, completed, and signed both NDA versions, and that the uploaded files are my final signed copies. <span className="text-ted-red">*</span>
                           </span>
                         </label>
-                        <p className="mt-3 text-xs leading-5 text-gray-500">For reliable upload, keep all selected files under 4 MB combined. The files are stored privately and are accessible only to authorized administrators.</p>
+                        <p className="mt-3 text-xs leading-5 text-gray-500">All selected files can total up to {ORGANIZER_TOTAL_MAX_MB} MB combined. The files are stored privately and are accessible only to authorized administrators.</p>
                       </div>
                     </div>
 
@@ -1294,7 +1321,7 @@ export default function OrganizerInvitation() {
                     <div>
                       <div className="flex items-center gap-3 mb-6">
                         <div className="w-8 h-8 rounded-lg bg-ted-red/10 border border-ted-red/20 flex items-center justify-center text-ted-red text-sm font-bold">6</div>
-                        <h3 className="text-lg font-bold text-white">Your Motivation</h3>
+                        <h3 id="org-section-motivation" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-white">Your Motivation</h3>
                       </div>
 
                       <div className="space-y-2">
@@ -1316,7 +1343,7 @@ export default function OrganizerInvitation() {
                     <div>
                       <div className="flex items-center gap-3 mb-6">
                         <div className="w-8 h-8 rounded-lg bg-ted-red/10 border border-ted-red/20 flex items-center justify-center text-ted-red text-sm font-bold">7</div>
-                        <h3 className="text-lg font-bold text-white">Your Official TED.com Profile</h3>
+                        <h3 id="org-section-ted-profile" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-white">Your Official TED.com Profile</h3>
                       </div>
 
                       <div className="mb-6 rounded-2xl border border-ted-red/25 bg-ted-red/[0.055] p-5 text-sm leading-7 text-gray-300">
@@ -1350,7 +1377,7 @@ export default function OrganizerInvitation() {
                     <div>
                       <div className="flex items-center gap-3 mb-6">
                         <div className="w-8 h-8 rounded-lg bg-ted-red/10 border border-ted-red/20 flex items-center justify-center text-ted-red text-sm font-bold">9</div>
-                        <h3 className="text-lg font-bold text-white">Additional Notes</h3>
+                        <h3 id="org-section-notes" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-white">Additional Notes</h3>
                       </div>
 
                       <div className="space-y-5">
@@ -1396,7 +1423,7 @@ export default function OrganizerInvitation() {
                     <div>
                       <div className="flex items-center gap-3 mb-6">
                         <div className="w-8 h-8 rounded-lg bg-ted-red/10 border border-ted-red/20 flex items-center justify-center text-ted-red text-sm font-bold">8</div>
-                        <h3 className="text-lg font-bold text-white">Terms & Conditions</h3>
+                        <h3 id="org-section-terms" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-white">Terms & Conditions</h3>
                       </div>
 
                       <div className="space-y-4 p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06]">

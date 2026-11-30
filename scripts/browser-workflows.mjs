@@ -13,7 +13,6 @@ const context=await browser.newContext({viewport:{width:1440,height:900},reduced
 await context.route('**/*',async route=>{
   const request=route.request(),u=new URL(request.url()),method=request.method();
   if(u.origin!==origin) {await route.fulfill({status:200,body:''});return;}
-  if(method==='POST' && u.pathname==='/') {await route.fulfill({status:mode==='form-failure'?503:200,body:''});return;}
   if(!u.pathname.startsWith('/.netlify/functions/')) {await route.continue();return;}
   const name=u.pathname.slice('/.netlify/functions/'.length);
   let json=[],status=200;
@@ -24,12 +23,19 @@ await context.route('**/*',async route=>{
       else {settings={...settings,...request.postDataJSON()};json={settings,pageControls:[]};}
     } else json={settings,pageControls:[]};
   }
-  else if(adminFixture(name,u.searchParams)!==undefined)json=adminFixture(name,u.searchParams);
+  else if(name==='admin-operations' && mode==='session-expired'){status=401;json={error:'Expired'};}
+  else if(name==='application-intake' && method==='POST') {
+    mutations.push({name,method,body:request.postDataJSON()});
+    status=mode==='form-failure'?503:200;
+    json=status===503?{error:'Receipt unavailable.'}:{reference:'cccccccc-2222-4222-8222-222222222222'};
+  }
+  else if(name!=='admin-schedule' && adminFixture(name,u.searchParams)!==undefined)json=adminFixture(name,u.searchParams);
   else if(name==='admin-totp') {status=mode==='gate-failure'?503:200;json=status===503?{error:'Fixture: verification unavailable'}:{totpEnabled:true};}
   else if(name==='admin-api/stats') {statsCalls++;status=mode==='session-expired'?401:200;json=status===401?{error:'Expired'}:{totalRevenue:40,totalRegistrations:1,paidAttendees:1,unpaidRegistrations:0,failedPayments:0,pendingInvoices:0,totalDiscountGiven:0,scanPercentage:0,ticketsScanned:0,ticketsNotScanned:1};}
   else if(name==='verify-ticket') {mutations.push({name,body:request.postDataJSON()});status=mode==='duplicate-scan'?409:200;json=status===409?{success:false,error:'This ticket has already been checked in.'}:{success:true,ticket:{full_name:'Local guest',ticket_type:'Class C Maxima'},message:'Checked in'};}
   else if(name==='admin-schedule') {
     if(method!=='GET'){mutations.push({method,body:request.postDataJSON()});status=mode==='schedule-failure'?500:200;json=status===500?{error:'Fixture: schedule save failed'}:{id:'22222222-2222-4222-8222-222222222222'};}
+    else if(u.searchParams.get('edition')==='2027')json=adminFixture(name,u.searchParams);
     else json=[{id:'22222222-2222-4222-8222-222222222222',title:'Local keynote',time_range:'12:00 PM-12:30 PM',duration:'30m',description:'Local fixture',highlight:false,order_index:0,icon:'FiClock',included:[]}];
   }
   else if(name==='page-management')json={pages:[{id:'22222222-2222-4222-8222-222222222222',page_key:'nominate',display_name:'Speaker Nominations',path:'/nominate',state:'live',state_changed_at:new Date().toISOString()}]};
@@ -68,7 +74,7 @@ await check('canceling a new schedule session removes the unsaved draft',async()
   assert.equal(await page.getByLabel('Session title').count(),0);assert.equal(await page.getByText('New Session',{exact:true}).count(),0);assert.equal(mutations.length,0);
 });
 await check('a failed schedule save keeps the draft and shows the server error',async()=>{
-  mode='schedule-failure';await page.getByRole('button',{name:'Add Session'}).click();await page.getByLabel('Session title').fill('A draft to keep');await page.getByRole('button',{name:'Save',exact:true}).click();
+  mode='schedule-failure';await page.getByRole('button',{name:'Add Session'}).click();await page.getByLabel('Session title').fill('A draft to keep');await page.getByLabel('Time in Amman').fill('10:00–10:30');await page.getByRole('button',{name:'Save',exact:true}).click();
   await page.getByText('Fixture: schedule save failed',{exact:true}).waitFor();assert.equal(await page.getByLabel('Session title').inputValue(),'A draft to keep');await page.getByRole('button',{name:'Cancel',exact:true}).click();
 });
 await check('intake toggle uses PATCH and does not claim success after failure',async()=>{
@@ -77,8 +83,14 @@ await check('intake toggle uses PATCH and does not claim success after failure',
   mode='normal';await page.getByRole('button',{name:'Unlock Form'}).click();await page.getByText('Speaker nominations intake set to OPEN (Accepting).',{exact:true}).waitFor();await page.getByRole('button',{name:'Lock Form'}).waitFor();
 });
 await check('inventory errors remain visible until a successful retry',async()=>{
-  mode='inventory-failure';await page.goto(origin+'/admin/inventory');await page.getByText('Fixture: inventory unavailable',{exact:true}).waitFor();
+  mode='inventory-failure';await page.goto(origin+'/admin/inventory');await page.getByRole('alert').filter({hasText:'Fixture: inventory unavailable'}).waitFor();
   mode='normal';await page.getByRole('button',{name:/Retry/}).click();await page.getByText('Class C Maxima',{exact:true}).waitFor();assert.equal(await page.getByRole('alert').filter({hasText:'Fixture: inventory unavailable'}).count(),0);
+  await page.getByRole('button',{name:'Edit Class C Maxima inventory'}).click();
+  const capacity=page.getByRole('spinbutton',{name:'Capacity for Class C Maxima'});
+  const save=page.getByRole('button',{name:'Save Class C Maxima inventory'});
+  await capacity.fill('');assert.ok(await save.isDisabled());
+  await capacity.fill('0');assert.ok(await save.isEnabled());
+  await page.getByRole('button',{name:'Cancel inventory changes'}).click();
 });
 await check('rich text editor accepts and retains content without ReactQuill',async()=>{
   mode='normal';await page.goto(origin+'/admin/broadcast');const editor=page.getByRole('textbox',{name:'Message body'});await editor.fill('Local fixture message');assert.equal(await editor.innerText(),'Local fixture message');assert.equal(await page.locator('.ql-toolbar').count(),1);
@@ -99,14 +111,16 @@ await check('kiosk verifies paid tickets through the scanner endpoint and report
   await page.getByRole('button',{name:'Print badge'}).waitFor({state:'hidden'});mode='duplicate-scan';await page.getByLabel('Ticket ID or QR URL').fill('22222222-2222-4222-8222-222222222222');await page.getByRole('button',{name:'Check in',exact:true}).click();await page.getByText('This ticket has already been checked in.',{exact:true}).waitFor();mode='normal';
 });
 await check('public ticket inventory fails closed and retries, hiding nonpublic classes',async()=>{
-  settings.statusTicketSales='OPEN';mode='public-inventory-failure';await page.goto(origin+'/tickets');await page.getByRole('button',{name:'Retry availability'}).waitFor();assert.equal(await page.getByRole('button',{name:'Buy Ticket',exact:true}).count(),0);
-  mode='normal';await page.getByRole('button',{name:'Retry availability'}).click();await page.getByRole('button',{name:/Buy|Select|Book/}).first().waitFor();assert.equal(await page.getByRole('heading',{name:'Class B Media',exact:true}).count(),0);
+  settings.statusTicketSales='OPEN';mode='public-inventory-failure';await page.goto(origin+'/tickets');await page.getByRole('button',{name:'Retry availability'}).waitFor();assert.equal(await page.getByRole('button',{name:/^Choose /}).count(),0);
+  mode='normal';await page.getByRole('button',{name:'Retry availability'}).click();await page.getByRole('button',{name:'Choose Class C Maxima'}).waitFor();assert.equal(await page.locator('input[name="viewed-ticket-class"][value="Class B Media"], .ticket-comparison__select option[value="Class B Media"]').count(),0);
 });
 await check('an exhausted public class cannot open checkout',async()=>{
-  mode='sold-out';await page.reload();await page.getByRole('button',{name:'Sold Out',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Buy Ticket',exact:true}).count(),0);mode='normal';
+  mode='sold-out';await page.reload();
+  const ticketClass=page.getByRole('article',{name:'Class C Maxima',exact:true});
+  await ticketClass.getByText('Sold out',{exact:true}).waitFor();assert.equal(await ticketClass.getByRole('button').count(),0);mode='normal';
 });
 await check('talk form retains input after failure and confirms a successful retry',async()=>{
-  mode='form-failure';await page.goto(origin+'/publishtalk');await page.getByLabel('Full Name',{exact:true}).fill('Local test');await page.getByLabel('Email Address',{exact:true}).fill('local@example.org');await page.getByLabel('Mobile Number',{exact:true}).fill('0790000000');await page.getByLabel('Talk Title',{exact:true}).fill('Local fixture');await page.getByLabel('Talk Description',{exact:true}).fill('A local fixture that is never submitted externally.');await page.getByLabel('English',{exact:true}).check();await page.getByLabel('Talk Topic',{exact:true}).selectOption('Technology');await page.getByLabel('I agree that this talk meets TEDx regulations and standards.').check();await page.getByRole('button',{name:'Submit Talk'}).click();await page.getByRole('alert').filter({hasText:'We could not submit'}).waitFor();assert.equal(await page.getByLabel('Talk Title',{exact:true}).inputValue(),'Local fixture');mode='normal';await page.getByRole('button',{name:'Submit Talk'}).click();await page.getByText('Your talk submission was received.',{exact:false}).waitFor();
+  mode='form-failure';mutations=[];await page.goto(origin+'/publishtalk');await page.getByLabel('Full Name',{exact:true}).fill('Local test');await page.getByLabel('Email Address',{exact:true}).fill('local@example.org');await page.getByLabel('Mobile Number',{exact:true}).fill('0790000000');await page.getByLabel('Talk Title',{exact:true}).fill('Local fixture');await page.getByLabel('Talk Description',{exact:true}).fill('A local fixture that is never submitted externally.');await page.getByLabel('English',{exact:true}).check();await page.getByLabel('Talk Topic',{exact:true}).selectOption('Technology');await page.getByLabel('I agree that this talk meets TEDx regulations and standards.').check();await page.getByRole('button',{name:'Submit Talk'}).click();await page.getByRole('alert').filter({hasText:'We could not submit'}).waitFor();assert.equal(await page.getByLabel('Talk Title',{exact:true}).inputValue(),'Local fixture');mode='normal';await page.getByRole('button',{name:'Submit Talk'}).click();await page.getByText('Your talk submission was received.',{exact:false}).waitFor();assert.equal(mutations.length,2);assert.equal(mutations[0].body.requestId,mutations[1].body.requestId);
 });
 await check('private and missing pages have noindex metadata and the social image exists',async()=>{
   await page.goto(origin+'/missing-audit-page');await page.waitForFunction(()=>document.querySelector('meta[name="robots"]')?.content?.includes('noindex'));const response=await context.request.get(origin+'/og-default.jpg');assert.equal(response.status(),200);

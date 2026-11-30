@@ -1,0 +1,24 @@
+.role-studio .rs-submission { max-width: 38rem; }
+.role-studio .rs-submission-mark {
+  display: inline-grid;
+  place-content: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  margin-bottom: 1.2rem;
+  color: #ff9c88;
+  background: linear-gradient(145deg, #43241f, #251a19);
+  border: 1px solid #79483e;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rs-submission-mark { animation: rsSubmissionIn 420ms ease-out both; }
+  .rs-submission-mark svg path { stroke-dasharray: 30; animation: rsSignedOff 480ms 120ms ease-out both; }
+}
+@keyframes rsSubmissionIn {
+  from { opacity: 0; transform: translateY(5px) scale(.9); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rsSignedOff {
+  from { stroke-dashoffset: 30; }
+  to { stroke-dashoffset: 0; }
+}

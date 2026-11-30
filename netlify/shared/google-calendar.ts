@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 
+export const INTERVIEW_CALENDAR_ID = 'communication@tedxamman.org';
+
 export interface GoogleCalendarEventParams {
   eventId?: string;
   summary: string;
@@ -10,7 +12,7 @@ export interface GoogleCalendarEventParams {
   candidateName: string;
   candidateEmail: string;
   organizerEmails?: string[];
-  calendarId?: string; // default 'primary' or 'a.alnazer@tedxamman.org'
+  calendarId?: string;
 }
 
 export interface GoogleCalendarEventResult {
@@ -27,12 +29,13 @@ export interface GoogleCalendarEventResult {
  * 2. Service Account with Domain-Wide Delegation (GOOGLE_SERVICE_ACCOUNT_EMAIL + GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY)
  */
 let cachedToken: { value: string; expiresAt: number } | null = null;
+export function invalidateGoogleAccessToken(){cachedToken=null;}
 function rememberToken(value: string, expiresIn: unknown): string {
   const seconds = Number(expiresIn);
   cachedToken = { value, expiresAt: Date.now() + (Number.isFinite(seconds) ? Math.max(0, seconds - 60) : 0) * 1000 };
   return value;
 }
-async function getGoogleAccessToken(): Promise<string | null> {
+export async function getGoogleAccessToken(): Promise<string | null> {
   if (cachedToken && cachedToken.expiresAt > Date.now()) return cachedToken.value;
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -57,9 +60,9 @@ async function getGoogleAccessToken(): Promise<string | null> {
       if (tokenRes.ok && tokenData.access_token) {
         return rememberToken(tokenData.access_token, tokenData.expires_in);
       }
-      console.error('Google OAuth refresh token error:', tokenData);
-    } catch (err) {
-      console.error('Failed to refresh Google OAuth token:', err);
+      console.error('Google OAuth refresh failed:', tokenRes.status);
+    } catch {
+      console.error('Google OAuth refresh unavailable.');
     }
   }
 
@@ -105,9 +108,9 @@ async function getGoogleAccessToken(): Promise<string | null> {
       if (saRes.ok && saData.access_token) {
         return rememberToken(saData.access_token, saData.expires_in);
       }
-      console.error('Google Service Account token error:', saData);
-    } catch (err) {
-      console.error('Failed to create Service Account token:', err);
+      console.error('Google Service Account token failed:', saRes.status);
+    } catch {
+      console.error('Google Service Account token unavailable.');
     }
   }
 
@@ -120,6 +123,9 @@ async function getGoogleAccessToken(): Promise<string | null> {
 export async function createGoogleCalendarMeeting(
   params: GoogleCalendarEventParams
 ): Promise<GoogleCalendarEventResult> {
+  if (params.calendarId && params.calendarId !== INTERVIEW_CALENDAR_ID) {
+    return { success: false, error: 'Interviews must use the communication calendar.' };
+  }
   const token = await getGoogleAccessToken();
   if (!token) {
     return {
@@ -128,14 +134,21 @@ export async function createGoogleCalendarMeeting(
     };
   }
 
-  const calendarId = encodeURIComponent(params.calendarId || 'primary');
-  const url = `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events?conferenceDataVersion=1`;
+  // A credential's primary calendar can belong to a director. Interview
+  // ownership must remain with the shared communication account instead.
+  const calendarId = encodeURIComponent(INTERVIEW_CALENDAR_ID);
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events?conferenceDataVersion=1&sendUpdates=all`;
+
+  const defaultOrganizers = (process.env.INTERVIEW_CALENDAR_ORGANIZERS || 'a.alnazer@tedxamman.org')
+    .split(',')
+    .map(email => email.trim())
+    .filter(Boolean);
 
   const attendees = [
     { email: params.candidateEmail, displayName: params.candidateName },
-    ...(params.organizerEmails || ['a.alnazer@tedxamman.org', 't.sarayji@tedxamman.org']).map(email => ({
+    ...(params.organizerEmails || defaultOrganizers).map(email => ({
       email,
-      responseStatus: 'accepted',
+      responseStatus: 'needsAction',
     })),
   ];
 
@@ -183,11 +196,21 @@ export async function createGoogleCalendarMeeting(
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      console.error('Google Calendar event creation failed:', data);
+      console.error('Google Calendar event creation failed:', res.status);
       return {
         success: false,
         error: data.error?.message || `Google API error (${res.status})`,
       };
+    }
+
+    // An ID conflict is recoverable only for this exact interview, never by
+    // inserting another random event or reusing a cancelled/unrelated event.
+    if (data.status === 'cancelled' || data.organizer?.email?.toLowerCase() !== INTERVIEW_CALENDAR_ID
+      || (Boolean(params.eventId) && data.id !== params.eventId)
+      || Date.parse(data.start?.dateTime || '') !== Date.parse(params.startIso)
+      || Date.parse(data.end?.dateTime || '') !== Date.parse(params.endIso)
+      || !data.attendees?.some((attendee: { email?: string }) => attendee.email?.toLowerCase() === params.candidateEmail.toLowerCase())) {
+      return { success: false, error: 'Calendar event identity needs review; no additional invitation was created.' };
     }
 
     // Extract Google Meet link
@@ -214,7 +237,7 @@ export async function createGoogleCalendarMeeting(
   }
 }
 
-export async function cancelGoogleCalendarMeeting(eventId: string, calendarId = 'primary'): Promise<boolean> {
+export async function cancelGoogleCalendarMeeting(eventId: string, calendarId = INTERVIEW_CALENDAR_ID): Promise<boolean> {
   const token = await getGoogleAccessToken();
   if (!token) return false;
   try {

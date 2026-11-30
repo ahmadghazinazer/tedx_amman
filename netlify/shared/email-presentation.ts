@@ -46,43 +46,31 @@ export function normalizeEmailUrl(input: string, image = false): string | null {
   } catch { return null; }
 }
 
-const discoveryLinks = [
+export const EMAIL_DISCOVERY_LINKS = [
   ['TEDxAmman | Site', `${EMAIL_SITE_URL}/`],
-  ['TEDxAmman | Pictures', `${EMAIL_SITE_URL}/media`],
-  ['TEDxAmman | TED', 'https://www.ted.com/tedx/events/60867'],
-  ['2025 Speakers & Talks', `${EMAIL_SITE_URL}/legacy#talks`],
-  ['2027 Potential Speakers', `${EMAIL_SITE_URL}/speakers`],
-  ['Global Idea Search | Amman', 'https://www.youtube.com/watch?v=zj1gx0yrz8o&t=9s'],
+  ['TEDxAmman 2027 | TED', 'https://www.ted.com/tedx/events/70736'],
+  ['TEDxAmman | Media', `${EMAIL_SITE_URL}/media`],
+  ['TEDxAmman 2027 Speakers', `${EMAIL_SITE_URL}/speakers`],
+  ['TEDxAmman 2025', `${EMAIL_SITE_URL}/legacy`],
   ['TEDxAmman | Instagram', 'https://www.instagram.com/tedx_amman/'],
-  ['TEDxAmman | LinkedIn', 'https://www.linkedin.com/company/tedxamman'],
-  ['TEDxAmman | WhatsApp', 'https://api.whatsapp.com/send?phone=962790492074'],
-  ['2027 Conference | TED', 'https://www.ted.com/tedx/events/70736'],
-  ['Meet Nashmi | AI Agent', `${EMAIL_SITE_URL}/ai-agent`],
+  ['TED Global Idea Search | Amman', 'https://www.youtube.com/watch?v=zj1gx0yrz8o&t=9s'],
+  ['TEDxAmman | Linktree', 'https://linktr.ee/tedx_amman'],
 ] as const;
 
-const discoveryButtons = Array.from({ length: Math.ceil(discoveryLinks.length / 2) }, (_, row) => {
-  const pair = discoveryLinks.slice(row * 2, row * 2 + 2);
-  return `<tr>${pair.map(([label, url]) => `<td width="50%" valign="top" style="padding:5px;"><a href="${escapeHtml(url)}" style="display:block;padding:12px 10px;border:1px solid #343434;border-radius:4px;background:#171717;color:#ffffff;text-decoration:none;text-align:center;font-size:11px;line-height:16px;font-weight:800;letter-spacing:.1px;">${escapeHtml(label)} <span style="color:#e62b1e;">&rarr;</span></a></td>`).join('')}</tr>`;
+const discoveryButtons = Array.from({ length: Math.ceil(EMAIL_DISCOVERY_LINKS.length / 2) }, (_, row) => {
+  const pair = EMAIL_DISCOVERY_LINKS.slice(row * 2, row * 2 + 2);
+  return `<tr>${pair.map(([label, url]) => `<td width="50%" valign="top" style="padding:5px;"><a href="${escapeHtml(url)}" style="display:block;padding:10px 8px;border:1px solid #343434;border-radius:4px;background:#171717;color:#ffffff;text-decoration:none;text-align:center;font-size:11px;line-height:16px;font-weight:600;letter-spacing:.1px;">${escapeHtml(label)} <span style="color:#e62b1e;">&rarr;</span></a></td>`).join('')}</tr>`;
 }).join('');
 
-const footerImage = `<tr><td><a href="https://www.ted.com/tedx/events/70736" style="display:block;text-decoration:none;"><img src="${EMAIL_SITE_URL}/email/footer-stage.jpg" width="640" alt="Experience TEDxAmman at the Roman Theater" style="display:block;width:100%;height:auto;border:0;"></a></td></tr>`;
-
-/** Universal discovery panel appended to every application-owned outbound email. */
-const footer = `<table role="presentation" data-tedx-footer="true" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;background:#0a0a0a;margin:0 auto;border-top:4px solid #e62b1e;font-family:Arial,Helvetica,sans-serif;">
-  ${footerImage}
+/** The same concise discovery links are used by every outgoing template. */
+const footer = `<table role="presentation" data-tedx-footer="true" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;background:#0a0a0a;margin:0 auto;border-top:3px solid #e62b1e;font-family:Arial,Helvetica,sans-serif;">
+  <tr><td><img src="${EMAIL_SITE_URL}/email/roman-theatre-night-speaker.jpg" width="640" alt="A TEDxAmman speaker and audience at the Roman Theatre at night" style="display:block;width:100%;height:auto;border:0;"></td></tr>
   <tr><td>${eventDetailsEmail()}</td></tr>
-  <tr><td align="center" style="padding:28px 24px 16px;">
-    <div style="color:#e62b1e;font-size:9px;line-height:14px;font-weight:900;letter-spacing:3px;text-transform:uppercase;">Keep the ideas moving</div>
-    <a href="${EMAIL_SITE_URL}/" style="display:inline-block;margin-top:10px;text-decoration:none;font-size:27px;line-height:32px;font-weight:900;letter-spacing:-1px;"><span style="color:#e62b1e;">TEDx</span><span style="color:#ffffff;">Amman</span></a>
-    <p style="margin:10px auto 0;max-width:470px;color:#a8a8a8;font-size:12px;line-height:20px;">Explore the talks, people, photographs, and next chapter of ideas from Amman.</p>
-  </td></tr>
-  <tr><td style="padding:0 20px 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${discoveryButtons}</table></td></tr>
-  <tr><td align="center" style="padding:22px 20px 26px;border-top:1px solid #242424;">
-    <p style="margin:0 0 10px;color:#e6e6e6;font-family:Georgia,Times New Roman,serif;font-size:14px;font-style:italic;">Ideas change everything. Let&rsquo;s keep sharing them.</p>
-    <p style="color:#777777;font-size:10px;line-height:17px;margin:0;">TEDxAmman is independently organized under license from TED.<br><a href="${EMAIL_SITE_URL}/contact" style="color:#bcbcbc;">Contact the team</a> &nbsp;&middot;&nbsp; <a href="${EMAIL_SITE_URL}/legal" style="color:#bcbcbc;">Privacy &amp; terms</a></p>
-  </td></tr>
+  <tr><td align="center" style="padding:20px 24px 12px;"><p style="margin:0;color:#bcbcbc;font-size:11px;line-height:18px;letter-spacing:1px;">EXPLORE TEDxAMMAN</p></td></tr>
+  <tr><td style="padding:0 20px 20px;"><table role="presentation" data-tedx-discovery="true" width="100%" cellpadding="0" cellspacing="0">${discoveryButtons}</table></td></tr>
+  <tr><td align="center" style="padding:16px 20px 20px;border-top:1px solid #242424;"><p style="color:#888;font-size:10px;line-height:17px;margin:0;">TEDxAmman is independently organized under license from TED.</p></td></tr>
 </table>`;
-const compactFooter = footer.replace(footerImage, '');
+const compactFooter = footer;
 
 export const organizerCommunityPanel = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:26px 0;background:#15100f;border:1px solid #4b211d;border-left:4px solid #e62b1e;">
   <tr><td style="padding:22px 24px;">
@@ -125,9 +113,16 @@ export function prepareEmailPresentation(html: string, subject: string): { html:
     $(node).attr('style', `${$(node).attr('style') || ''};max-width:100%;`);
     if ($(node).attr('alt') === undefined) $(node).attr('alt', '');
   });
+  $('img').filter((_,node)=>/\/email\/(announcement-hero|footer-stage)\.jpg$/.test($(node).attr('src')||'')).each((_,node)=>{
+    const row=$(node).closest('tr');if(row.length&&row.find('img').length===1&&!row.text().trim())row.remove();else $(node).remove();
+  });
   $('html').attr('lang', $('html').attr('lang') || 'en');
   if (!$('meta[name="viewport"]').length) $('head').append('<meta name="viewport" content="width=device-width, initial-scale=1">');
   if (!$('[data-tedx-preheader]').length) $('body').prepend(`<div data-tedx-preheader="true" style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">${escapeHtml(subject)}</div>`);
+  // Refresh the marked footer inside encrypted/saved emails on every send.
+  // Functional links elsewhere (Meet, activation, unsubscribe) remain intact.
+  const markedFooters=$('[data-tedx-footer]');
+  if(markedFooters.length){markedFooters.slice(1).remove();markedFooters.first().replaceWith(footer);}
   if (!$('[data-tedx-footer]').length) {
     // Keep the event brief within the original email column, including legacy
     // ticket templates, rather than appending a detached wider card to the body.

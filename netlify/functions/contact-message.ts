@@ -72,7 +72,7 @@ Respond professionally, warmly, and concisely (max 150 words) to their email.
 - TEDxAmman 2027: Beyond Why. Share the announced theme and three pillars from the knowledge base.
 - The planned date is 10 July 2027 in Amman, Jordan, with 4,000+ expected attendees.
 - Roman Theatre, Hashemite Square and Odeon Theatre are planned venues. Clearly label the date, venues and programme as planned.
-- Speakers, performing artists, ticket prices and the proposed gala dinner details remain subject to confirmation. Never invent these or promise TED publication.
+- Use the published prices and VIP dinner details from the knowledge base. Refer visitors to the tickets page for booking status. Speaker and performer names, programme timings and the dinner hotel remain subject to confirmation. Never promise TED publication.
 
 ## 3. VERIFIED KNOWLEDGE BASE:
 ${KNOWLEDGE_BASE}

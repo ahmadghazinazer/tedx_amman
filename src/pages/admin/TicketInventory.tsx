@@ -44,16 +44,19 @@ export default function TicketInventory() {
       if (!response.ok || !Array.isArray(data)) throw new Error(data.error || 'Failed to fetch inventory');
       setInventory(data);
     } catch (err: any) {
-      showToast(err.message, 'error');
       setError(err.message || 'Live inventory could not be loaded. Refresh before changing capacities.');
     } finally {
       setLoading(false);
     }
-  }, [token, showToast]);
+  }, [token]);
 
   useEffect(() => { fetchInventory(); }, [fetchInventory]);
 
+  const parsedCapacity = Number(editCapacity);
+  const validCapacity = /^\d+$/.test(editCapacity.trim()) && Number.isSafeInteger(parsedCapacity);
+
   const handleSaveCapacity = async (typeName: string) => {
+    if (!validCapacity || saving || error) return;
     setSaving(true);
     try {
       const response = await adminFetch('/.netlify/functions/admin-api/ticket-inventory', {
@@ -61,7 +64,7 @@ export default function TicketInventory() {
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ticket_type: typeName,
-          total_capacity: Number(editCapacity) || 0,
+          total_capacity: parsedCapacity,
           visibility: editVisibility,
           status: editStatus,
         })
@@ -97,6 +100,9 @@ export default function TicketInventory() {
     remaining: acc.remaining + item.remaining,
   }), { capacity: 0, sold: 0, gifted: 0, scanned: 0, revenue: 0, remaining: 0 });
 
+  const uncappedCount = inventory.filter(item => item.capacity === 0).length;
+  const limitedCapacity = uncappedCount > 0 && totals.capacity > 0;
+
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse">
@@ -123,15 +129,19 @@ export default function TicketInventory() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <SummaryCard label="Total Capacity" value={totals.capacity > 0 ? totals.capacity : '∞'} icon={<Package size={14} className="text-zinc-400" />} />
+      {inventory.length > 0 && <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <SummaryCard label={limitedCapacity ? "Capacity in capped classes" : "Total capacity"} value={totals.capacity > 0 ? totals.capacity : 'Uncapped'} icon={<Package size={14} className="text-zinc-400" />} />
         <SummaryCard label="Sold" value={totals.sold} icon={<Ticket size={14} className="text-green-400" />} />
         <SummaryCard label="Gifted" value={totals.gifted} icon={<Users size={14} className="text-purple-400" />} />
         <SummaryCard label="Checked In" value={totals.scanned} icon={<CheckCircle2 size={14} className="text-blue-400" />} />
-        <SummaryCard label="Remaining" value={inventory.every(i => i.capacity === 0) ? 'Unlimited' : totals.remaining} icon={<TrendingUp size={14} className="text-yellow-400" />} />
+        <SummaryCard label={limitedCapacity ? "Remaining in capped classes" : "Remaining"} value={uncappedCount === inventory.length ? 'Uncapped' : totals.remaining} icon={<TrendingUp size={14} className="text-yellow-400" />} />
         <SummaryCard label="Revenue" value={`${totals.revenue.toLocaleString()} JOD`} icon={<DollarSign size={14} className="text-ted-red" />} />
-      </div>
+      </div>}
+      {uncappedCount > 0 && <p className="text-sm text-amber-200">
+        {uncappedCount} {uncappedCount === 1 ? 'ticket class has' : 'ticket classes have'} no capacity limit. Enter a seat limit for each class that should sell out.
+      </p>}
 
+      {editingType && <p id="capacity-hint" className="text-xs text-zinc-300">Enter a whole number of seats. Use 0 only for an uncapped class.</p>}
       {/* Inventory Table */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
@@ -173,13 +183,14 @@ export default function TicketInventory() {
                     <td className="p-3 text-center">
                       {isEditing ? (
                         <input
-                          type="number"
+                          type="number" min="0" step="1" aria-label={`Capacity for ${item.name}`}
+                          aria-describedby="capacity-hint"
                           value={editCapacity}
                           onChange={e => setEditCapacity(e.target.value)}
                           className="w-20 bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-xs text-white text-center focus:border-ted-red outline-none"
                         />
                       ) : (
-                        <span className="font-bold text-white">{item.capacity || '∞'}</span>
+                        <span className="font-bold text-white">{item.capacity || 'Uncapped'}</span>
                       )}
                     </td>
                     <td className="p-3 text-center text-emerald-400 font-bold">{item.sold}</td>
@@ -224,17 +235,17 @@ export default function TicketInventory() {
                       <td className="p-3 text-center">
                         {isEditing ? (
                           <div className="flex items-center gap-1 justify-center">
-                            <button onClick={() => handleSaveCapacity(item.name)} disabled={saving}
+                            <button onClick={() => handleSaveCapacity(item.name)} aria-label={`Save ${item.name} inventory`} disabled={saving || !validCapacity}
                               className="p-1.5 bg-emerald-500/10 text-emerald-400 rounded-lg hover:bg-emerald-500/20 transition-colors disabled:opacity-50">
                               <Save size={14} />
                             </button>
-                            <button onClick={() => setEditingType(null)}
+                            <button onClick={() => setEditingType(null)} aria-label="Cancel inventory changes" disabled={saving}
                               className="p-1.5 bg-zinc-800 text-zinc-400 rounded-lg hover:bg-zinc-700 transition-colors">
                               <X size={14} />
                             </button>
                           </div>
                         ) : (
-                          <button onClick={() => startEdit(item)}
+                          <button onClick={() => startEdit(item)} aria-label={`Edit ${item.name} inventory`}
                             className="p-1.5 bg-zinc-800 text-zinc-400 rounded-lg hover:bg-zinc-700 hover:text-white transition-colors">
                             <Edit3 size={14} />
                           </button>
