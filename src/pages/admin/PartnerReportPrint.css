@@ -1,0 +1,250 @@
+.p25-print-summary {
+  display: none;
+}
+
+@page tedx-partner-summary {
+  size: A4;
+  margin: 13mm 15mm;
+}
+
+@media print {
+  body:has(.p25-print-summary) {
+    background: #fff !important;
+    overflow: visible !important;
+  }
+
+  body:has(.p25-print-summary) :is(#root, #root :has(.p25-print-summary)) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  body:has(.p25-print-summary) > :not(:has(.p25-print-summary)),
+  body:has(.p25-print-summary) :is(#root, #root :has(.p25-print-summary)) > :not(:has(.p25-print-summary), .p25-print-summary) {
+    display: none !important;
+  }
+
+  .p25-print-summary {
+    page: tedx-partner-summary;
+    display: block;
+    background: #fff;
+    color: #19191b;
+    font: 9.5pt/1.34 Arial, sans-serif;
+    overflow-wrap: anywhere;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .p25-print-summary :is(h1, h2, h3, p, dl, dd) {
+    margin: 0;
+  }
+
+  .p25-print-summary h1 {
+    font-size: 25pt;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 1.08;
+    margin-top: 1mm;
+  }
+
+  .p25-print-summary h2 {
+    font-size: 18pt;
+    font-weight: 800;
+    line-height: 1.14;
+    letter-spacing: -0.035em;
+    margin: 1mm 0;
+  }
+
+  .p25-print-summary h3 {
+    font-size: 9pt;
+    font-weight: 800;
+    margin-bottom: 1mm;
+  }
+
+  .p25-print-summary a {
+    color: #842018;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2pt;
+  }
+
+  .p25-print-header {
+    border-bottom: 2pt solid #c32b1b;
+    padding-bottom: 3mm;
+  }
+
+  .p25-print-summary .p25-print-partner {
+    margin-top: 1mm;
+    font-size: 12pt;
+  }
+
+  .p25-print-summary .p25-print-priority {
+    margin-top: 0.8mm;
+  }
+
+  .p25-print-label {
+    color: #a32419;
+    font-size: 8pt;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .p25-print-fit {
+    margin: 3mm 0;
+    padding: 3mm 4mm;
+    background: #f6f3ef;
+    border-left: 2pt solid #a32419;
+    break-inside: avoid;
+  }
+
+  .p25-print-fit h2 {
+    margin-top: 0;
+    font-size: 14pt;
+  }
+
+  .p25-print-fit-count strong {
+    color: #922319;
+    font-size: 18pt;
+    line-height: 1.12;
+  }
+
+  .p25-print-share-bar {
+    display: block;
+    height: 1.25mm;
+    margin: 0.6mm 0 1.15mm;
+    overflow: hidden;
+    background: #d8d3ce;
+  }
+
+  .p25-print-share-bar > span {
+    display: block;
+    height: 100%;
+    background: #a32419;
+  }
+
+  .p25-print-benchmark .p25-print-share-bar > span {
+    background: #28546f;
+  }
+
+  .p25-print-groups {
+    color: #424247;
+  }
+
+  .p25-print-proposal {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 5mm;
+    margin-top: 2mm;
+    padding-top: 2mm;
+    border-top: 1px solid #d6d1cd;
+  }
+
+  .p25-print-model {
+    border: 1px solid #cfcbc6;
+    border-radius: 2mm;
+    padding: 3mm 4mm;
+    break-inside: avoid;
+  }
+
+  .p25-print-model-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.5fr);
+    gap: 4mm;
+    padding-block: 2.5mm;
+    margin-block: 2.5mm;
+    border-block: 1px solid #d6d1cd;
+  }
+
+  .p25-print-total {
+    align-self: start;
+    padding-right: 4mm;
+    border-right: 1px solid #d6d1cd;
+  }
+
+  .p25-print-total strong {
+    display: block;
+    color: #a32419;
+    font-size: 33pt;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 1.08;
+  }
+
+  .p25-print-metrics, .p25-print-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2mm 4mm;
+  }
+
+  .p25-print-metrics dt {
+    color: #38383d;
+    font-size: 9pt;
+    font-weight: 700;
+  }
+
+  .p25-print-metrics strong {
+    display: block;
+    font-size: 17pt;
+    line-height: 1.16;
+  }
+
+  .p25-print-metrics span {
+    display: block;
+    color: #424247;
+    font-size: 8.5pt;
+  }
+
+  .p25-print-details {
+    padding-bottom: 2.5mm;
+    margin-bottom: 2.5mm;
+    border-bottom: 1px solid #d6d1cd;
+  }
+  .p25-print-leadership {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24mm;
+    gap: 3mm;
+    align-items: center;
+  }
+  .p25-print-leadership img { display: block; width: 24mm; height: auto; }
+
+  .p25-print-summary .p25-social-reach {
+    break-before: page;
+    break-inside: avoid;
+  }
+  .p25-print-summary .p25-social-reach__content {
+    display: flex;
+    flex-direction: column;
+    min-height: 263mm;
+    padding: 10mm 8mm;
+  }
+  .p25-print-summary .p25-social-reach h2 { font-size: 29pt; margin: 0 0 7mm; }
+  .p25-print-summary .p25-social-reach__channels {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4mm;
+    margin: 0;
+  }
+  .p25-print-summary .p25-social-reach__channels > div { gap: 2mm; }
+  .p25-print-summary .p25-social-reach__channels dt { font-size: 10.5pt; }
+  .p25-print-summary .p25-social-reach__channels dd { font-size: 25pt; }
+  .p25-print-summary .p25-social-reach__scope { font-size: 9.5pt; margin-top: 5mm; }
+  .p25-print-summary .p25-social-reach__interactions { margin: 5mm 0 8mm; padding-block: 4mm; }
+  .p25-print-summary .p25-social-reach__interactions strong { font-size: 25pt; }
+  .p25-print-summary .p25-social-reach__points {
+    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5mm;
+  }
+  .p25-print-summary .p25-social-reach__points ul { align-content: space-between; gap: 4mm; }
+  .p25-print-summary .p25-social-reach__points li { font-size: 11.3pt; line-height: 1.38; }
+}

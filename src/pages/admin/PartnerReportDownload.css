@@ -1,0 +1,64 @@
+.p25-export {
+  width: min(520px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 1px solid #55494c;
+  border-top: 3px solid #ec5548;
+  border-radius: 12px;
+  background: #191619;
+  color: var(--p25-ink);
+  box-shadow: 0 24px 85px #05040596;
+}
+.p25-export::backdrop { background: #070608c9; }
+.p25-export[open] { display: flex; flex-direction: column; }
+.p25-export__header, .p25-export__footer { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.p25-export__header { padding: 24px 24px 0; align-items: start; }
+.p25-export__header .p25-eyebrow { margin: 0 0 4px; font-size: .69rem; }
+.p25-export__header h2 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.15rem); line-height: 1.12; font-weight: 730; letter-spacing: -.045em; }
+.p25-export__close { flex: none; display: grid; width: 40px; height: 40px; place-items: center; color: #d3cace; border-radius: 6px; }
+.p25-export__close:hover, .p25-export__print:hover { color: white; background: #332b30; }
+.p25-export__body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 24px 20px; }
+.p25-export__snapshot { padding: 12px 15px; border-inline-start: 3px solid #ec7569; background: #292326; overflow-wrap: anywhere; }
+.p25-export__snapshot strong { font-size: 1rem; }
+.p25-export__snapshot > span { margin-inline-start: 9px; }
+.p25-export__snapshot :is(p, span) { color: #d1c7ca; font-size: .85rem; }
+.p25-export__snapshot p { margin: 4px 0 0; }
+.p25-export__formats { min-width: 0; margin: 18px 0 0; padding: 0; border: 0; }
+.p25-export__formats legend { margin-bottom: 8px; font-size: .91rem; font-weight: 680; }
+.p25-export__format { display: block; position: relative; margin-top: 7px; }
+.p25-export__format input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.p25-export__choice { display: grid; grid-template-columns: 26px minmax(0, 1fr) 18px; align-items: center; gap: 12px; min-height: 70px; padding: 11px 14px; border: 1px solid #554d52; border-radius: 7px; cursor: pointer; }
+.p25-export__choice > svg { color: #c6bec1; }
+.p25-export__choice strong, .p25-export__choice small { display: block; }
+.p25-export__choice small { color: #c9c1c4; line-height: 1.4; margin-top: 2px; font-size: .83rem; }
+.p25-export__mark { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid #8b8388; border-radius: 50%; }
+.p25-export__mark svg { opacity: 0; }
+.p25-export__format input:checked + .p25-export__choice { border-color: #da7468; background: #332425; }
+.p25-export__format input:checked + span > svg { color: #ff9b8a; }
+.p25-export__format input:checked + span .p25-export__mark { background: #ff9b8a; border-color: #ff9b8a; color: #301c1a; }
+.p25-export__format input:checked + span .p25-export__mark svg { opacity: 1; }
+.p25-export__format input:focus-visible + span { outline: 2px solid #fff; outline-offset: 3px; }
+.p25-export__message:not(:empty), .p25-export__error { margin: 12px 0 0; font-size: .88rem; color: #c4d9cb; }
+.p25-export__error { color: #ffb3a5; }
+.p25-export__footer { padding: 14px 24px; border-top: 1px solid #433a3d; flex-wrap: wrap; }
+.p25-export__footer .p25-button { margin-inline-start: auto; }
+.p25-export__print { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding-inline: 4px; color: #d8ced2; font-size: .84rem; }
+.p25-model-notice .p25-source-credit { font-weight: 450; }
+.p25-model-notice .p25-source-credit strong { font-weight: 700; }
+@media (max-width: 600px) {
+  .p25-slides-export span { display: none; }
+  .p25-slides-export { min-width: 40px; }
+}
+@media (max-width: 440px) {
+  .p25-export__header, .p25-export__body, .p25-export__footer { padding-inline: 16px; }
+  .p25-export__footer { gap: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .p25-export__spinner { animation: p25-export-spin .85s linear infinite; }
+  @keyframes p25-export-spin { to { transform: rotate(360deg); } }
+}

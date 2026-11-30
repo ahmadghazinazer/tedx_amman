@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, Download, Loader2, Search, ChevronDown, ChevronUp, Trash2, RefreshCw } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 
+import EventApplicationInbox from '../../components/admin/EventApplicationInbox';
+
 interface ContactMessage {
   id: string;
   name: string;
@@ -32,6 +34,7 @@ const getStatusColor = (status?: string) => {
 };
 
 export default function ContactMessagesAdmin() {
+  const [applicationsOpen,setApplicationsOpen]=useState(false);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -193,6 +196,11 @@ export default function ContactMessagesAdmin() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto w-full">
+      {user?.role==='Super Admin'&&<div className="mb-4 flex gap-3" aria-label="Inbox selection">
+        <button type="button" className="ops-button" aria-pressed={!applicationsOpen} onClick={()=>setApplicationsOpen(false)}>Contact messages</button>
+        <button type="button" className="ops-button" aria-pressed={applicationsOpen} onClick={()=>setApplicationsOpen(true)}>Applications</button>
+      </div>}
+      {applicationsOpen&&user?.role==='Super Admin'?<EventApplicationInbox/>:<>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-3">
@@ -242,7 +250,7 @@ export default function ContactMessagesAdmin() {
                 {user?.role === 'Super Admin' && (
                   <th className="p-4 font-medium w-12">
                     <input
-                      type="checkbox"
+                      type="checkbox" aria-label="Select all filtered messages"
                       checked={filteredMessages.length > 0 && selectedIds.size === filteredMessages.length}
                       onChange={handleSelectAll}
                       className="w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-ted-red focus:ring-ted-red focus:ring-offset-zinc-950"
@@ -280,7 +288,7 @@ export default function ContactMessagesAdmin() {
                       {user?.role === 'Super Admin' && (
                         <td className="p-4" onClick={e => e.stopPropagation()}>
                           <input
-                            type="checkbox"
+                            type="checkbox" aria-label={`Select message from ${msg.name}`}
                             checked={selectedIds.has(msg.id)}
                             onChange={(e) => handleSelectOne(e, msg.id)}
                             className="w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-ted-red focus:ring-ted-red focus:ring-offset-zinc-950"
@@ -350,6 +358,7 @@ export default function ContactMessagesAdmin() {
           </table>
         </div>
       </div>
+      </>}
     </div>
   );
 }

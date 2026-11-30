@@ -1,7 +1,7 @@
 import { adminFetch } from '../../utils/admin-fetch';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
-import { Html5QrcodeScanner, Html5QrcodeScanType } from 'html5-qrcode';
+import { useTicketCamera } from '../../hooks/use-ticket-camera';
 import { XCircle, Camera, Printer, CheckCircle } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 
@@ -17,11 +17,12 @@ export default function Kiosk() {
   const [verificationAttempt, setVerificationAttempt] = useState(0);
   const [manualTicket, setManualTicket] = useState('');
   const [scanning, setScanning] = useState(false);
-  const scannerRef = useRef<Html5QrcodeScanner | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout>>();
   const busy = useRef(false);
   const mounted = useRef(true);
   const canUseKiosk = Boolean(token && ['Super Admin', 'Check-in Scanner'].includes(user?.role || ''));
+  const camera = useTicketCamera('kiosk-reader', canUseKiosk && sessionVerified);
+  const { pause, resume } = camera;
 
   useEffect(() => {
     if (!canUseKiosk) return;
@@ -39,7 +40,7 @@ export default function Kiosk() {
   const scanTicket = useCallback(async (ticketId: string) => {
     if (busy.current || !sessionVerified || !canUseKiosk || !ticketId.trim()) return;
     busy.current = true; setScanning(true);
-    try { scannerRef.current?.pause(true); } catch { /* Manual entry also works before the camera starts. */ }
+    pause();
     try {
       const response = await adminFetch('/.netlify/functions/verify-ticket', {
         method: 'POST', headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'},
@@ -56,27 +57,20 @@ export default function Kiosk() {
         setScanning(false); setManualTicket('');
         resetTimer.current = setTimeout(() => {
           setScanResult(null); busy.current=false;
-          try { scannerRef.current?.resume(); } catch { /* Camera may have been stopped by its operator. */ }
+          resume();
         }, 5000);
       }
     }
-  }, [token, user?.username, sessionVerified, canUseKiosk]);
+  }, [token, user?.username, sessionVerified, canUseKiosk, pause, resume]);
 
   useEffect(() => {
-    mounted.current=true;
-    if (!canUseKiosk || !sessionVerified) return;
-    const scanner = new Html5QrcodeScanner('kiosk-reader', {
-      fps:10,qrbox:{width:250,height:250},supportedScanTypes:[Html5QrcodeScanType.SCAN_TYPE_CAMERA],rememberLastUsedCamera:true,
-    },false);
-    scannerRef.current=scanner;
-    scanner.render(ticketId => {void scanTicket(ticketId);},()=>{});
+    mounted.current = true;
     return () => {
-      mounted.current=false;
+      mounted.current = false;
       if (resetTimer.current) clearTimeout(resetTimer.current);
-      scannerRef.current=null;busy.current=false;
-      void scanner.clear().catch(()=>{});
+      busy.current = false;
     };
-  }, [canUseKiosk, sessionVerified, scanTicket]);
+  }, []);
 
   if (!token) return <Navigate to="/admin/login" replace />;
 
@@ -119,11 +113,22 @@ export default function Kiosk() {
           <div className="text-center mb-8">
             <Camera size={48} className="text-ted-red mx-auto mb-4 animate-bounce" />
             <h2 className="text-4xl font-black mb-2">Welcome!</h2>
-            <p className="text-xl text-gray-400">Please scan your ticket QR code below.</p>
+            <p className="text-xl text-gray-400">Scan your ticket QR code or enter the ticket ID.</p>
           </div>
           <div className="bg-zinc-900 border-2 border-zinc-800 rounded-3xl overflow-hidden shadow-2xl relative">
-            <div id="kiosk-reader" className="w-full bg-black min-h-[400px]"></div>
+            <div id="kiosk-reader" className="w-full bg-black" />
+            {camera.state === 'running' && <button type="button" onClick={() => void camera.stop()} className="w-full p-3 font-bold hover:bg-zinc-800">Stop camera</button>}
+            {camera.state !== 'running' && <button type="button" disabled={camera.state !== 'idle' || scanning} onClick={() => void camera.start(scanTicket)} className="w-full p-4 font-bold hover:bg-zinc-800">{camera.state === 'stopping' ? 'Stopping camera…' : camera.state === 'starting' ? 'Starting camera…' : 'Start camera'}</button>}
           </div>
+          {camera.devices.length > 1 && <label className="mt-4 block text-sm text-zinc-300">Camera
+            <select value={camera.deviceId} disabled={camera.state === 'starting' || camera.state === 'stopping'} onChange={async event => {
+              const id = event.target.value;
+              camera.setDeviceId(id);
+              if (camera.state === 'running') { await camera.stop(); await camera.start(scanTicket, id); }
+            }} className="mt-1 block w-full rounded-lg border border-zinc-700 bg-zinc-900 p-2">
+              {camera.devices.map((device, i) => <option key={device.deviceId} value={device.deviceId}>{device.label || `Camera ${i + 1}`}</option>)}
+            </select></label>}
+          {camera.error && <p role="alert" className="mt-3 text-sm text-amber-300">{camera.error}</p>}
           <form onSubmit={event => {event.preventDefault(); void scanTicket(manualTicket);}} className="mt-4 flex flex-wrap gap-2">
             <input disabled={scanning || !!scanResult} aria-label="Ticket ID or QR URL" value={manualTicket} onChange={event => setManualTicket(event.target.value)} placeholder="Enter ticket ID if the camera is unavailable" required className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-900 p-3 text-sm" />
             <button disabled={scanning || !!scanResult} className="rounded-lg bg-ted-red px-4 py-3 font-bold disabled:opacity-50">Check in</button>
@@ -169,20 +174,6 @@ export default function Kiosk() {
           #kiosk-badge { display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 20mm; text-align: center; color: #111; background: white; }
           #kiosk-badge h1 { color: #e62b1e; font-size: 24pt; }
           #kiosk-badge h2 { font-size: 28pt; margin: 10mm 0; }
-        }
-        /* Overrides for html5-qrcode UI */
-        #kiosk-reader { border: none !important; }
-        #kiosk-reader img[alt="Info icon"] { display: none !important; }
-        #kiosk-reader__dashboard_section_csr span { color: white !important; font-family: 'Inter', sans-serif !important; }
-        #kiosk-reader__dashboard_section_swaplink { color: #e62b1e !important; text-decoration: none !important; margin-top: 10px; display: inline-block; }
-        #kiosk-reader button {
-          background: #e62b1e !important;
-          color: white !important;
-          border: none !important;
-          padding: 10px 20px !important;
-          border-radius: 8px !important;
-          font-weight: bold !important;
-          cursor: pointer !important;
         }
       `}</style>
     </div>

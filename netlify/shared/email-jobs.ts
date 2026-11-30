@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { sendSecureEmail, type SendEmailResult } from './email-utils';
+import { sendSecureEmail, type SendEmailResult, type SendEmailOptions } from './email-utils';
 import { newsletterUnsubscribeUrl } from './newsletter-preferences';
 import { escapeHtml, publicEmail } from './public-request';
 
@@ -93,9 +93,47 @@ export async function processEmailJob(db: SupabaseClient, job: EmailDeliveryJob,
   let startedSmtp = false;
   try {
     const { data: batch, error } = await db.from('email_delivery_batches').select('payload,requested_by,email_type').eq('id',job.batch_id).single();
-    if (error || (!batch?.payload && !job.payload)) throw new Error('Queued email content is unavailable.');
-    const payload = decryptEmailPayload((job.payload || batch.payload) as EncryptedEmailPayload,job.batch_id);
+    if (error || !batch) throw new Error('Queued email batch is unavailable.');
+    let payload: EmailJobPayload;
+    let attachments: SendEmailOptions['attachments'];
+    if (batch.email_type === 'BAE_PAID_TICKET') {
+      const { paidTicketEmail } = await import('./paid-ticket-email');
+      const message = await paidTicketEmail(db, job);
+      if (message) {
+        ({ payload, attachments } = message);
+      } else {
+        state = 'SKIPPED';
+        payload = { subject: 'Your TEDxAmman ticket', audience: 'ATTENDEE', html: '' };
+      }
+    } else {
+      if (!batch.payload && !job.payload) throw new Error('Queued email content is unavailable.');
+      payload = decryptEmailPayload((job.payload || batch.payload) as EncryptedEmailPayload, job.batch_id);
+    }
     const context = job.context && typeof job.context === 'object' ? job.context : {};
+    if(batch.email_type==='CURATION_OUTREACH'){
+      if(context.kind!=='CURATION_OUTREACH'||!context.requestId)throw new Error('Curation outreach context missing.');
+      const eligible=await db.rpc('curation_outreach_eligible',{p_job:job.id});if(eligible.error)throw new Error('Unable to verify reviewed Curation outreach.');if(eligible.data!==true)state='SKIPPED';
+    }
+    if(['CURATION_ACCOUNT_INVITE','CURATION_NOTIFICATION'].includes(batch.email_type)){
+      if(context.kind!==batch.email_type)throw new Error('Curation email context missing.');
+      const eligible=await db.rpc('curation_email_eligible',{p_job:job.id});if(eligible.error)throw new Error('Unable to verify current Curation email eligibility.');if(eligible.data!==true)state='SKIPPED';
+    }
+    if(batch.email_type==='PARTNERSHIP_EMAIL'){
+      if(context.kind!=='PARTNERSHIP_EMAIL'||!context.requestId)throw new Error('Partnership email context missing.');
+      const eligible=await db.rpc('partner_email_eligible',{p_job:job.id});if(eligible.error)throw new Error('Unable to verify partner email eligibility.');if(eligible.data!==true)state='SKIPPED';
+    }
+    if(batch.email_type==='SPONSORSHIP_ACCOUNT_INVITE'){
+      if(context.kind!=='SPONSORSHIP_ACCOUNT_INVITE'||!context.invitationId)throw new Error('Account invitation context missing.');
+      const eligible=await db.rpc('sponsor_invite_eligible',{p_id:context.invitationId});if(eligible.error)throw new Error('Unable to verify invitation eligibility.');if(eligible.data!==true)state='SKIPPED';
+    }
+    if(batch.email_type==='SPONSORSHIP_MEETING_INVITATION'){
+      if(context.kind!=='SPONSORSHIP_MEETING_INVITATION'||!context.operationId)throw new Error('Meeting invitation context missing.');
+      const eligible=await db.rpc('sponsor_calendar_invitation_eligible',{p_id:context.operationId,p_recipient:job.recipient});if(eligible.error)throw new Error('Unable to verify meeting invitation.');if(eligible.data!==true)state='SKIPPED';
+    }
+    if(batch.email_type==='SPONSORSHIP_NOTIFICATION'){
+      if(context.kind!=='SPONSORSHIP_NOTIFICATION'||!context.notificationId)throw new Error('Sponsorship notification context missing.');
+      const eligible=await db.rpc('sponsor_notification_eligible',{p_id:context.notificationId});if(eligible.error)throw new Error('Unable to verify sponsorship notification.');if(eligible.data!==true)state='SKIPPED';
+    }
     if (batch.email_type === 'SPONSOR_CALL_CONFIRMATION') {
       if (context.kind !== 'SPONSOR_CALL' || !context.requestId) throw new Error('Call-request eligibility context is missing.');
       const { data: request, error: requestError } = await db.from('sponsor_call_requests').select('email,confirmation_job_id').eq('id',String(context.requestId)).maybeSingle();
@@ -205,10 +243,19 @@ export async function processEmailJob(db: SupabaseClient, job: EmailDeliveryJob,
         try { return publicEmail(row.email) === job.recipient; } catch { return false; }
       })) state = 'SKIPPED';
     }
+    if(state!=='SKIPPED'&&batch.email_type==='PARTNERSHIP_EMAIL'){
+      const {partnerDeliveryAttachment}=await import('./partnership-email');
+      const attachment=await partnerDeliveryAttachment(db,job);
+      if(attachment)attachments=[attachment];else state='SKIPPED';
+    }
+    if(state!=='SKIPPED'&&batch.email_type==='CURATION_OUTREACH'){
+      const{curationOutreachAttachments}=await import('./curation-outreach');
+      attachments=await curationOutreachAttachments(db,job);
+    }
     if (state !== 'SKIPPED') {
       startedSmtp = true;
       const result = await send({ to: job.recipient, cc: payload.cc, bcc: payload.bcc, subject: payload.subject, html: payload.html, emailType: batch.email_type,
-        adminId: batch.requested_by, headers, retries: 1, smtpTimeoutMs: 4000, messageId: `<${job.id}@tedxamman.org>` });
+        adminId: batch.requested_by, headers, attachments, ...(batch.email_type==='CURATION_OUTREACH'?{from:'"TEDxAmman Curation" <communication@tedxamman.org>',replyTo:'communication@tedxamman.org'}:batch.email_type==='PARTNERSHIP_EMAIL'?{from:'"TEDxAmman Partnerships" <communication@tedxamman.org>',replyTo:'communication@tedxamman.org'}:{}), skipBcc:['BAE_PAID_TICKET','SPONSORSHIP_ACCOUNT_INVITE','SPONSORSHIP_MEETING_INVITATION','CURATION_ACCOUNT_INVITE','CURATION_NOTIFICATION','CURATION_OUTREACH'].includes(batch.email_type), retries: 1, smtpTimeoutMs: batch.email_type==='PARTNERSHIP_EMAIL'?30000:batch.email_type==='CURATION_OUTREACH'?15000:4000, messageId: `<${job.id}@tedxamman.org>` });
       state = deliveryOutcome(result);
       errorMessage = result.error;
     }

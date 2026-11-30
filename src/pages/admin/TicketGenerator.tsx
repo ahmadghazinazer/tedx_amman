@@ -269,8 +269,8 @@ export default function TicketGenerator() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs text-gray-400 mb-1 uppercase">Ticket Tier</label>
-                <select value={ticketType} onChange={(e) => { setTicketType(e.target.value); setDuplicateConfirmation(null); }} className="w-full bg-zinc-950 border border-zinc-800 rounded p-3 text-white outline-none focus:border-ted-red">
+                <label htmlFor="ticket-tier" className="block text-xs text-gray-400 mb-1 uppercase">Ticket Tier</label>
+                <select id="ticket-tier" value={ticketType} onChange={(e) => { setTicketType(e.target.value); setDuplicateConfirmation(null); }} className="w-full bg-zinc-950 border border-zinc-800 rounded p-3 text-white outline-none focus:border-ted-red">
                   {TICKET_TIERS.map(tier => (
                     <option key={tier.name} value={tier.name}>{tier.name} - {tier.price} JOD</option>
                   ))}
@@ -279,8 +279,8 @@ export default function TicketGenerator() {
 
               {['sponsor_allocation'].includes(issueType) && (
                 <div>
-                  <label className="block text-xs text-gray-400 mb-1 uppercase">Organization / Company Name</label>
-                  <input
+                  <label htmlFor="ticket-organization" className="block text-xs text-gray-400 mb-1 uppercase">Organization / Company Name</label>
+                  <input id="ticket-organization"
                     type="text" required value={organization} onChange={(e) => setOrganization(e.target.value)}
                     placeholder="e.g. Zain Jordan, Orange, USAID"
                     className="w-full bg-zinc-950 border border-zinc-800 rounded p-3 text-white outline-none focus:border-ted-red"
@@ -290,8 +290,8 @@ export default function TicketGenerator() {
 
               {['custom_price', 'invoice_only'].includes(issueType) && (
                 <div>
-                  <label className="block text-xs text-gray-400 mb-1 uppercase">Total Custom Price (JOD)</label>
-                  <input
+                  <label htmlFor="ticket-custom-price" className="block text-xs text-gray-400 mb-1 uppercase">Total Custom Price (JOD)</label>
+                  <input id="ticket-custom-price"
                     type="number" min="0" step="0.01" required value={customPrice} onChange={(e) => setCustomPrice(e.target.value)}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded p-3 text-white outline-none focus:border-ted-red font-mono text-lg"
                   />
@@ -302,8 +302,8 @@ export default function TicketGenerator() {
 
           {issueType !== 'invoice_only' && (
             <div className="mt-4 pt-4 border-t border-zinc-800">
-              <label className="block text-xs text-ted-red font-bold mb-2 uppercase">Required Admin Note / Reason</label>
-              <textarea
+              <label htmlFor="ticket-admin-note" className="block text-xs text-ted-red font-bold mb-2 uppercase">Required Admin Note / Reason</label>
+              <textarea id="ticket-admin-note"
                 required
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
@@ -331,8 +331,8 @@ export default function TicketGenerator() {
           {/* CSV Paste Area */}
           {showCsvPaste && (
             <div className="mb-4 p-4 bg-zinc-950 border border-zinc-800 rounded-lg">
-              <label className="block text-xs text-gray-400 mb-2 uppercase">Paste CSV Data (Name, Email, Phone, Age, Gender)</label>
-              <textarea
+              <label htmlFor="ticket-csv" className="block text-xs text-gray-400 mb-2 uppercase">Paste CSV Data (Name, Email, Phone, Age, Gender)</label>
+              <textarea id="ticket-csv"
                 value={csvText}
                 onChange={e => setCsvText(e.target.value)}
                 placeholder={"Ahmad Al-Nazer,ahmad@example.com,+962790000000,28,Male\nSara Ahmed,sara@example.com,+962791111111,25,Female"}
@@ -358,28 +358,28 @@ export default function TicketGenerator() {
                 )}
 
                 <div className="lg:col-span-2">
-                  <label className="block text-xs text-gray-500 mb-1">Full Name</label>
-                  <input type="text" required value={attendee.fullName} onChange={(e) => updateAttendee(index, 'fullName', e.target.value)} className="w-full bg-[#121212] border border-zinc-800 rounded p-2 text-white outline-none focus:border-ted-red" />
+                  <label htmlFor={`issue-attendee-name-${index}`} className="block text-xs text-gray-500 mb-1">Full Name<span className="sr-only"> for attendee {index+1}</span></label>
+                  <input id={`issue-attendee-name-${index}`} type="text" required value={attendee.fullName} onChange={(e) => updateAttendee(index, 'fullName', e.target.value)} className="w-full bg-[#121212] border border-zinc-800 rounded p-2 text-white outline-none focus:border-ted-red" />
                 </div>
 
                 <div className="lg:col-span-2">
-                  <label className="block text-xs text-gray-500 mb-1">Email</label>
-                  <input type="email" required value={attendee.email} onChange={(e) => updateAttendee(index, 'email', e.target.value)} className="w-full bg-[#121212] border border-zinc-800 rounded p-2 text-white outline-none focus:border-ted-red" />
+                  <label htmlFor={`issue-attendee-email-${index}`} className="block text-xs text-gray-500 mb-1">Email<span className="sr-only"> for attendee {index+1}</span></label>
+                  <input id={`issue-attendee-email-${index}`} type="email" required value={attendee.email} onChange={(e) => updateAttendee(index, 'email', e.target.value)} className="w-full bg-[#121212] border border-zinc-800 rounded p-2 text-white outline-none focus:border-ted-red" />
                 </div>
 
                 <div className="lg:col-span-2">
-                  <label className="block text-xs text-gray-500 mb-1">Phone Number</label>
-                  <input type="tel" required value={attendee.phoneNumber} onChange={(e) => updateAttendee(index, 'phoneNumber', e.target.value)} className="w-full bg-[#121212] border border-zinc-800 rounded p-2 text-white outline-none focus:border-ted-red" />
+                  <label htmlFor={`issue-attendee-phone-${index}`} className="block text-xs text-gray-500 mb-1">Phone Number<span className="sr-only"> for attendee {index+1}</span></label>
+                  <input id={`issue-attendee-phone-${index}`} type="tel" required value={attendee.phoneNumber} onChange={(e) => updateAttendee(index, 'phoneNumber', e.target.value)} className="w-full bg-[#121212] border border-zinc-800 rounded p-2 text-white outline-none focus:border-ted-red" />
                 </div>
 
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">Age</label>
-                  <input type="number" required min="12" value={attendee.age} onChange={(e) => updateAttendee(index, 'age', e.target.value)} className="w-full bg-[#121212] border border-zinc-800 rounded p-2 text-white outline-none focus:border-ted-red" />
+                  <label htmlFor={`issue-attendee-age-${index}`} className="block text-xs text-gray-500 mb-1">Age<span className="sr-only"> for attendee {index+1}</span></label>
+                  <input id={`issue-attendee-age-${index}`} type="number" required min="12" value={attendee.age} onChange={(e) => updateAttendee(index, 'age', e.target.value)} className="w-full bg-[#121212] border border-zinc-800 rounded p-2 text-white outline-none focus:border-ted-red" />
                 </div>
 
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">Gender</label>
-                  <select value={attendee.sex} onChange={(e) => updateAttendee(index, 'sex', e.target.value)} className="w-full bg-[#121212] border border-zinc-800 rounded p-2 text-white outline-none focus:border-ted-red">
+                  <label htmlFor={`issue-attendee-gender-${index}`} className="block text-xs text-gray-500 mb-1">Gender<span className="sr-only"> for attendee {index+1}</span></label>
+                  <select id={`issue-attendee-gender-${index}`} value={attendee.sex} onChange={(e) => updateAttendee(index, 'sex', e.target.value)} className="w-full bg-[#121212] border border-zinc-800 rounded p-2 text-white outline-none focus:border-ted-red">
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
                   </select>

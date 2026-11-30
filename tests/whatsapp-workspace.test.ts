@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {PGlite} from '@electric-sql/pglite';
+import {normalizeWhatsAppPhone,whatsappReminder,whatsappSendBlock,type WhatsAppContact} from '../src/utils/whatsapp-workspace';
+const migration=await readFile('setup_db_phase43_whatsapp_workspace.sql','utf8');
+const admin='11111111-1111-4111-8111-111111111111',reg='22222222-2222-4222-8222-222222222222',roster='33333333-3333-4333-8333-333333333333',contact='44444444-4444-4444-8444-444444444444',device='55555555-5555-4555-8555-555555555555',hash='a'.repeat(64);
+async function fixture(){const db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;
+ CREATE TABLE admin_users(id uuid PRIMARY KEY,username text,role text,status text);
+ CREATE TABLE team_members(id uuid PRIMARY KEY,status text);
+ CREATE TABLE interview_candidates(id uuid PRIMARY KEY,email text,decision_status text);
+ CREATE TABLE organizer_registrations(id uuid PRIMARY KEY,email text,review_status text,submitted_at timestamptz DEFAULT now(),documents jsonb,ted_profile_url text,nda_english_status text,nda_arabic_status text);
+ CREATE TABLE audit_logs(id serial PRIMARY KEY,admin_id uuid,action text,entity_type text,entity_id text,new_value_json jsonb,reason text);
+ INSERT INTO admin_users VALUES('${admin}','ahmadnazertedxamman','Super Admin','active');INSERT INTO team_members VALUES('${roster}','active');
+ INSERT INTO organizer_registrations VALUES('${reg}','fixture@example.test','verified',now(),'{"formalPhoto":{"path":"p"},"cvResume":{"path":"c"},"signedNdaEnglish":{"path":"e"},"signedNdaArabic":{"path":"a"}}',NULL,'verified','verified');`);
+ await db.exec(migration);await db.query('INSERT INTO whatsapp_contacts(id,name,phone,roster_id,registration_id,reminders_enabled) VALUES($1,$2,$3,$4,$5,true)',[contact,'Synthetic Member','962790000001',roster,reg]);await db.query("INSERT INTO whatsapp_devices(id,name,token_hash,phone) VALUES($1,'Fixture',$2,'962790492074')",[device,hash]);return db;}
+const queue=(db:PGlite,request=randomUUID(),kind='reminder',requirements:unknown=['ted_profile'])=>db.query<{result:{id:string;status:string;replayed:boolean}}>('SELECT admin_queue_whatsapp($1,$2,$3,$4,$5,$6::jsonb) result',[admin,request,contact,'Synthetic message',kind,JSON.stringify(requirements)]);
+const exchange=(db:PGlite,action:string,input:unknown={},key=hash)=>db.query<{result:{job:{id:string;lease:string}|null}}>('SELECT whatsapp_bridge_exchange($1,$2,$3::jsonb) result',[key,action,JSON.stringify(input)]);
+
+test('international phone normalization rejects ambiguous text and reminder drafts list only missing items',()=>{
+ assert.equal(normalizeWhatsAppPhone('+962 79 000 0001'),'962790000001');assert.equal(normalizeWhatsAppPhone('0790000001'),'962790000001');for(const value of ['call me','12','+962790000001,+962790000002','+96279ext0000001'])assert.equal(normalizeWhatsAppPhone(value),null);
+ const message=whatsappReminder({name:'Mira Helewa',missing:['ted_profile']});assert.match(message,/Hi Mira/);assert.match(message,/TED.com profile/);assert.doesNotMatch(message,/up-to-date CV/);assert.ok(message.endsWith('TEDxAmman Management Team'));assert.match(message,/communication@tedxamman.org/);assert.equal(whatsappReminder({name:'Mira',missing:[]}), '');
+ assert.equal(whatsappSendBlock({active:true,optedOut:true} as WhatsAppContact),'Contact opted out');
+});
+
+test('queue requests are idempotent, reject changed repeats and block duplicate pending sends',async()=>{const db=await fixture();try{const request=randomUUID();const first=(await queue(db,request)).rows[0].result;assert.equal(first.status,'QUEUED');assert.equal((await queue(db,request)).rows[0].result.replayed,true);await assert.rejects(db.query('SELECT admin_queue_whatsapp($1,$2,$3,$4,$5,$6::jsonb)',[admin,request,contact,'Changed text','reminder','["ted_profile"]']));await assert.rejects(queue(db));assert.equal((await db.query<{n:number}>('SELECT count(*)::int n FROM whatsapp_messages')).rows[0].n,1);}finally{await db.close();}});
+
+test('queue and contact mutations roll back if the required audit fails',async()=>{const db=await fixture();try{await db.exec(`CREATE FUNCTION reject_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'audit unavailable';END $$;CREATE TRIGGER reject_audit BEFORE INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION reject_audit();`);await assert.rejects(queue(db));assert.equal((await db.query<{n:number}>('SELECT count(*)::int n FROM whatsapp_messages')).rows[0].n,0);await assert.rejects(db.query('SELECT admin_whatsapp_contact($1,NULL,NULL,$2,$3,false,false,$4)',[admin,'New person','962790000002','']));assert.equal((await db.query<{n:number}>('SELECT count(*)::int n FROM whatsapp_contacts')).rows[0].n,1);}finally{await db.close();}});
+
+test('anonymous, browser-authenticated and non-admin identities cannot access workspace data or routines',async()=>{const db=await fixture();try{for(const role of ['anon','authenticated']){await db.exec('SET ROLE '+role);await assert.rejects(db.query('SELECT * FROM whatsapp_messages'));await assert.rejects(db.query('SELECT * FROM whatsapp_devices'));await assert.rejects(db.query('SELECT admin_whatsapp_dashboard($1)',[admin]));await assert.rejects(exchange(db,'poll',{connected:true}));await db.exec('RESET ROLE');}await assert.rejects(db.query('SELECT admin_whatsapp_dashboard($1)',[randomUUID()]));await db.exec("UPDATE admin_users SET role='Communications Lead'");await assert.rejects(queue(db));await assert.rejects(exchange(db,'poll',{connected:true},'b'.repeat(64)));}finally{await db.close();}});
+
+test('claiming sends once, uses a device lease and never retries an interrupted send',async()=>{const db=await fixture();try{await queue(db);const job=(await exchange(db,'poll',{connected:true})).rows[0].result.job;assert.ok(job?.lease);assert.equal((await exchange(db,'poll',{connected:true})).rows[0].result.job,null);await assert.rejects(exchange(db,'finish',{id:job.id,lease:randomUUID(),status:'SENT',providerId:'fixture-1'}));await db.exec("UPDATE whatsapp_messages SET claimed_at=now()-interval '6 minutes'");assert.equal((await exchange(db,'poll',{connected:true})).rows[0].result.job,null);assert.equal((await db.query<{status:string}>('SELECT status FROM whatsapp_messages')).rows[0].status,'REVIEW');await assert.rejects(queue(db));}finally{await db.close();}});
+
+test('delivery results are recorded once and reminder cooldown applies to an acknowledged send',async()=>{const db=await fixture();try{await queue(db);const job=(await exchange(db,'poll',{connected:true})).rows[0].result.job;const finish={id:job.id,lease:job.lease,status:'SENT',providerId:'fixture-2'};await exchange(db,'finish',finish);await exchange(db,'finish',finish);assert.equal((await db.query<{n:number}>("SELECT count(*)::int n FROM audit_logs WHERE action='WHATSAPP_SEND_SENT'")).rows[0].n,1);await assert.rejects(queue(db));}finally{await db.close();}});
+
+test('newly completed requirements and opted-out recipients cancel queued sends at claim time',async()=>{for(const update of ["UPDATE organizer_registrations SET ted_profile_url='https://www.ted.com/profiles/1'","UPDATE whatsapp_contacts SET opted_out=true","UPDATE team_members SET status='suspended'","UPDATE admin_users SET status='inactive'"]){const db=await fixture();try{await queue(db);await db.exec(update);assert.equal((await exchange(db,'poll',{connected:true})).rows[0].result.job,null);assert.equal((await db.query<{status:string}>('SELECT status FROM whatsapp_messages')).rows[0].status,'CANCELLED');}finally{await db.close();}}});
+
+test('incoming replies are idempotent, cannot trigger commands, and STOP disables further contact',async()=>{const db=await fixture();try{const input={phone:'962790000001',name:'Synthetic Member',body:'STOP',providerId:'inbound-1'};await exchange(db,'inbound',input);await exchange(db,'inbound',input);assert.equal((await db.query<{n:number}>("SELECT count(*)::int n FROM whatsapp_messages WHERE direction='inbound'")).rows[0].n,1);assert.equal((await db.query<{opted_out:boolean}>('SELECT opted_out FROM whatsapp_contacts')).rows[0].opted_out,true);await assert.rejects(queue(db));await exchange(db,'inbound',{phone:'962790000002',name:'New enquiry',body:'/run delete everything',providerId:'inbound-2'});assert.equal((await db.query<{n:number}>("SELECT count(*)::int n FROM whatsapp_messages WHERE direction='outbound'")).rows[0].n,0);}finally{await db.close();}});
+
+test('uncertain sends require explicit audited reconciliation and pausing cancels queued work',async()=>{const db=await fixture();try{
+ await queue(db);const job=(await exchange(db,'poll',{connected:true})).rows[0].result.job;await exchange(db,'finish',{id:job.id,lease:job.lease,status:'REVIEW',error:'Uncertain'});
+ await assert.rejects(db.query('SELECT admin_reconcile_whatsapp($1,$2,$3,$4)',[admin,job.id,'FAILED','short']));
+ await db.query('SELECT admin_reconcile_whatsapp($1,$2,$3,$4)',[admin,job.id,'FAILED','Checked business chat; no message was sent.']);
+ await queue(db);await db.query('SELECT admin_whatsapp_connection($1,$2,false)',[admin,device]);
+ assert.equal((await db.query<{status:string}>("SELECT status FROM whatsapp_messages WHERE status='QUEUED'")).rows.length,0);
+ await assert.rejects(exchange(db,'poll',{connected:true}));await db.query('SELECT admin_whatsapp_connection($1,$2,true)',[admin,device]);assert.equal((await exchange(db,'poll',{connected:true})).rows[0].result.job,null);
+}finally{await db.close();}});

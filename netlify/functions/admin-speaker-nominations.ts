@@ -25,11 +25,11 @@ export const handler: Handler = async event => {
     const admin = await verifyAdminRequest(
       event.headers.authorization || event.headers.Authorization,
       db,
-      event.httpMethod === 'GET' ? ['Super Admin', 'Content Manager', 'Read-only Viewer'] : ['Super Admin', 'Content Manager'], { pages: ['/admin/speakers'] });
+      event.httpMethod === 'GET' ? ['Super Admin', 'Content Manager', 'Read-only Viewer', 'Curation Team'] : ['Super Admin', 'Content Manager', 'Curation Team'], { pages: ['/admin/speakers'] });
     if (!['GET', 'PATCH'].includes(event.httpMethod)) return json(405, { error: 'Method not allowed.' });
 
     if (event.httpMethod === 'GET') {
-      const { data, error } = await db.from('speaker_nominations').select('*').order('created_at', { ascending: false }).limit(2000);
+      const { data, error } = await db.from('speaker_nominations').select('id,reference,edition_year,nominator_first_name,nominator_last_name,nominator_email,nominator_phone,is_self_nomination,nominee_first_name,nominee_last_name,nominee_email,nominee_phone,nominee_city,nominee_country,gender,nominee_bio,unique_idea,key_takeaway,categories,previous_speaking,video_links,article_links,cv_link,personal_connection,status,review_notes,confirmation_delivery_status,confirmation_sent_at,source,created_at,updated_at').order('created_at', { ascending: false }).limit(2000);
       if (error) return json(503, { error: 'Speaker nominations are not available. Apply the Phase 24 migration.' });
       const nominations = data || [];
       if (event.queryStringParameters?.export === 'csv') {
@@ -67,29 +67,14 @@ export const handler: Handler = async event => {
     const reviewNotes = clean(body.reviewNotes, 5000);
     if (!UUID.test(id) || !statuses.has(status)) return json(400, { error: 'Invalid nomination review update.' });
 
-    const { data: previous, error: previousError } = await db.from('speaker_nominations').select('*').eq('id', id).maybeSingle();
-    if (previousError) return json(503, { error: 'Speaker nominations are not available. Apply the Phase 24 migration.' });
-    if (!previous) return json(404, { error: 'Speaker nomination not found.' });
-    const { data, error } = await db.from('speaker_nominations').update({
-      status,
-      review_notes: reviewNotes || null,
-      reviewed_by_admin_id: admin.id,
-      reviewed_at: new Date().toISOString(),
-    }).eq('id', id).select('*').single();
-    if (error) return json(500, { error: 'Unable to update the nomination.' });
-    await db.from('audit_logs').insert({
-      admin_id: admin.id,
-      action: 'SPEAKER_NOMINATION_REVIEWED',
-      entity_type: 'SPEAKER_NOMINATION',
-      entity_id: id,
-      old_value_json: { status: previous.status, review_notes: previous.review_notes },
-      new_value_json: { status, review_notes: reviewNotes || null },
-      reason: reviewNotes || `Speaker nomination marked ${status} by ${admin.username}`,
-    });
-    return json(200, { nomination: data });
+    if (!UUID.test(String(body.requestKey || '')) || !body.expectedUpdatedAt || !Number.isFinite(Date.parse(String(body.expectedUpdatedAt)))) return json(400, { error: 'Refresh this nomination before saving.' });
+    const {data,error}=await db.rpc('admin_review_speaker_nomination',{p_admin:admin.id,p_request:body.requestKey,p_id:id,p_expected:body.expectedUpdatedAt,p_status:status,p_notes:reviewNotes});
+    if(error) return json(error.code==='42501'?403:error.code==='40001'?409:error.code==='P0002'?404:503,{error:error.code==='40001'?'This nomination changed. Refresh before reviewing again.':'The nomination review could not be saved.'});
+    return json(200,data);
+
   } catch (error) {
     if (error instanceof AdminAuthorizationError) return json(error.statusCode, { error: error.message });
-    console.error('Speaker nomination administration error', error);
+    console.error(JSON.stringify({event:'speaker_nomination_admin_unavailable'}));
     return json(500, { error: 'Unable to manage speaker nominations.' });
   }
 };

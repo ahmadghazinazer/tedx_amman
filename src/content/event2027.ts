@@ -1,4 +1,8 @@
 /** Approved announcement copy. Planned items must never be represented as confirmed. */
+const aftersDateTime = "Friday, 9 July 2027 at 7:00 PM (Amman time)";
+const aftersVenue = "one of Amman’s most luxurious hotels";
+const aftersDescription = `Join invited TEDxAmman speakers, VIP guests and partners for a gala at ${aftersVenue}. Over a gourmet dinner and live entertainment, there’s time to meet the speakers and exchange ideas before the conference.`;
+
 export const EVENT_2027 = {
   name: "TEDxAmman 2027",
   theme: "Beyond Why",
@@ -46,8 +50,10 @@ export const EVENT_2027 = {
   ],
   programme:
     "Idea-led talks by potential Jordanian, regional and international speakers; a dedicated YPS session; an innovation session; practical activations; and live musical and artistic performances. Speakers and performing artists remain subject to confirmation.",
-  afters:
-    "A proposed gala dinner featuring conversation, dining, networking and live entertainment. Inclusion and venue for 2027 remain subject to confirmation.",
+  aftersDateTime,
+  aftersDescription,
+  aftersTicket: `Your ticket includes admission to The Afters on ${aftersDateTime} at ${aftersVenue}.`,
+  afters: `The Afters is included exclusively with Networking Class + Luxury Dinner on ${aftersDateTime}. ${aftersDescription}`,
   impact:
     "Professional multi-camera recording, digital knowledge content and a post-event impact report. Eligible talks will be submitted through TED’s official publication process.",
 };

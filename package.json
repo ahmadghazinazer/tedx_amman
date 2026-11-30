@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run check:event-content && tsc -b && npm run check:functions && vite build",
+    "role-studio:voice": "tsx scripts/role-studio-elevenlabs.ts",
+    "build": "npm run check:event-content && tsc -b && npm run check:functions && vite build && node scripts/check-role-studio-bundle.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "check:functions": "tsc -p tsconfig.functions.json",
@@ -27,11 +28,12 @@
     "cloudflare:prepare-env": "node scripts/cloudflare/prepare-env.mjs",
     "cloudflare:verify-preview": "node scripts/cloudflare/verify-preview.mjs",
     "cloudflare:browser-preview": "node scripts/cloudflare/browser-preview.mjs",
-    "cloudflare:inventory": "node scripts/cloudflare/inventory-account.mjs"
+    "cloudflare:inventory": "node scripts/cloudflare/inventory-account.mjs",
+    "cloudflare:health": "node scripts/cloudflare/health.mjs",
+    "cloudflare:snapshot": "node scripts/cloudflare/snapshot-database.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",
-    "@imgly/background-removal": "^1.7.0",
     "@imgly/background-removal-data": "^1.4.5",
     "@netlify/functions": "^6.0.1",
     "@supabase/supabase-js": "^2.117.2",
@@ -44,6 +46,7 @@
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.49.0",
     "nodemailer": "^10.0.14",
+    "onnxruntime-web": "1.31.1",
     "pdfkit": "^0.19.1",
     "pngjs": "^7.0.0",
     "qrcode": "^1.5.4",
@@ -53,7 +56,8 @@
     "react-helmet-async": "^2.0.0",
     "react-icons": "^5.7.0",
     "react-router-dom": "^7.18.4",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
@@ -81,7 +85,7 @@
     "typescript": "^5.3.3",
     "typescript-eslint": "^8.71.0",
     "vite": "^6.2.0",
-    "wrangler": "4.149.0"
+    "wrangler": "4.153.0"
   },
   "overrides": {
     "exceljs": {

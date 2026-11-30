@@ -12,35 +12,34 @@ import { renderPurchasedTicketEmail } from '../netlify/shared/ticket-email-templ
 import { sponsorConferenceSnapshot } from '../netlify/shared/sponsor-outreach-email';
 import { emailPreviewSamples, sampleOrganizer, sampleTickets } from '../scripts/email-preview-samples';
 
-function assertFullEventBrief(html: string, text: string) {
+function assertCompactEventBrief(html: string, text: string) {
   const $ = load(html);
   assert.equal($('[data-tedx-event-details]').length, 1);
   assert.equal($('[data-tedx-footer]').length, 1);
   for (const value of [EVENT_2027.name, EVENT_2027.theme, EVENT_2027.plannedDate,
     EVENT_2027.location, EVENT_2027.expectedAttendance, EVENT_2027.introduction, EVENT_2027.description,
-    ...EVENT_2027.pillars.flatMap(p => [p.title, p.description]),
-    ...EVENT_2027.venues.flatMap(v => [v.name, v.description]),
-    EVENT_2027.programme, EVENT_2027.afters, EVENT_2027.impact]) {
+    ...EVENT_2027.pillars.flatMap(p => [p.title, p.description])]) {
     assert.ok($.text().includes(value), `HTML missing ${value}`);
     assert.ok(text.replace(/\s+/g, ' ').includes(value.replace(/\s+/g, ' ')), `Plain text missing ${value}`);
   }
+  assert.doesNotMatch($('[data-tedx-event-details]').text(), /Three planned spaces|The programme|The Afters|Content and lasting impact/);
   assert.doesNotMatch($.text(), /Theme To Be Announced|theme is being kept private|date-surprise campaign/);
 }
 
-test('all 23 rendered email variants carry the complete current event brief in HTML and plain text', () => {
+test('all rendered email variants carry the compact current event introduction in HTML and plain text', () => {
   for (const [name, raw] of Object.entries(emailPreviewSamples)) {
     const prepared = prepareEmailPresentation(raw, name);
-    assertFullEventBrief(prepared.html, prepared.text);
+    assertCompactEventBrief(prepared.html, prepared.text);
     assert.ok(Buffer.byteLength(prepared.html) < 90_000, `${name} risks clipping before the event brief`);
     assert.equal(load(prepared.html)('script,iframe,[onclick]').length, 0);
   }
 });
 
-test('a compact request still receives the full brief and repeated preparation refreshes saved marked content', () => {
+test('a compact request receives the shortened introduction and repeated preparation refreshes saved marked content', () => {
   const old = '<table data-tedx-event-details="true"><tr><td>Old compact brief</td></tr></table>';
   const first = prepareEmailPresentation(`<h1>Theme To Be Announced</h1>${old}${old}`, 'Update');
   const second = prepareEmailPresentation(first.html, 'Update');
-  assertFullEventBrief(second.html, second.text);
+  assertCompactEventBrief(second.html, second.text);
   assert.equal(load(second.html)('h1').text(), EVENT_2027.theme);
   assert.doesNotMatch(second.html, /Old compact brief/);
   assert.equal(eventDetailsEmail(false), eventDetailsEmail(true));
@@ -65,8 +64,11 @@ test('sponsor outreach uses announced settings rather than stale date-surprise o
   assert.equal(sponsorConferenceSnapshot.dateIsPrivate, false);
   const source = readFileSync(new URL('../netlify/functions/sponsor-outreach.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /siteRow|date_surprise_mode|theme_name/);
-  assert.match(source, /conferenceSnapshot: sponsorConferenceSnapshot/);
-  for (const email of ['a.alnazer@tedxamman.org','t.sarayji@tedxamman.org','sponsorship@tedxamman.org']) assert.ok(source.includes(email));
+  assert.match(source, /queuePartnershipEmail/);
+  assert.doesNotMatch(source, /sendMail|internalCcList|dudin@/);
+  const partnerSource=readFileSync(new URL('../netlify/shared/partnership-email.ts',import.meta.url),'utf8');
+  assert.match(partnerSource, /communication@tedxamman.org/);
+  assert.doesNotMatch(partnerSource, /date_surprise_mode|theme_name|2025.*conference date/);
 });
 
 test('legacy layout retains one aligned responsive footer, signed links and private QR references', () => {
@@ -101,7 +103,7 @@ test('the SMTP compile hook updates both HTML and stale text without changing re
   };
   await transport.sendMail({to:'guest@example.test',cc:[...TEAM_MEMBER_CC],subject:'Update',html:'<h1>Theme To Be Announced</h1>',text:'Outdated theme',attachments:[{filename:'sample.txt',content:'synthetic attachment'}]});
   transport.close();
-  assertFullEventBrief(captured.html, captured.text);
+  assertCompactEventBrief(captured.html, captured.text);
   assert.equal(captured.to,'guest@example.test');
   assert.deepEqual(captured.cc,[...TEAM_MEMBER_CC]);
   assert.equal(captured.attachments[0].filename,'sample.txt');

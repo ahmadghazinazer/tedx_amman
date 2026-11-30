@@ -207,6 +207,7 @@ const Home = () => {
               <iframe
                   loading="lazy"
                 src={toEmbeddableVideoUrl(settings.livestreamUrl)}
+                referrerPolicy="strict-origin"
                 title="TEDxAmman live stream"
                 className="w-full h-full border-0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -627,7 +628,7 @@ const Home = () => {
                   loading="lazy"
                   src={toEmbeddableVideoUrl(settings.tedGlobalIdeaSearchVideoUrl)}
                   title="TED Global Idea Search"
-                  referrerPolicy="strict-origin-when-cross-origin"
+                  referrerPolicy="strict-origin"
                   className="w-full aspect-video border-0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

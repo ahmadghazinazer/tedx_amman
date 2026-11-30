@@ -1,0 +1,4 @@
+.v2-call-audio { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .8rem; }
+.v2-call-audio button { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; border: 1px solid #916f60; border-radius: 2rem; padding: .45rem .8rem; color: #f9ded0; background: #302421; font-size: .85rem; font-weight: 600; }
+.v2-call-audio button:hover { border-color: #edb09b; background: #44302a; }
+.v2-call-audio span { font-size: .8rem; color: #ffc3ac; }

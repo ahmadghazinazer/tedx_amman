@@ -29,6 +29,7 @@ const DeadSea = lazy(() => import('./pages/DeadSea'));
 const ComingSoon = lazy(() => import('./pages/ComingSoon'));
 const Invitation = lazy(() => import('./pages/Invitation'));
 const OrganizerInvitation = lazy(() => import('./pages/OrganizerInvitation'));
+const RoleStudio = lazy(() => import('./pages/RoleStudio'));
 const InterviewInvitation = lazy(() => import('./pages/InterviewInvitation'));
 const Theme = lazy(() => import('./pages/Theme'));
 const Legacy2025 = lazy(() => import('./pages/Legacy2025'));
@@ -67,6 +68,12 @@ const ScheduleBuilder = lazy(() => import('./pages/admin/ScheduleBuilder'));
 const Webhooks = lazy(() => import('./pages/admin/Webhooks'));
 const SmtpSettings = lazy(() => import('./pages/admin/SmtpSettings'));
 const InterviewSlots = lazy(() => import('./pages/admin/InterviewSlots'));
+const SponsorshipWorkspace = lazy(() => import('./pages/admin/SponsorshipWorkspace'));
+const PartnerPresentation = lazy(() => import('./pages/admin/PartnerPresentation'));
+const SponsorAccountActivate = lazy(() => import('./pages/admin/SponsorAccountActivate'));
+const CurationWorkspace = lazy(() => import('./pages/admin/CurationWorkspace'));
+const CurationAccountActivate = lazy(() => import('./pages/admin/CurationAccountActivate'));
+const WhatsAppWorkspace = lazy(() => import('./pages/admin/WhatsAppWorkspace'));
 const TeamCommunications = lazy(() => import('./pages/admin/TeamCommunications'));
 const TeamOnboarding = lazy(() => import('./pages/admin/TeamOnboarding'));
 const NewsletterAdmin = lazy(() => import('./pages/admin/NewsletterAdmin'));
@@ -123,9 +130,12 @@ const AdminRoutes = () => (
   <AdminAuthProvider>
     <Suspense fallback={<PageLoader />}>
       <Routes>
+        <Route path="/admin/sponsorship/activate" element={<SponsorAccountActivate />} />
+        <Route path="/admin/curation/activate" element={<CurationAccountActivate />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin/reset-password" element={<AdminPasswordReset />} />
         <Route path="/admin/kiosk" element={<Kiosk />} />
+        <Route path="/admin/role-studio" element={<Navigate to="/admin/organizer-registrations?view=role-studio" replace />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Dashboard />} />
           <Route path="operations" element={<OperationsCentre />} />
@@ -149,6 +159,10 @@ const AdminRoutes = () => (
           <Route path="webhooks" element={<Webhooks />} />
           <Route path="invitations" element={<InvitationManagement />} />
           <Route path="interview-slots" element={<InterviewSlots />} />
+          <Route path="sponsorship" element={<SponsorshipWorkspace />} />
+          <Route path="partner-presentation" element={<PartnerPresentation />} />
+          <Route path="curation" element={<CurationWorkspace />} />
+          <Route path="whatsapp" element={<WhatsAppWorkspace />} />
           <Route path="team-communications" element={<TeamCommunications />} />
           <Route path="team-onboarding" element={<TeamOnboarding />} />
           <Route path="newsletter" element={<NewsletterAdmin />} />
@@ -166,6 +180,11 @@ const AdminRoutes = () => (
   </AdminAuthProvider>
 );
 
+function TeamAlias() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: '/ourteam', search, hash }} replace />;
+}
+
 const PublicRoutes = () => (
   <Routes>
     <Route path="/" element={<Home />} />
@@ -179,12 +198,13 @@ const PublicRoutes = () => (
     <Route path="/location" element={<Location />} />
     <Route path="/join-team" element={<JoinTeam />} />
     <Route path="/gathering" element={<Gathering />} />
+    <Route path="/tedx-workshop-registration" element={<Navigate to="/gathering" replace />} />
     <Route path="/faq" element={<FAQ />} />
     <Route path="/happynewyear" element={<HappyNewYear />} />
     <Route path="/legal" element={<Legal />} />
     <Route path="/ourteam" element={<OurTeam />} />
-    <Route path="/our-team" element={<Navigate to="/ourteam" replace />} />
-    <Route path="/team" element={<Navigate to="/ourteam" replace />} />
+    <Route path="/our-team" element={<TeamAlias />} />
+    <Route path="/team" element={<TeamAlias />} />
     <Route path="/publishtalk" element={<PublishTalk />} />
     <Route path="/nominate" element={<SpeakerNomination />} />
     <Route path="/deadsea" element={<DeadSea />} />
@@ -209,6 +229,13 @@ function AppContent() {
   const hideChrome = ['/coming-soon', '/invite', '/org-invite', '/interview', '/ai-agent', '/chat', '/ai', '/stage-display'].includes(location.pathname);
 
   if (isAdminRoute) return <><Helmet><meta name="robots" content="noindex, nofollow" /><title>Admin | TEDxAmman</title></Helmet><AdminRoutes /></>;
+
+  if (/^\/role-studio\/?$/i.test(location.pathname)) {
+    return <>
+      <Helmet><title>Private invitation | TEDxAmman</title><meta name="robots" content="noindex, nofollow" /></Helmet>
+      <Suspense fallback={<PageLoader />}><RoleStudio /></Suspense>
+    </>;
+  }
 
   if (settings.comingSoonMode) {
     return (
@@ -237,8 +264,9 @@ function AppContent() {
   return (
     <div className="min-h-screen bg-white text-ted-black">
       <ScrollToTop />
+      {!hideChrome && <a href="#main-content" className="public-skip-link">Skip to content</a>}
       {!hideChrome && <Navbar />}
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <Suspense fallback={<PageLoader />}>
           <PublicRoutes />
         </Suspense>

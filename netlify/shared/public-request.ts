@@ -7,9 +7,9 @@ export class PublicRequestError extends Error {
   constructor(message: string, public statusCode = 400) { super(message); }
 }
 
-export function parsePublicBody(event: Pick<HandlerEvent, 'body' | 'headers' | 'isBase64Encoded'>): Record<string, unknown> {
+export function parsePublicBody(event: Pick<HandlerEvent, 'body' | 'headers' | 'isBase64Encoded'>, maxBytes = 16_384): Record<string, unknown> {
   const raw = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : event.body || '';
-  if (Buffer.byteLength(raw) > 16_384) throw new PublicRequestError('Request is too large.', 413);
+  if (Buffer.byteLength(raw) > maxBytes) throw new PublicRequestError('Request is too large.', 413);
   try {
     const value = event.headers['content-type']?.includes('application/x-www-form-urlencoded')
       ? Object.fromEntries(new URLSearchParams(raw)) : JSON.parse(raw);
@@ -48,12 +48,12 @@ export function trustedClientIp(event: Pick<HandlerEvent, 'headers'>): string {
   return isIP(ip) ? ip : 'unknown';
 }
 
-export async function enforcePublicRateLimit(supabase: SupabaseClient, event: Pick<HandlerEvent, 'headers'>, endpoint: string, email?: string): Promise<void> {
+export async function enforcePublicRateLimit(supabase: SupabaseClient, event: Pick<HandlerEvent, 'headers'>, endpoint: string, email?: string, policy: {ip?: number; global?: number; identity?: number} = {}): Promise<void> {
   const secret = process.env.RATE_LIMIT_SECRET || process.env.JWT_SECRET;
   if (!secret) throw new PublicRequestError('This service is temporarily unavailable.', 503);
   const hash = (value: string) => crypto.createHmac('sha256', secret).update(value).digest('hex');
-  const limits: [string, number][] = [[`ip:${trustedClientIp(event)}`, 5], ['global', 100]];
-  if (email) limits.push([`email:${email}`, 3]);
+  const limits: [string, number][] = [[`ip:${trustedClientIp(event)}`, policy.ip ?? 5], ['global', policy.global ?? 100]];
+  if (email) limits.push([`email:${email}`, policy.identity ?? 3]);
   for (const [identity, limit] of limits) {
     const { data, error } = await supabase.rpc('consume_public_rate_limit', {
       p_key: hash(`${endpoint}:${identity}`), p_limit: limit, p_window_seconds: 900,

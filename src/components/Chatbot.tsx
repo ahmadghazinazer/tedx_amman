@@ -230,6 +230,15 @@ const Chatbot = ({ initiallyOpen = false }: { initiallyOpen?: boolean }) => {
     }
   ]);
   const [input, setInput] = useState('');
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const closeChat = () => {
+    setIsOpen(false);
+    launcherRef.current?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (isOpen) closeButtonRef.current?.focus({ preventScroll: true });
+  }, [isOpen]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -329,7 +338,8 @@ const Chatbot = ({ initiallyOpen = false }: { initiallyOpen?: boolean }) => {
         className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 sm:right-6 bg-ted-red text-white p-3.5 sm:p-4 rounded-full shadow-2xl z-50 flex items-center justify-center border-2 border-white/20 hover:shadow-red-600/40"
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.92 }}
-        onClick={() => setIsOpen(!isOpen)}
+        ref={launcherRef}
+        onClick={() => isOpen ? closeChat() : setIsOpen(true)}
         aria-label={isOpen ? 'Close TEDxAmman AI chat' : 'Open TEDxAmman AI chat'}
         aria-expanded={isOpen}
       >
@@ -349,6 +359,9 @@ const Chatbot = ({ initiallyOpen = false }: { initiallyOpen?: boolean }) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-3 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[400px] h-[min(540px,calc(100dvh-7.5rem-env(safe-area-inset-bottom)))] bg-white dark:bg-[#0e0e12] rounded-2xl shadow-2xl z-50 flex flex-col border border-gray-200 dark:border-white/10 overflow-hidden font-sans"
+            onKeyDown={event => {
+              if (event.key === 'Escape') { event.stopPropagation(); closeChat(); }
+            }}
             role="dialog"
             aria-label="TEDxAmman AI Chat Assistant"
           >
@@ -372,12 +385,14 @@ const Chatbot = ({ initiallyOpen = false }: { initiallyOpen?: boolean }) => {
                   to="/ai-agent"
                   onClick={() => setIsOpen(false)}
                   className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white transition-colors"
+                  aria-label="Open full-screen chat"
                   title="Open Fullscreen AI Agent"
                 >
                   <FiMaximize2 className="w-3.5 h-3.5" />
                 </Link>
                 <button
-                  onClick={() => setIsOpen(false)}
+                  ref={closeButtonRef}
+                  onClick={closeChat}
                   className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
                   aria-label="Close chat window"
                 >

@@ -5,23 +5,17 @@ import { Link } from 'react-router-dom';
 import { SEO } from '../components/SEO';
 import { getConferenceYear, useSiteSettings } from '../context/SiteSettingsContext';
 
-const ROLES = [
-  'Operations & Logistics',
-  'Marketing & Social Media',
-  'Speaker Hospitality',
-  'Technical & AV',
-  'Registration & Ushering',
-  'Sponsorship & Partnerships',
-  'Design & Creative',
-  'Other',
-];
+import {teamRoles as ROLES} from '../lib/application-forms';
+import {useApplicationIntake} from '../utils/use-application-intake';
+import {ticketBookingLink} from '../utils/ticket-link';
 
 const JoinTeam = () => {
   const { settings } = useSiteSettings();
   const conferenceYear = getConferenceYear(settings);
   const isOpen = settings.statusVolunteerApplications === 'OPEN';
 
-  const [formStatus, setFormStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const {status:formStatus,submit:handleSubmit,reference,error,focusStatus}=useApplicationIntake('team');
+  const ticketLink=ticketBookingLink(settings.statusTicketSales);
   const [form, setForm] = useState({
     firstName: '', lastName: '', email: '', phone: '',
     role: '', motivation: '', linkedin: '',
@@ -31,16 +25,6 @@ const JoinTeam = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
-  };
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (formStatus === 'submitting' || !isOpen) return;
-    setFormStatus('submitting');
-    const data = new URLSearchParams(new FormData(e.currentTarget) as any).toString();
-    fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: data })
-      .then(response => { if (!response.ok) throw new Error('Submission failed'); setFormStatus('success'); })
-      .catch(() => setFormStatus('error'));
   };
 
   return (
@@ -67,9 +51,7 @@ const JoinTeam = () => {
           </motion.div>
 
           <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.1 }}
+            initial={false}
             className="text-5xl md:text-7xl font-bold text-white mb-4 tracking-tight"
           >
             Join Our <span className="text-ted-red">Team</span>
@@ -98,7 +80,7 @@ const JoinTeam = () => {
               <AnimatePresence mode="wait">
                 {formStatus === 'success' ? (
                   <motion.div
-                    key="success"
+                    key="success" tabIndex={-1} ref={focusStatus} role="status"
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     className="text-center py-16 bg-green-50 rounded-3xl border border-green-200 shadow-lg"
@@ -106,7 +88,7 @@ const JoinTeam = () => {
                     <FiCheckCircle className="w-16 h-16 text-green-500 mx-auto mb-6" />
                     <h2 className="text-3xl font-bold text-gray-900 mb-3">Application Received!</h2>
                     <p className="text-gray-600 max-w-md mx-auto leading-relaxed">
-                      Thank you for your interest in joining the TEDxAmman {conferenceYear} team. We'll review your application and be in touch soon.
+                      Thank you for applying to join TEDxAmman {conferenceYear}. Your reference is <strong className="break-all">{reference}</strong>.
                     </p>
                     <Link
                       to="/"
@@ -129,18 +111,17 @@ const JoinTeam = () => {
                     <form
                       name="join-team"
                       method="POST"
-                      data-netlify="true"
                       onSubmit={handleSubmit}
                       className="space-y-6 bg-white rounded-3xl border border-gray-200 shadow-xl p-8 md:p-12"
                     >
-                      <input type="hidden" name="form-name" value="join-team" />
+
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-sm font-bold text-gray-700 mb-1.5">First Name *</label>
+                          <label htmlFor="team-firstName" className="block text-sm font-bold text-gray-700 mb-1.5">First Name *</label>
                           <input
                             type="text"
-                            name="firstName"
+                            id="team-firstName" name="firstName" maxLength={90}
                             required
                             value={form.firstName}
                             onChange={handleChange}
@@ -149,10 +130,10 @@ const JoinTeam = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-bold text-gray-700 mb-1.5">Last Name *</label>
+                          <label htmlFor="team-lastName" className="block text-sm font-bold text-gray-700 mb-1.5">Last Name *</label>
                           <input
                             type="text"
-                            name="lastName"
+                            id="team-lastName" name="lastName" maxLength={90}
                             required
                             value={form.lastName}
                             onChange={handleChange}
@@ -163,10 +144,10 @@ const JoinTeam = () => {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-1.5">Email Address *</label>
+                        <label htmlFor="team-email" className="block text-sm font-bold text-gray-700 mb-1.5">Email Address *</label>
                         <input
                           type="email"
-                          name="email"
+                          id="team-email" name="email" maxLength={254}
                           required
                           value={form.email}
                           onChange={handleChange}
@@ -176,10 +157,10 @@ const JoinTeam = () => {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-1.5">Phone Number</label>
+                        <label htmlFor="team-phone" className="block text-sm font-bold text-gray-700 mb-1.5">Phone Number</label>
                         <input
                           type="tel"
-                          name="phone"
+                          id="team-phone" name="phone" maxLength={40}
                           value={form.phone}
                           onChange={handleChange}
                           className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-ted-red/30 focus:border-ted-red text-gray-900 bg-gray-50 transition-all"
@@ -188,9 +169,9 @@ const JoinTeam = () => {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-1.5">Preferred Role *</label>
+                        <label htmlFor="team-role" className="block text-sm font-bold text-gray-700 mb-1.5">Preferred Role *</label>
                         <select
-                          name="role"
+                          id="team-role" name="role"
                           required
                           value={form.role}
                           onChange={handleChange}
@@ -202,10 +183,10 @@ const JoinTeam = () => {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-1.5">LinkedIn Profile (optional)</label>
+                        <label htmlFor="team-linkedin" className="block text-sm font-bold text-gray-700 mb-1.5">LinkedIn Profile (optional)</label>
                         <input
                           type="url"
-                          name="linkedin"
+                          id="team-linkedin" name="linkedin" maxLength={500}
                           value={form.linkedin}
                           onChange={handleChange}
                           className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-ted-red/30 focus:border-ted-red text-gray-900 bg-gray-50 transition-all"
@@ -214,11 +195,11 @@ const JoinTeam = () => {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-1.5">
+                        <label htmlFor="team-motivation" className="block text-sm font-bold text-gray-700 mb-1.5">
                           Why do you want to join the TEDxAmman team? *
                         </label>
                         <textarea
-                          name="motivation"
+                          id="team-motivation" name="motivation" maxLength={4000}
                           required
                           rows={5}
                           value={form.motivation}
@@ -229,9 +210,9 @@ const JoinTeam = () => {
                       </div>
 
                       {formStatus === 'error' && (
-                        <div className="flex items-center gap-2 text-red-600 bg-red-50 rounded-xl px-4 py-3 text-sm font-medium">
+                        <div ref={focusStatus} tabIndex={-1} role="alert" className="flex items-center gap-2 text-red-600 bg-red-50 rounded-xl px-4 py-3 text-sm font-medium">
                           <FiAlertCircle className="flex-shrink-0" />
-                          Something went wrong. Please email us directly at <a href={`mailto:${settings.contactEmail || 'contact@tedxamman.org'}`} className="underline">{settings.contactEmail || 'contact@tedxamman.org'}</a>
+                          {error} You can contact us at <a href={`mailto:${settings.contactEmail || 'contact@tedxamman.org'}`} className="underline">{settings.contactEmail || 'contact@tedxamman.org'}</a>
                         </div>
                       )}
 
@@ -319,7 +300,7 @@ const JoinTeam = () => {
                   <h3 className="text-3xl font-bold">Still Want to Be Part of TEDxAmman?</h3>
                 </div>
                 <p className="text-xl mb-6 leading-relaxed">
-                  Get your tickets and join 4,000+ attendees at the largest TEDx in MENA.
+                  Explore the seating options and get the latest booking information.
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center mb-8">
                   <div className="bg-white/10 rounded-lg p-4">
@@ -340,10 +321,10 @@ const JoinTeam = () => {
                 </div>
                 <div className="text-center">
                   <Link
-                    to="/tickets"
+                    to={ticketLink.href}
                     className="inline-flex items-center space-x-2 bg-white text-ted-red px-8 py-4 rounded-xl font-bold text-lg hover:bg-gray-100 transition-all duration-300 transform hover:scale-[1.02] shadow-lg"
                   >
-                    <span>Get Your Tickets Now</span>
+                    <span>{ticketLink.label}</span>
                     <FiArrowRight className="text-xl" />
                   </Link>
                 </div>

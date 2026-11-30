@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Shift playtest · Facilitator</title>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      max-width: 70rem;
+      padding: 1.25rem;
+      margin: auto;
+      font:
+        1rem/1.55 system-ui,
+        sans-serif;
+      background: #faf8f5;
+      color: #201c1b;
+    }
+    h1 {
+      margin-bottom: 0;
+    }
+    h2 {
+      margin: 0;
+    }
+    .session,
+    #phones {
+      border-top: 2px solid #c7352c;
+      margin-top: 2rem;
+      padding-top: 1rem;
+    }
+    button,
+    select {
+      font: inherit;
+      padding: 0.35rem 0.75rem;
+      margin: 0.5rem 0.5rem 0.5rem 0;
+    }
+    a {
+      color: #8b211a;
+    }
+    summary {
+      cursor: pointer;
+    }
+    li {
+      margin-bottom: 0.5rem;
+    }
+    small {
+      display: block;
+      font-size: 0.94em;
+      color: #4f4744;
+    }
+    audio,
+    video {
+      max-width: 100%;
+    }
+    #invites {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    #invites article {
+      display: grid;
+      padding: 0.5rem 1rem 1rem;
+      background: #fff;
+      text-align: center;
+    }
+    #invites img {
+      max-width: 100%;
+      width: 175px;
+    }
+    .metrics {
+      display: flex;
+      gap: 0.5rem 1.25rem;
+      flex-wrap: wrap;
+      padding: 0;
+      list-style: none;
+    }
+  </style>
+  <h1>Shift playtest</h1>
+  <p>Review each participant’s dispatches, decisions and handover.</p>
+  <details id="phones" hidden>
+    <summary>Phone invitations</summary>
+    <p>Give each participant a different code. Their phone and this computer must be on the same network.</p>
+    <label id="addressLabel" hidden
+      >Network address
+      <select id="address"></select
+    ></label>
+    <div id="invites"></div>
+  </details>
+  <button id="refresh">Refresh</button>
+  <button id="download" disabled>Export review JSON</button>
+  <main id="results" aria-live="polite"></main>
+  <script type="module">
+    const storageKey = 'pilotReview.eph';
+    const incoming = new URLSearchParams(location.hash.slice(1)).get('token');
+    const token = incoming || sessionStorage.getItem(storageKey);
+    if (incoming) {
+      sessionStorage.setItem(storageKey, incoming);
+      history.replaceState(null, '', location.pathname);
+    }
+    const root = document.querySelector('main');
+    const download = document.querySelector('#download');
+    let records = [];
+    function element(tag, text = '') {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      return node;
+    }
+    async function call(action, extra = {}) {
+      const response = await fetch('/.netlify/functions/role-studio', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action, ...extra }),
+        cache: 'no-store',
+      });
+      if (!response.ok) throw new Error('Private facilitator invitation required.');
+      return response.json();
+    }
+    async function invitations(address) {
+      const data = await call('shift-invitations', { address });
+      const phones = document.querySelector('#phones'),
+        picker = document.querySelector('#address');
+      if (!data.invites.length) {
+        phones.hidden = true;
+        return;
+      }
+      phones.hidden = false;
+      picker.replaceChildren(
+        ...data.addresses.map((item) => new Option(item, item, false, item === data.address)),
+      );
+      document.querySelector('#addressLabel').hidden = data.addresses.length < 2;
+      document.querySelector('#invites').replaceChildren(
+        ...data.invites.map((invite) => {
+          const card = element('article'),
+            link = element('a', invite.name),
+            img = element('img');
+          link.href = invite.url;
+          link.rel = 'noreferrer';
+          link.target = '_blank';
+          img.src = invite.qr;
+          img.alt = 'Invitation QR for ' + invite.name;
+          card.append(img, link);
+          return card;
+        }),
+      );
+    }
+    function addMedia(section, index, kind) {
+      const button = element('button', 'Open private ' + kind);
+      button.onclick = async () => {
+        try {
+          const data = await call('shift-review-media', { index, kind });
+          const media = element(kind === 'photo' ? 'img' : kind === 'handover' ? 'audio' : 'video');
+          media.src = data.src;
+          media.controls = true;
+          media.width = 220;
+          media.alt = 'Private roster badge';
+          section.append(media);
+          button.disabled = true;
+        } catch {
+          button.textContent = 'Media unavailable';
+        }
+      };
+      section.append(button);
+    }
+    function sessionPanel(record, index) {
+      const section = element('section');
+      section.className = 'session';
+      section.append(element('h2', record.name), element('p', record.status + ' · ' + record.variant));
+      const e = record.engagement;
+      const metrics = element('ul');
+      metrics.className = 'metrics';
+      const played = e.notesAvailable ? Math.round((100 * e.notesPlayed) / e.notesAvailable) + '%' : '—';
+      for (const text of [
+        'Listened or read ' + e.notesOpened + '/' + e.notesAvailable,
+        'Audio played ' + played + ' (' + e.notesPlayed + '/' + e.notesAvailable + ')',
+        'Transcripts read ' + e.transcriptsRead,
+        'Details caught ' + e.detailsCaught + '/' + e.detailsObserved,
+        'Pulse ' + (e.pulse == null ? 'pending' : e.pulse ? 'recalled' : 'missed'),
+        'Median time per moment ' +
+          (e.medianMomentMs == null ? '—' : (e.medianMomentMs / 1000).toFixed(1) + ' s'),
+      ])
+        metrics.append(element('li', text));
+      section.append(metrics, element('p', e.followUp));
+      if (e.attentionFlags.length)
+        section.append(
+          element('p', 'Quick replies before opening a note or transcript: ' + e.attentionFlags.join(', ')),
+        );
+      if (e.similarWork.length)
+        section.append(element('p', 'Review similar wording: ' + e.similarWork.join(', ')));
+      const details = element('details'),
+        list = element('ol');
+      details.append(element('summary', 'Decisions and work samples'));
+      for (const a of record.answers) {
+        const li = element('li', a.moment + ' · ' + a.move);
+        if (a.value != null)
+          li.append(element('small', typeof a.value === 'string' ? a.value : JSON.stringify(a.value)));
+        li.append(element('small', a.consequence));
+        if (Object.keys(a.evidence).length)
+          li.append(
+            element(
+              'small',
+              Object.entries(a.evidence)
+                .map(([k, v]) => k + ' ' + v)
+                .join(' · '),
+            ),
+          );
+        list.append(li);
+      }
+      details.append(list);
+      section.append(details);
+      for (const kind of record.availableMedia) addMedia(section, index, kind);
+      return section;
+    }
+    async function refresh() {
+      try {
+        records = (await call('shift-review')).records;
+        root.replaceChildren(...records.map(sessionPanel));
+        download.disabled = false;
+      } catch (error) {
+        root.textContent = error.message;
+        download.disabled = true;
+      }
+    }
+    document.querySelector('#address').onchange = (event) => invitations(event.target.value);
+    document.querySelector('#refresh').onclick = refresh;
+    download.onclick = () => {
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' }),
+      );
+      const link = element('a');
+      link.href = url;
+      link.download = 'shift-playtest-review.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    await refresh();
+    if (records.length) await invitations();
+  </script>
+</html>

@@ -1,3 +1,4 @@
+import InvitationSupport from '../components/InvitationSupport';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
@@ -369,6 +370,7 @@ export default function Invitation() {
                     className="mb-6 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center max-w-sm"
                   >
                     {tokenError}
+                    <InvitationSupport />
                   </motion.div>
                 )}
               </AnimatePresence>

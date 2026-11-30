@@ -22,7 +22,7 @@ interface TotpSettingsModalProps {
 }
 
 export default function TotpSettingsModal({ isOpen, onClose }: TotpSettingsModalProps) {
-  const { token } = useAdminAuth();
+  const { token, login, logout } = useAdminAuth();
   const [step, setStep] = useState<'loading' | 'status' | 'setup' | 'disable'>('loading');
   const [totpEnabled, setTotpEnabled] = useState(false);
   const [totpVerifiedAt, setTotpVerifiedAt] = useState<string | null>(null);
@@ -130,10 +130,12 @@ export default function TotpSettingsModal({ isOpen, onClose }: TotpSettingsModal
       });
       const data = await res.json();
       if (res.ok) {
+        if (!data.token || !data.user) { logout(); return; }
+        login(data.token,data.user);
         setSuccess('Two-Factor Authentication is now active!');
         setTotpEnabled(true);
+        setRemainingBackupCodes(backupCodes.length);
         setStep('status');
-        fetchStatus();
       } else {
         setError(data.error || 'Verification failed. Please check the code and try again.');
       }
@@ -172,7 +174,8 @@ export default function TotpSettingsModal({ isOpen, onClose }: TotpSettingsModal
         setTotpEnabled(false);
         setDisablePassword('');
         setStep('status');
-        fetchStatus();
+        onClose();
+        logout();
       } else {
         setError(data.error || 'Failed to disable 2FA');
       }

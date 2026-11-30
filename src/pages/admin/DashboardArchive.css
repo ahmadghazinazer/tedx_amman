@@ -1,0 +1,37 @@
+.p25-archive {
+  background: #100f0f;
+  color: #f7f5ef;
+}
+.p25-archive__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 12px clamp(16px, 3vw, 44px);
+  border-bottom: 1px solid #393635;
+}
+.p25-archive .p25-archive__header h2 {
+  margin: 0;
+  color: #f7f5ef;
+  font-size: clamp(1.05rem, 1.8vw, 1.4rem);
+  line-height: 1.2;
+  letter-spacing: -.03em;
+}
+.p25-archive__heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.p25-archive__tabs { display: flex; gap: 4px; }
+.p25-archive__tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 5px 13px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #c9c5c0;
+  font-size: .88rem;
+  font-weight: 650;
+}
+.p25-archive__tabs button[aria-selected="true"] { color: #23221e; background: #f4efe6; }
+.p25-archive__tabs button[aria-selected="false"]:hover { color: #fff; border-color: #625852; }

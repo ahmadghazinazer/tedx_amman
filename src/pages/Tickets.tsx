@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiMapPin, FiClock, FiCheck, FiInfo, FiPlus, FiMinus, FiMenu, FiX, FiZoomIn, FiMap } from 'react-icons/fi';
-import { supabase } from '../lib/supabase';
+import { motion } from 'framer-motion';
+import { FiCalendar, FiMapPin, FiClock, FiCheck, FiPlus, FiMinus, FiMap } from 'react-icons/fi';
 
 // Hero
 import venueMobile from '../assets/venue/roman-theatre-flickr-mobile.webp';
 import venueDesktop from '../assets/venue/roman-theatre-flickr-1920.webp';
 import venueDesktop4k from '../assets/venue/roman-theatre-flickr-3840.webp';
 import venueDesktopOriginal from '../assets/venue/roman-theatre-flickr-5472.webp';
+import galaRoom from '../assets/gallery/30.jpg?optimized';
 
 // Main Speakers
 import imgMotaz from '../../assets/motaz.jpg?optimized';
@@ -24,22 +24,18 @@ import imgParis from '../../assets/Paris.webp';
 import imgIbrahim from '../../assets/ibrahim.jpg?optimized';
 import imgTala from '../../assets/talakurd.webp';
 import imgSalah from '../../assets/salah.jpg?optimized';
-import imgTima from '../../assets/timashomali.jpg?optimized';
-import imgGaith from '../../assets/Gaith-3 BW 90 - Gaith Kawar.jpg?optimized';
 
 // Placeholders
 import SpeakerPopup from '../components/SpeakerPopup';
 import { AmbientVideo } from '../components/AmbientVideo';
+import { TicketPolicies } from '../components/TicketPolicies';
+import { TicketExperience2027 } from '../components/TicketExperience2027';
+import { TicketArchiveFilms } from '../components/TicketArchiveFilms';
+import { EVENT_2027 } from '../content/event2027';
 import { performances2025 } from '../content/performances2025';
+import { disposePaymentWidget, loadPaymentSdk, type UnifiedPayments } from '../utils/load-payment-sdk';
+import { seatingZones } from '../config/ticket-seating';
 import './Tickets.css';
-
-const ticketPreviewDescriptions: Record<string, string> = {
-  'Class C Maxima': 'Upper theatre seating, with a panoramic view of the stage and the city.',
-  'Class B Media': 'Middle theatre seating, at the heart of the audience.',
-  'Class A Prima': 'Premium middle seating, closer to the stage.',
-  'Orchestra Class (VIP)': 'Front and central orchestra seating for a closer perspective.',
-  'Networking Class + Luxury Dinner': 'Orchestra seating with a separate networking dinner at Signia by Hilton Amman.',
-};
 
 interface TalkInfo {
   title: string;
@@ -55,7 +51,7 @@ interface Speaker {
   title: string;
   image: string;
   isGlobal?: boolean;
-  description?: string;
+  description: string;
   website?: string;
   videoUrl?: string;
   talk?: TalkInfo;
@@ -146,11 +142,51 @@ const globalSpeakers: Speaker[] = [
 ];
 
 import { TICKET_TIERS } from '../config/tickets';
-import seatingMapImg from '../assets/TEDxAmmanstageseeting.webp';
+import TicketSeatingMap from '../components/TicketSeatingMap';
 import { SEO } from '../components/SEO';
 import { formatConferenceDate, getConferenceYear, is2027Edition, isPublishedSetting, useSiteSettings } from '../context/SiteSettingsContext';
 
 const allSpeakers = [...mainSpeakers, ...globalSpeakers];
+
+type LiveTicket = {name: string; status: string; remaining: number | null; available: boolean};
+type Availability = {salesOpen: boolean; cardPaymentsAvailable?: boolean; inventory: LiveTicket[]};
+type Attendee = {fullName: string; email: string; phoneNumber: string; age: string; sex: string};
+type OrderRequest = {
+  checkoutRequestId: string; ticketType: string; attendees: Attendee[]; sendMethod: 'individual' | 'buyer';
+  promoCodeId: string | null; paymentMethod: string; cliqAlias: string; deliveryAddress: string | null;
+  paymentSessionId: string | null;
+};
+type SignedConfirmation = {sessionId: string; signedResult: string};
+type UnresolvedOrder = {message: string; retry: OrderRequest | null; reference?: string; confirmation?: SignedConfirmation};
+const blankAttendee = (): Attendee => ({ fullName: '', email: '', phoneNumber: '', age: '', sex: 'Male' });
+const roundJod = (amount: number) => Math.round((amount + Number.EPSILON) * 1000) / 1000;
+const money = (amount: number) => `${roundJod(amount).toFixed(3)} JOD`;
+
+function bankOutcomeMessage(result: unknown) {
+  const reason = result && typeof result === 'object'
+    ? ('reason' in result ? result.reason : 'status' in result ? result.status : undefined)
+    : undefined;
+  switch (reason) {
+    case 'COMPLETE_AUTHENTICATION_CANCELED':
+    case 'COMPLETE_AUTHENTICATION_FAILED':
+      return '3D Secure authentication did not complete. Contact ticket support with your order reference.';
+    case 'DECLINED':
+    case 'CANCELLED':
+    case 'CANCELED':
+      return 'Checkout closed without a verified payment result. Keep your order reference and check with ticket support before paying again.';
+    default:
+      return 'Your reservation is saved. Keep your order reference and check with ticket support before paying again.';
+  }
+}
+
+// Keep only a non-secret reference for a buyer who reloads during checkout.
+const receiptKey = 'tedx-ticket-order-in-progress';
+function rememberReference(reference: string | null) {
+  try {
+    if (reference) sessionStorage.setItem(receiptKey, reference);
+    else sessionStorage.removeItem(receiptKey);
+  } catch { /* Checkout still works when browser storage is unavailable. */ }
+}
 
 export default function Tickets() {
   const { settings } = useSiteSettings();
@@ -160,60 +196,107 @@ export default function Tickets() {
   const isRomanTheatre = venuePublished && /roman\s+theat(?:re|er)/i.test(settings.venueName);
   const venueLabel = venuePublished ? settings.venueName : 'Venue To Be Announced';
   const themeLabel = settings.themeName;
-  const [inventory, setInventory] = useState<Array<{name: string; status: string; remaining: number | null; available: boolean}> | null>(null);
+  const [availability, setAvailability] = useState<Availability | null>(null);
+  const inventory = availability?.inventory;
   const [inventoryError, setInventoryError] = useState('');
   const [inventoryAttempt, setInventoryAttempt] = useState(0);
   useEffect(() => {
     if (settings.statusTicketSales !== 'OPEN') return;
     const controller = new AbortController();
-    setInventory(null); setInventoryError('');
+    setAvailability(null); setInventoryError('');
     fetch('/.netlify/functions/public-ticket-inventory', {signal: controller.signal})
       .then(async response => {
         const data = await response.json();
         if (!response.ok || typeof data.salesOpen !== 'boolean' || !Array.isArray(data.inventory)) throw new Error(data.error || 'Unable to verify ticket availability.');
-        if (!controller.signal.aborted) setInventory(data.salesOpen ? data.inventory : []);
+        if (!data.inventory.every((item: LiveTicket) => item && typeof item.name === 'string' && typeof item.status === 'string' && typeof item.available === 'boolean'
+          && (item.remaining === null || (Number.isSafeInteger(item.remaining) && item.remaining >= 0)))) throw new Error('Ticket availability could not be verified.');
+        if (!controller.signal.aborted) setAvailability(data);
       }).catch(error => { if (!controller.signal.aborted) setInventoryError(error instanceof Error ? error.message : 'Unable to verify ticket availability.'); });
     return () => controller.abort();
   }, [settings.statusTicketSales, inventoryAttempt]);
-  const ticketTiers = TICKET_TIERS.filter(tier => settings.statusTicketSales !== 'OPEN' || !inventory || inventory.some(item => item.name === tier.name))
+  const ticketTiers = TICKET_TIERS.filter(tier => settings.statusTicketSales !== 'OPEN' || (availability?.salesOpen && inventory?.some(item => item.name === tier.name)))
     .map(tier => {
       const live = inventory?.find(item => item.name === tier.name);
       return {...tier, isSoldOut: tier.isSoldOut || live?.status === 'sold_out' || live?.remaining === 0,
-        unavailable: settings.statusTicketSales === 'OPEN' && (!live?.available || live.status !== 'active')};
+        remaining: live?.remaining ?? null,
+        unavailable: settings.statusTicketSales === 'OPEN' && (!availability?.salesOpen || !live?.available || live.status !== 'active')};
     });
+  const salesStatus = settings.statusTicketSales;
+  const bookable = ticketTiers.filter(ticket => !ticket.isSoldOut && !ticket.unavailable);
+  const [viewedTicketName, setViewedTicketName] = useState('');
+  const previewTicket = ticketTiers.find(ticket => ticket.name === viewedTicketName)
+    ?? (salesStatus === 'OPEN' ? bookable[0] : undefined)
+    ?? ticketTiers[0];
+  const previewZone = previewTicket ? seatingZones[previewTicket.name] : undefined;
+  function ticketStatus(ticket: typeof ticketTiers[number]) {
+    if (salesStatus === 'COMING_SOON') return 'Tickets opening soon';
+    if (salesStatus === 'SOLD_OUT' || ticket.isSoldOut) return 'Sold out';
+    if (salesStatus === 'WAITLIST') return 'Waitlist open';
+    if (ticket.unavailable) return 'Unavailable';
+    return '';
+  }
+  const previewStatus = previewTicket ? ticketStatus(previewTicket) : '';
+  const signupAvailable = salesStatus === 'COMING_SOON' || salesStatus === 'WAITLIST';
+  const bookingMessage = salesStatus === 'COMING_SOON' ? ''
+    : salesStatus === 'WAITLIST' ? 'The ticket waitlist is open.'
+    : salesStatus === 'SOLD_OUT' ? 'Tickets are sold out.'
+    : inventoryError ? 'Live availability is temporarily unavailable.'
+    : !availability ? 'Checking live ticket availability…'
+    : !availability.salesOpen ? 'Ticket sales are currently closed.'
+    : !bookable.length ? 'No ticket classes are currently available.'
+    : `Tickets from ${Math.min(...bookable.map(ticket => ticket.price))} JOD per person, before fees.`;
   const [activeSlide, setActiveSlide] = useState(0);
-  const [selectedSpeaker, setSelectedSpeaker] = useState<any>(null);
+  const [selectedSpeaker, setSelectedSpeaker] = useState<Speaker | null>(null);
   const is2027 = is2027Edition(settings);
+  const doorsOpen = settings.doorsOpen?.trim() || '3:00 PM';
+  const eventEnds = settings.doorsClose?.trim() || '11:45 PM';
 
   // Checkout Modal State
-  const [purchasingTicket, setPurchasingTicket] = useState<any>(null);
+  const [purchasingTicket, setPurchasingTicket] = useState<typeof ticketTiers[number] | null>(null);
+  const checkoutRequestId = useRef('');
+  const [previousOrder, setPreviousOrder] = useState(() => {
+    try { return sessionStorage.getItem(receiptKey); } catch { return null; }
+  });
+  const activeAttempt = useRef(0);
+  const checkoutBusy = useRef(false);
+  const reservationInFlight = useRef(false);
+  const bankCompletionStarted = useRef(false);
+  const bankWidget = useRef<UnifiedPayments | null>(null);
+  const [unresolvedOrder, setUnresolvedOrder] = useState<UnresolvedOrder | null>(null);
+  const [receipt, setReceipt] = useState({ orderId: '', emailConfirmed: false });
+  const maxQuantity = Math.min(10, purchasingTicket?.remaining ?? 10);
+  const cardPaymentsAvailable = availability?.cardPaymentsAvailable === true;
+  const checkoutDialog = useRef<HTMLDivElement>(null);
+  const termsDialog = useRef<HTMLDialogElement>(null);
   const [quantity, setQuantity] = useState(1);
-  const [attendees, setAttendees] = useState<any[]>([
-    { fullName: '', email: '', phoneNumber: '', age: '', sex: 'Male' }
-  ]);
+  const [attendees, setAttendees] = useState<Attendee[]>(() => [blankAttendee()]);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showMapModal, setShowMapModal] = useState(false);
-  const mapDialogRef = useRef<HTMLDivElement>(null);
+  const mapDialogRef = useRef<HTMLDialogElement>(null);
+  const mapTrigger = useRef<HTMLButtonElement | null>(null);
+  function openSeatingMap(trigger: HTMLButtonElement) {
+    mapTrigger.current = trigger;
+    setShowMapModal(true);
+  }
   useEffect(() => {
-    if (!showMapModal) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    const closeButton = mapDialogRef.current?.querySelector<HTMLButtonElement>('button');
-    document.body.style.overflow = 'hidden';
-    closeButton?.focus();
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setShowMapModal(false);
-      // The close control is the only interactive element in this image dialog.
-      if (event.key === 'Tab') { event.preventDefault(); closeButton?.focus(); }
-    };
-    document.addEventListener('keydown', handleKey);
+    const dialog = showMapModal ? mapDialogRef.current : showTermsModal ? termsDialog.current : null;
+    if (!dialog) return;
+    const opener = showMapModal ? mapTrigger.current : document.activeElement;
+    dialog.showModal();
     return () => {
-      document.removeEventListener('keydown', handleKey);
-      document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
+      dialog.close();
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
     };
-  }, [showMapModal]);
+  }, [showMapModal, showTermsModal]);
+  useEffect(() => {
+    if (!purchasingTicket) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    checkoutDialog.current?.focus();
+    return () => { document.body.style.overflow = previousOverflow; opener?.focus(); };
+  }, [purchasingTicket]);
   const [sendMethod, setSendMethod] = useState<'individual' | 'buyer'>('individual');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [purchaseSuccess, setPurchaseSuccess] = useState(false);
@@ -232,9 +315,20 @@ export default function Tickets() {
 
   // Payment Gateway State
   const [showPaymentForm, setShowPaymentForm] = useState(false);
-  const [paymentSessionToken, setPaymentSessionToken] = useState<string | null>(null);
   const [isInitializingPayment, setIsInitializingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+
+  const checkoutFeedback = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (paymentError || purchaseSuccess || unresolvedOrder) checkoutFeedback.current?.focus();
+  }, [paymentError, purchaseSuccess, unresolvedOrder]);
+  useEffect(() => () => {
+    activeAttempt.current++;
+    if (!bankCompletionStarted.current) {
+      void disposePaymentWidget(bankWidget.current);
+      bankWidget.current = null;
+    }
+  }, []);
 
   // Service Charge Calculation
   const calculateServiceCharge = (baseCost: number, method: string) => {
@@ -260,7 +354,7 @@ export default function Tickets() {
       fee += cliqFee;
     }
 
-    return fee;
+    return roundJod(fee);
   };
 
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -293,27 +387,19 @@ export default function Tickets() {
     setActiveSlide(index);
   };
 
-  // Update attendees array when quantity changes
-  useEffect(() => {
-    if (quantity > attendees.length) {
-      const newAttendees = [...attendees];
-      for (let i = attendees.length; i < quantity; i++) {
-        newAttendees.push({ fullName: '', email: '', phoneNumber: '', age: '', sex: 'Male' });
-      }
-      setAttendees(newAttendees);
-    } else if (quantity < attendees.length) {
-      setAttendees(attendees.slice(0, quantity));
-    }
-  }, [quantity]);
+  const changeQuantity = (next: number) => {
+    if (next < 1 || next > maxQuantity) return;
+    setQuantity(next);
+    setAttendees(current => Array.from({length: next}, (_, index) => current[index] ?? blankAttendee()));
+  };
 
-  const updateAttendee = (index: number, field: string, value: string) => {
-    const updated = [...attendees];
-    updated[index] = { ...updated[index], [field]: value };
-    setAttendees(updated);
+  const updateAttendee = (index: number, field: keyof Attendee, value: string) => {
+    setAttendees(current => current.map((attendee, i) => i === index ? {...attendee, [field]: value} : attendee));
   };
 
   const validatePromoCode = async () => {
     if (!promoCodeInput.trim()) return;
+    const attempt = activeAttempt.current;
     setIsValidatingPromo(true);
     setPromoError('');
     try {
@@ -324,6 +410,7 @@ export default function Tickets() {
       });
 
       const data = await response.json();
+      if (activeAttempt.current !== attempt) return;
 
       if (!response.ok) {
         setPromoError(data.error || 'Invalid promo code.');
@@ -336,189 +423,247 @@ export default function Tickets() {
           code: data.code
         });
       }
-    } catch (e) {
-      setPromoError('Error validating code.');
+    } catch {
+      if (activeAttempt.current === attempt) setPromoError('Error validating code.');
     } finally {
-      setIsValidatingPromo(false);
+      if (activeAttempt.current === attempt) setIsValidatingPromo(false);
     }
   };
 
-  const handlePurchaseSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!agreedToTerms) return;
-
-    // Calculate Financials
-    const baseCost = purchasingTicket.price * quantity;
-    let discountAmount = 0;
-    if (appliedPromo) {
-      if (appliedPromo.type === 'percentage') {
-        discountAmount = baseCost * (appliedPromo.value / 100);
-      } else {
-        discountAmount = appliedPromo.value; // applied to the total order
-      }
-      if (discountAmount > baseCost) discountAmount = baseCost;
-    }
-
-    const serviceCharge = calculateServiceCharge(baseCost, paymentMethod);
-    const netTotal = baseCost - discountAmount + serviceCharge;
-
-    if (paymentMethod === 'cash_on_delivery') {
-      if (!deliveryAddress.trim() || deliveryAddress.trim().length < 15) {
-        setPaymentError('Please enter your full delivery address (minimum 15 characters).');
-        return;
-      }
-    }
-
-    if (paymentMethod === 'credit_card' || paymentMethod === 'apple_pay') {
-      initializeBankAlEtihad(netTotal);
+  const handlePurchaseSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!agreedToTerms || checkoutBusy.current || !purchasingTicket || unresolvedOrder || purchaseSuccess) return;
+    if (salesStatus !== 'OPEN' || !availability?.salesOpen) {
+      setPaymentError('Ticket sales have closed. Your order has not been submitted.');
       return;
     }
-
-    setIsSubmitting(true);
-
-    try {
-      await finalizePurchase(netTotal, baseCost, discountAmount, serviceCharge, null);
-    } catch (err) {
-      console.error(err);
-      setPaymentError('Network error. Please check your connection and try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
+    const gateway = paymentMethod === 'credit_card';
+    if (gateway && !cardPaymentsAvailable) return;
+    checkoutBusy.current = true;
+    setPaymentError(null);
+    const order: OrderRequest = {
+      checkoutRequestId: checkoutRequestId.current, ticketType: purchasingTicket.name, attendees,
+      sendMethod: quantity > 1 ? sendMethod : 'individual', promoCodeId: appliedPromo?.id || null,
+      paymentMethod, cliqAlias: paymentMethod === 'cliq' ? cliqAlias.trim() : '',
+      deliveryAddress: paymentMethod === 'cash_on_delivery' ? deliveryAddress.trim() : null,
+      paymentSessionId: null,
+    };
+    if (gateway) await initializeBankAlEtihad(order);
+    else await finalizePurchase(order);
   };
 
-  const loadPaymentSdk = (url: string, integrity: string): Promise<void> => {
-    return new Promise((resolve, reject) => {
-      if (document.querySelector(`script[src="${url}"]`)) return resolve();
-      const script = document.createElement("script");
-      script.src = url;
-      script.async = true;
-      if (integrity) {
-        script.integrity = integrity;
-        script.crossOrigin = "anonymous";
-      }
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Failed to load payment SDK"));
-      document.body.appendChild(script);
-    });
-  };
-
-  const initializeBankAlEtihad = async (netTotal: number) => {
+  const initializeBankAlEtihad = async (order: OrderRequest) => {
+    const attempt = ++activeAttempt.current;
+    let completingPayment = false;
+    let reference: string | undefined;
+    let widget: UnifiedPayments | null = null;
     setIsInitializingPayment(true);
     setShowPaymentForm(true);
-    setPaymentError(null);
     try {
       const response = await fetch('/.netlify/functions/create-payment-session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ticketType: purchasingTicket!.name,
-          quantity,
-          paymentMethod,
-          promoCodeId: appliedPromo?.id || null,
-          buyerEmail: attendees[0]?.email || ''
-        })
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ticketType: order.ticketType, quantity: order.attendees.length, paymentMethod: order.paymentMethod,
+          promoCodeId: order.promoCodeId, buyerEmail: order.attendees[0].email}),
       });
       const data = await response.json();
-
-      if (!response.ok) throw new Error(data.error || 'Failed to create payment session with Bank al Etihad');
-
-      // Store both the bank token and our internal session ID for verification
-      setPaymentSessionToken(data.token);
-      const serverSessionId = data.sessionId; // Our anti-fraud session ID
-
-      await loadPaymentSdk(data.clientLibrary, data.clientLibraryIntegrity);
-
-      // @ts-ignore
-      const accept = await Accept(data.token);
-      const up = await accept.unifiedPayments();
-
-      setIsInitializingPayment(false);
-
-      const transientToken = await up.show({
-        containers: { paymentSelection: "#baelab-payment-form" }
-      });
-
-      // Once the user completes the form and we get the transient token
-      const result = await up.complete(transientToken);
-
-      if (result.status === "COMPLETED") {
-        setIsSubmitting(true);
-        // Calculate financials again to pass to finalize
-        const baseCost = purchasingTicket!.price * quantity;
-        let discountAmount = 0;
-        if (appliedPromo) {
-          discountAmount = appliedPromo.type === 'percentage' ? baseCost * (appliedPromo.value / 100) : appliedPromo.value;
-          if (discountAmount > baseCost) discountAmount = baseCost;
-        }
-        const serviceCharge = calculateServiceCharge(baseCost, paymentMethod);
-
-        const verifiedPricing = data.pricing;
-        await finalizePurchase(
-          verifiedPricing?.totalCost ?? netTotal,
-          verifiedPricing?.baseCost ?? baseCost,
-          verifiedPricing?.discountAmount ?? discountAmount,
-          verifiedPricing?.serviceCharge ?? serviceCharge,
-          transientToken,
-          serverSessionId,
-        );
-      } else {
-        setPaymentError('Payment was declined. Please try again or use a different card.');
-        setShowPaymentForm(false);
+      if (activeAttempt.current !== attempt) return;
+      if (!response.ok) throw new Error(data.error || 'The payment session could not be opened.');
+      if (data.pricing?.currency !== 'JOD' || data.pricing.totalCost !== netTotalDisplay) {
+        setPaymentError('The bank quote has changed. Close checkout and refresh the page to review the latest total.');
+        return;
       }
-    } catch (err: any) {
-      console.error(err);
-      setPaymentError(err.message || 'Payment initialization failed. Please try again.');
-      setShowPaymentForm(false);
-    } finally {
+      reference = data.sessionId;
+      const Accept = await loadPaymentSdk(data.clientLibrary, data.clientLibraryIntegrity);
+      if (activeAttempt.current !== attempt) return;
+      const accept = await Accept(data.token);
+      widget = await accept.unifiedPayments();
+      if (activeAttempt.current !== attempt) {
+        void disposePaymentWidget(widget);
+        return;
+      }
+      bankWidget.current = widget;
       setIsInitializingPayment(false);
-      setIsSubmitting(false);
+      const transientToken = await widget.show({containers: {paymentSelection: '#baelab-payment-form'}});
+      if (activeAttempt.current !== attempt) return;
+      reservationInFlight.current = true;
+      const reservation = await finalizePurchase({...order, paymentSessionId: data.sessionId}, false, true);
+      if (!reservation || activeAttempt.current !== attempt) return;
+      reference = reservation.orderId;
+      if (bankCompletionStarted.current || reservation.replayed !== false) {
+        setUnresolvedOrder({message: 'Your order is already on record. Give ticket support the order reference to check its payment status before paying again.', reference, retry: null});
+        return;
+      }
+      bankCompletionStarted.current = true;
+      completingPayment = true;
+      const result = await widget.complete(transientToken);
+      if (typeof result === 'string' && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(result)) {
+        await confirmBankPayment({ sessionId: data.sessionId, signedResult: result }, reservation.orderId, attempt);
+      } else if (activeAttempt.current === attempt) {
+        setUnresolvedOrder({ message: bankOutcomeMessage(result), reference, retry: null });
+      }
+    } catch (error) {
+      if (activeAttempt.current !== attempt) return;
+      if (completingPayment) {
+        setUnresolvedOrder({message: bankOutcomeMessage(error), reference, retry: null});
+      } else {
+        setPaymentError('The bank checkout could not open or was closed. Check your connection or choose another payment method.');
+      }
+    } finally {
+      if (widget && bankWidget.current === widget) {
+        void disposePaymentWidget(widget);
+        bankWidget.current = null;
+      }
+      if (activeAttempt.current === attempt) {
+        reservationInFlight.current = false;
+        checkoutBusy.current = false;
+        setIsInitializingPayment(false);
+        setShowPaymentForm(false);
+        setIsSubmitting(false);
+      }
     }
   };
 
-  const finalizePurchase = async (netTotal: number, baseCost: number, discountAmount: number, serviceCharge: number, transientToken: any, sessionId?: string) => {
-    const response = await fetch('/.netlify/functions/purchase-ticket', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ticketType: purchasingTicket!.name,
-        attendees: attendees,
-        sendMethod: quantity > 1 ? sendMethod : 'individual',
-        baseCost: baseCost,
-        promoCodeId: appliedPromo?.id || null,
-        discountAmount: discountAmount,
-        serviceCharge: serviceCharge,
-        totalCost: netTotal,
-        paymentMethod: paymentMethod,
-        cliqAlias: cliqAlias,
-        paymentToken: transientToken,
-        paymentSessionId: sessionId || null,
-        deliveryAddress: paymentMethod === 'cash_on_delivery' ? deliveryAddress : null
-      })
-    });
-
-    if (response.ok) {
-      const result = await response.json();
-      setPurchasePaymentStatus(result.paymentStatus === 'PAID' ? 'PAID' : 'PENDING');
-      setPurchaseSuccess(true);
-      setShowPaymentForm(false);
-    } else {
-      setPaymentError('Failed to process tickets. Please try again or contact support.');
+  const confirmBankPayment = async (confirmation: SignedConfirmation, reference: string, attempt: number) => {
+    checkoutBusy.current = true;
+    setIsSubmitting(true);
+    try {
+      const body = JSON.stringify(confirmation);
+      // Fetch keepalive and the confirmation endpoint both limit the body to 64 KiB.
+      if (new Blob([body]).size > 65_536) {
+        if (activeAttempt.current === attempt) {
+          setUnresolvedOrder({message: bankOutcomeMessage(null), reference, retry: null});
+        }
+        return;
+      }
+      const response = await fetch('/.netlify/functions/confirm-payment-result', {
+        method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, keepalive: true,
+      });
+      if (activeAttempt.current !== attempt) return;
+      if (response.status === 429 || response.status >= 500) throw new Error('Confirmation temporarily unavailable');
+      if (response.ok) {
+        const { paymentStatus } = await response.json();
+        if (activeAttempt.current !== attempt) return;
+        if (paymentStatus === 'PAID' || paymentStatus === 'PENDING') {
+          setPurchasePaymentStatus(paymentStatus);
+          setUnresolvedOrder(null);
+          setPurchaseSuccess(true);
+          return;
+        }
+        if (paymentStatus === 'DECLINED') {
+          setUnresolvedOrder({ message: 'The bank declined this payment. Contact ticket support with your order reference if you need help.', reference, retry: null });
+          return;
+        }
+      }
+      setUnresolvedOrder({ message: bankOutcomeMessage(null), reference, retry: null });
+    } catch {
+      if (activeAttempt.current === attempt) {
+        setUnresolvedOrder({ message: 'Your reservation is saved. Check the bank confirmation again using the same payment.', reference, retry: null, confirmation });
+      }
+    } finally {
+      if (activeAttempt.current === attempt) {
+        checkoutBusy.current = false;
+        setIsSubmitting(false);
+      }
     }
+  };
+
+  const finalizePurchase = async (order: OrderRequest, retrying = false, forBankCompletion = false) => {
+    setIsSubmitting(true);
+    checkoutBusy.current = true;
+    rememberReference(order.checkoutRequestId);
+    try {
+      const response = await fetch('/.netlify/functions/purchase-ticket', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(order),
+      });
+      const result = await response.json();
+      if (!response.ok && response.status >= 400 && response.status < 500 && !retrying) {
+        rememberReference(null);
+        setPaymentError(result.error || 'Review your booking details and try again.');
+        return;
+      }
+      if (!response.ok || result.success !== true || typeof result.orderId !== 'string' || !result.orderId) {
+        throw new Error('Unconfirmed order');
+      }
+      rememberReference(result.orderId);
+      setReceipt({orderId: result.orderId, emailConfirmed: result.confirmationEmailStatus === 'sent'});
+      setPurchasePaymentStatus(result.paymentStatus === 'PAID' ? 'PAID' : 'PENDING');
+      setUnresolvedOrder(null);
+      if (forBankCompletion) return {orderId: result.orderId as string, replayed: result.replayed};
+      if (order.paymentSessionId) {
+        setUnresolvedOrder({message: 'Your order is saved. Give ticket support this order reference to check the payment status before paying again.', reference: result.orderId, retry: null});
+      } else {
+        setPurchaseSuccess(true);
+      }
+    } catch {
+      setUnresolvedOrder({
+        message: order.paymentSessionId
+          ? 'We could not confirm your reservation. Check the same order again before starting another payment.'
+          : 'We could not confirm whether your order was saved. Check the same order again to retrieve its reference.',
+        reference: order.checkoutRequestId, retry: order,
+      });
+    } finally {
+      if (!forBankCompletion) {
+        checkoutBusy.current = false;
+        setIsSubmitting(false);
+        setShowPaymentForm(false);
+      }
+    }
+  };
+
+  const cancelGateway = () => {
+    if (reservationInFlight.current || bankCompletionStarted.current) return;
+    activeAttempt.current++;
+    void disposePaymentWidget(bankWidget.current);
+    bankWidget.current = null;
+    checkoutBusy.current = false;
+    setIsInitializingPayment(false);
+    setShowPaymentForm(false);
   };
 
   const resetModal = () => {
+    if (checkoutBusy.current) return;
+    activeAttempt.current++;
+    if (unresolvedOrder) {
+      setPreviousOrder(unresolvedOrder.reference ?? checkoutRequestId.current);
+    } else if (purchaseSuccess && bankCompletionStarted.current && purchasePaymentStatus === 'PENDING') {
+      setPreviousOrder(receipt.orderId);
+    } else {
+      rememberReference(null);
+    }
+    bankCompletionStarted.current = false;
     setPurchasingTicket(null);
     setPurchaseSuccess(false);
+    setUnresolvedOrder(null);
+    setReceipt({orderId: '', emailConfirmed: false});
     setPurchasePaymentStatus('PENDING');
     setQuantity(1);
-    setAttendees([{ fullName: '', email: '', phoneNumber: '', age: '', sex: 'Male' }]);
+    setAttendees([blankAttendee()]);
     setAgreedToTerms(false);
+    setShowTermsModal(false);
     setPromoCodeInput('');
     setAppliedPromo(null);
     setPromoError('');
+    setIsValidatingPromo(false);
     setSendMethod('individual');
     setPaymentError(null);
+    setCliqAlias('');
     setDeliveryAddress('');
+  };
+
+  const handleCheckoutKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    // The bank controls focus inside its hosted payment and authentication frames.
+    if (showPaymentForm || showTermsModal || showMapModal) return;
+    if (event.key === 'Escape') { event.preventDefault(); resetModal(); return; }
+    if (event.key !== 'Tab') return;
+    const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]'
+    )).filter(element => element.getClientRects().length > 0);
+    const first = controls[0], last = controls[controls.length - 1];
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === checkoutDialog.current || document.activeElement === checkoutFeedback.current)) {
+      event.preventDefault(); last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault(); first?.focus();
+    }
   };
 
   // Calculate net total for display in modal
@@ -532,12 +677,12 @@ export default function Tickets() {
       if (discountDisplay > baseCostDisplay) discountDisplay = baseCostDisplay;
     }
     const serviceChargeDisplay = calculateServiceCharge(baseCostDisplay, paymentMethod);
-    netTotalDisplay = Math.max(0, baseCostDisplay - discountDisplay + serviceChargeDisplay);
+    netTotalDisplay = roundJod(Math.max(0, baseCostDisplay - roundJod(discountDisplay) + serviceChargeDisplay));
   }
 
   return (
     <>
-      <SEO title={`Get Tickets - TEDxAmman ${conferenceYear}`} description={`Purchase tickets for TEDxAmman ${conferenceYear}. Multiple tiers are available, including VIP and networking packages.`} />
+      <SEO title={`Get Tickets - TEDxAmman ${conferenceYear}`} description={`Explore TEDxAmman ${conferenceYear} ticket options, booking availability, seating and entry information in Amman.`} />
       <div className="tickets-page min-h-screen font-sans text-gray-100 overflow-x-hidden">
 
         <section className="tickets-hero" aria-labelledby="tickets-heading">
@@ -548,104 +693,113 @@ export default function Tickets() {
             </picture>
           </div>
           <div className="tickets-shell tickets-hero__content">
-            <p className="tickets-eyebrow">TEDxAmman {conferenceYear} / Tickets</p>
-            <h1 id="tickets-heading">Be in the room.<br /><span>{is2027 ? 'Go beyond.' : 'Share the moment.'}</span></h1>
-            <p className="tickets-hero__theme">{themeLabel}</p>
-            <p className="tickets-hero__intro">Ideas that move you. People who inspire you.<br />One shared experience in the heart of Amman.</p>
+            <p className="tickets-eyebrow tickets-hero__edition">TEDxAmman {conferenceYear}{themeLabel && <span>{themeLabel}</span>}</p>
+            <h1 id="tickets-heading">{salesStatus === 'COMING_SOON'
+              ? <>Tickets will be <br /><span>available soon.</span></>
+              : <>Be in the room.<br /><span>{is2027 ? 'Go beyond.' : 'Share the moment.'}</span></>}</h1>
+            {bookingMessage && <p className="tickets-hero__intro" aria-live="polite">{bookingMessage}</p>}
             <div className="tickets-hero__actions">
-              <a href="#ticket-packages" className="ted-action"><span className="ted-action-label">Explore tickets</span><span aria-hidden="true">↗</span></a>
-              <a href={settings.statusTicketSales === 'COMING_SOON' || settings.statusTicketSales === 'WAITLIST' ? '/about#waitlist' : '#terms'} className="tickets-text-link">{settings.statusTicketSales === 'COMING_SOON' || settings.statusTicketSales === 'WAITLIST' ? 'Be first to hear' : 'Before you book'}<span aria-hidden="true">↗</span></a>
+              <a href={signupAvailable ? '/about#waitlist' : '#ticket-packages'} className="tickets-hero__primary">{signupAvailable ? (salesStatus === 'WAITLIST' ? 'Join the waitlist' : 'Get ticket updates') : salesStatus === 'OPEN' && availability?.salesOpen && bookable.length ? 'Choose tickets' : 'View ticket options'}<span aria-hidden="true">{signupAvailable ? '↗' : '↓'}</span></a>
+              <a href={signupAvailable ? '#ticket-packages' : isRomanTheatre ? '#ticket-seating-plan' : '#ticket-venue'} className="tickets-text-link">{signupAvailable ? 'Explore seating' : 'View seating'}<span aria-hidden="true">↓</span></a>
             </div>
             <div className="tickets-hero__details">
-              <div><span className="tickets-detail-label">The date</span><p>{conferenceDateLabel}</p></div>
-              <div><span className="tickets-detail-label">The setting</span><a href="#ticket-venue">{venueLabel}<span aria-hidden="true">↘</span></a></div>
-              <div><span className="tickets-detail-label">The programme</span><a href="/schedule">Schedule to be announced<span aria-hidden="true">↗</span></a></div>
+              <div><span className="tickets-detail-label"><FiCalendar aria-hidden="true" />Conference date</span><p>{conferenceDateLabel}</p></div>
+              {is2027 ? <div><span className="tickets-detail-label"><FiClock aria-hidden="true" />Hours · Amman time</span><a href="#ticket-day"><span className="tickets-hour">{doorsOpen}</span> – <span className="tickets-hour">{eventEnds}</span><span aria-hidden="true">↓</span></a></div>
+                : <div><span className="tickets-detail-label"><FiClock aria-hidden="true" />Programme</span><a href="/schedule">View the schedule<span aria-hidden="true">↗</span></a></div>}
+              <div><span className="tickets-detail-label"><FiMapPin aria-hidden="true" />Venue</span><a href="#ticket-venue">{venueLabel}<span aria-hidden="true">↓</span></a></div>
             </div>
-          </div>
-        </section>
-
-        <section className="tickets-networking">
-          <div className="tickets-shell tickets-networking__inner">
-            <div><p className="tickets-eyebrow">The networking experience</p><h2>Beyond the stage.</h2></div>
-            <div><p>A separate networking dinner at <strong>Signia by Hilton Amman</strong>, for Networking Class ticket holders. The dinner date and time will be shared directly with guests.</p><a href="#ticket-packages" className="tickets-text-link">Explore the networking package<span aria-hidden="true">↘</span></a></div>
           </div>
         </section>
 
         {/* ─── Ticket Packages ─── */}
-        <section className="tickets-packages" id="ticket-packages">
+        <section className="tickets-packages" id="ticket-packages" aria-labelledby="ticket-options-title">
           <div className="tickets-shell">
             <div className="tickets-section-heading">
-              <div><p className="tickets-eyebrow">Find your perspective</p><h2>Your place.<br /><span>Your experience.</span></h2></div>
-              <p>{settings.statusTicketSales === 'COMING_SOON' ? 'Explore the ticket categories. Prices and package inclusions will be published when booking opens.' : 'Choose your seating category and experience. Check availability below before reserving your place.'}</p>
+              <div><p className="tickets-eyebrow">Tickets &amp; seating</p><h2 id="ticket-options-title">{salesStatus === 'COMING_SOON' ? 'Preview the ' : 'Choose your '}<span>{salesStatus === 'COMING_SOON' ? 'seating.' : 'section.'}</span></h2></div>
+              <p>{salesStatus === 'COMING_SOON' ? 'Compare seats, prices and what each class includes. Prices are per person in Jordanian dinars, before booking fees.'
+                : salesStatus === 'WAITLIST' ? 'Explore the seating categories and join the waitlist for booking updates.'
+                : salesStatus === 'SOLD_OUT' ? 'All tickets for this edition have sold out.'
+                : 'Choose a seating category. Prices are per person in Jordanian dinars. You can review the fees for each payment method before placing your order.'}</p>
             </div>
-
-            <div className="tickets-options">
-              {inventoryError && <div role="alert" className="rounded-xl border border-red-500/30 p-4 text-red-300">{inventoryError} <button type="button" onClick={() => setInventoryAttempt(value => value + 1)} className="ml-3 underline">Retry availability</button></div>}
-              {settings.statusTicketSales === 'OPEN' && inventory?.length === 0 && <p className="text-center text-zinc-400">No ticket classes are currently available. Please check back soon.</p>}
-              {ticketTiers.map((ticket, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1, duration: 0.5 }}
-                  className="tickets-option"
-                >
-                  {/* Left side: Content */}
-                  <div className="tickets-option__copy">
-                    <div className="flex flex-wrap items-center gap-3 mb-3">
-                      <span className="tickets-option__number" aria-hidden="true">0{i + 1}</span><h3>{ticket.name}</h3>
-                      <span className="tickets-option__status">
-                        {(settings.statusTicketSales === 'SOLD_OUT' || ticket.isSoldOut)
-                          ? 'Sold Out'
-                          : settings.statusTicketSales === 'COMING_SOON'
-                            ? 'Coming Soon'
-                            : settings.statusTicketSales === 'WAITLIST'
-                              ? 'Waitlist'
-                              : ticket.unavailable ? (inventory ? 'Unavailable' : 'Checking availability') : 'Available'}
-                      </span>
-                    </div>
-                    <p className="text-gray-300 text-sm md:text-base leading-relaxed max-w-2xl">
-                      {is2027 && settings.statusTicketSales === 'COMING_SOON' ? ticketPreviewDescriptions[ticket.name] ?? ticket.description : ticket.description}
-                    </p>
+            {previousOrder && <div className="tickets-availability mb-5" role="status">
+              <div><h3 className="font-semibold text-white">You have a recent checkout</h3>
+                <p className="mt-1 max-w-xl break-words text-sm text-zinc-300">Check your email or contact ticket support with reference <strong>{previousOrder}</strong> before starting another order.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-4"><a href="/contact" className="tickets-text-link">Contact ticket support</a>
+                <button type="button" className="tickets-text-link" onClick={() => { rememberReference(null); setPreviousOrder(null); }}>Start a different order</button>
+              </div>
+            </div>}
+            {salesStatus === 'OPEN' && (inventoryError || !availability || !ticketTiers.length) &&
+              <div className="tickets-availability" role={inventoryError ? 'alert' : 'status'}>
+                <span>{inventoryError ? 'We could not verify ticket availability.' : bookingMessage}</span>
+                {(inventoryError || availability) && <button type="button" className="tickets-text-link" onClick={() => setInventoryAttempt(value => value + 1)}>Retry availability</button>}
+              </div>}
+            <div className={isRomanTheatre ? 'ticket-comparison' : 'ticket-comparison ticket-comparison--classes'} data-edition={is2027 ? '2027' : undefined}>
+              {previewTicket && <div className="ticket-comparison__options">
+                <fieldset className="ticket-comparison__list">
+                  <legend>Ticket classes</legend>
+                  {ticketTiers.map(ticket => <label className="ticket-class-choice" key={ticket.name} data-map-class={isRomanTheatre ? ticket.name : undefined}>
+                    <input type="radio" name="viewed-ticket-class" value={ticket.name} checked={previewTicket.name === ticket.name} onChange={() => setViewedTicketName(ticket.name)} />
+                    <span className="ticket-class-choice__indicator" aria-hidden="true" />
+                    <span className="ticket-class-choice__name">{ticket.name}{salesStatus === 'OPEN' && ticketStatus(ticket) && <span className="ticket-class-choice__state">{ticketStatus(ticket)}</span>}</span>
+                    <span className="ticket-class-choice__price">{ticket.priceStr}</span>
+                  </label>)}
+                </fieldset>
+                <label className="ticket-comparison__select">Ticket class
+                  <select value={previewTicket.name} onChange={event => setViewedTicketName(event.target.value)}>
+                    {ticketTiers.map(ticket => <option value={ticket.name} key={ticket.name}>{ticket.name} · {ticket.priceStr}{salesStatus === 'OPEN' && ticketStatus(ticket) ? ` · ${ticketStatus(ticket)}` : ''}</option>)}
+                  </select>
+                </label>
+                <article className="ticket-option-details" data-map-class={isRomanTheatre ? previewTicket.name : undefined} aria-live="polite" aria-atomic="true" aria-labelledby="ticket-class-title">
+                  <div key={previewTicket.name} className="ticket-option-details__summary">
+                    <h3 id="ticket-class-title">{previewTicket.name}</h3>
+                    <p>{is2027 ? previewTicket.description2027 : previewTicket.description}</p>
+                    {is2027 && <a className="tickets-text-link" href={previewTicket.includesDinner ? '#ticket-afters' : '#ticket-experience'}>
+                      {previewTicket.includesDinner ? 'Explore The Afters' : 'Explore the included experiences'} <span aria-hidden="true">↓</span>
+                    </a>}
                   </div>
-
-                  <div className="tickets-option__purchase">
-                    <div className={`text-3xl font-black mb-1 ${ticket.theme.text}`}>
-                      {settings.statusTicketSales === 'COMING_SOON' ? 'TBA' : `${ticket.price} JOD`}
-                    </div>
-                    <div className="text-[10px] text-gray-500 uppercase tracking-widest mb-6">
-                      {settings.statusTicketSales === 'COMING_SOON' ? 'Price TBA' : 'Per Ticket'}
-                    </div>
-
-                    {settings.statusTicketSales === 'COMING_SOON' ? (
-                      <button disabled className={`w-full py-3.5 rounded-xl font-bold text-sm tracking-widest uppercase transition-all duration-300 bg-zinc-800 text-zinc-500 cursor-not-allowed border border-zinc-700`}>
-                        Coming Soon
-                      </button>
-                    ) : settings.statusTicketSales === 'SOLD_OUT' || ticket.isSoldOut ? (
-                      <button disabled className={`w-full py-3.5 rounded-xl font-bold text-sm tracking-widest uppercase transition-all duration-300 bg-red-900/30 text-red-500 cursor-not-allowed border border-red-900/50`}>
-                        Sold Out
-                      </button>
-                    ) : settings.statusTicketSales === 'WAITLIST' ? (
-                      <a href="/about#waitlist" className={`block w-full py-3.5 rounded-xl font-bold text-sm tracking-widest uppercase transition-all duration-300 border border-yellow-500/50 text-yellow-500 hover:bg-yellow-500/10`}>
-                        Join Waitlist
-                      </a>
-                    ) : ticket.unavailable ? (
-                      <button disabled className="w-full py-3.5 rounded-xl bg-zinc-800 text-zinc-500 font-bold text-sm">{inventory ? 'Unavailable' : inventoryError ? 'Availability unavailable' : 'Checking availability…'}</button>
-                    ) : (
-                      <button
-                        onClick={() => { setQuantity(1); setPurchasingTicket(ticket); }}
-                        className={`w-full py-3.5 rounded-xl font-bold text-sm tracking-widest uppercase transition-all duration-300 ${ticket.theme.btn}`}
-                      >
-                        Buy Ticket
-                      </button>
-                    )}
+                  <div className="ticket-option-details__booking">
+                    <span className="ticket-option-details__price"><b>{previewTicket.priceStr}</b> per person</span>
+                    {previewStatus ? <span className="ticket-option-details__status">{previewStatus}</span> :
+                      salesStatus === 'OPEN' && <button type="button" disabled={Boolean(previousOrder)} aria-label={`Choose ${previewTicket.name}`} onClick={() => {
+                        checkoutRequestId.current = crypto.randomUUID();
+                        setPaymentMethod(cardPaymentsAvailable ? 'credit_card' : 'cliq');
+                        setPurchasingTicket(previewTicket);
+                      }}>Choose tickets <span aria-hidden="true">↗</span></button>}
                   </div>
-                </motion.div>
-              ))}
+                </article>
+              </div>}
+              {isRomanTheatre && <div id="ticket-seating-plan" className="ticket-comparison__plan">
+                <TicketSeatingMap ticketName={previewTicket?.name} zone={previewZone} preliminary={is2027} onExpand={openSeatingMap} />
+              </div>}
             </div>
           </div>
         </section>
+
+        {is2027 && <TicketExperience2027 doorsOpen={doorsOpen} eventEnds={eventEnds} />}
+
+        <section id={is2027 ? 'ticket-afters' : undefined} className={is2027 ? 'tickets-networking tickets-networking--2027' : 'tickets-networking'}>
+          <div className="tickets-shell tickets-networking__inner">
+            {is2027 ? <>
+              <figure className="tickets-networking__photo">
+                <img src={galaRoom} width={1200} height={800} loading="lazy" decoding="async" alt="Guests gathered for dinner at the TEDxAmman 2025 gala" />
+                <figcaption>The Afters · TEDxAmman 2025</figcaption>
+              </figure>
+              <div className="tickets-networking__copy">
+                <p className="tickets-eyebrow">Exclusive to Networking Class + Luxury Dinner</p>
+                <h2>The Afters</h2>
+                <p className="tickets-networking__date">{EVENT_2027.aftersDateTime}</p>
+                <p>{EVENT_2027.aftersDescription}</p>
+                <a href="#ticket-packages" className="tickets-text-link">Compare ticket options<span aria-hidden="true">↑</span></a>
+              </div>
+            </> : <>
+              <div><p className="tickets-eyebrow">The networking experience</p><h2>Beyond the stage.</h2></div>
+              <div><p>A separate networking dinner at <strong>Signia by Hilton Amman</strong> for Networking Class ticket holders.</p><a href="#ticket-packages" className="tickets-text-link">Compare ticket options<span aria-hidden="true">↑</span></a></div>
+            </>}
+          </div>
+        </section>
+
+        {is2027 && <TicketArchiveFilms />}
 
         <section id="ticket-venue" className="tickets-venue">
           <div className="tickets-shell">
@@ -653,39 +807,15 @@ export default function Tickets() {
               <div><p className="tickets-eyebrow">The setting</p><h2>{isRomanTheatre ? <>A seat in <span>history.</span></> : venueLabel}</h2></div>
               <p>{isRomanTheatre ? `The Roman Theatre, in the heart of downtown Amman. ${is2027 ? '2027 seating zones and entry details will be published with the ticket release.' : 'Explore the seating layout and plan your arrival.'}` : 'Arrival, accessibility and seating information will be shared here as details are announced.'}</p>
             </div>
-            {isRomanTheatre ? <div className="tickets-venue__grid">
-              <figure className="tickets-seating">
-                <button type="button" className="tickets-seating__button" onClick={() => setShowMapModal(true)} aria-label="Enlarge Roman Theatre seating map">
-                  <img src={seatingMapImg} alt="Roman Theatre seating layout" loading="lazy" />
-                  <span><FiZoomIn aria-hidden="true" /> Enlarge the seating map</span>
-                </button>
-                <figcaption>{is2027 ? 'Theatre layout shown for reference. Final 2027 seating details will accompany ticket sales.' : 'Roman Theatre seating layout'}</figcaption>
-              </figure>
-              <div className="tickets-location">
+            {isRomanTheatre ? <div className="tickets-location">
                 <div className="tickets-location__heading"><FiMapPin aria-hidden="true" /><div><h3>Downtown Amman, Jordan</h3><p lang="ar" dir="rtl">المسرح الروماني، وسط البلد، عمّان</p></div></div>
-                <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1690.5865797976287!2d35.938533767848526!3d31.95223450750081!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x151ca07139c70a21%3A0xc5b2f8903093b109!2sRoman%20Theater!5e1!3m2!1sen!2sjo!4v1745550350991!5m2!1sen!2sjo" title="Roman Theatre location" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+                <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1690.5865797976287!2d35.938533767848526!3d31.95223450750081!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x151ca07139c70a21%3A0xc5b2f8903093b109!2sRoman%20Theater!5e1!3m2!1sen!2sjo!4v1745550350991!5m2!1sen!2sjo" title="Roman Theatre location" loading="lazy" referrerPolicy="strict-origin" allowFullScreen />
                 <div className="tickets-location__links"><a href="https://maps.google.com/?q=Roman+Theatre+Amman" target="_blank" rel="noopener noreferrer" className="tickets-text-link">Open in Google Maps<span aria-hidden="true">↗</span></a><a href="/location#directions" className="tickets-text-link">Plan your visit<span aria-hidden="true">↗</span></a></div>
-              </div>
             </div> : venuePublished && settings.venueUrl ? <a href={settings.venueUrl} target="_blank" rel="noopener noreferrer" className="tickets-text-link">Explore the location<span aria-hidden="true">↗</span></a> : <a href="/about#waitlist" className="tickets-text-link">Receive the latest announcements<span aria-hidden="true">↗</span></a>}
           </div>
         </section>
 
-        {is2027 ? <section id="ticket-experience" className="tickets-experience">
-          <div className="tickets-shell">
-            <div className="tickets-section-heading">
-              <div><p className="tickets-eyebrow">Beyond Why / The experience</p><h2>Come for the ideas.<br /><span>Stay for the connection.</span></h2></div>
-              <p>Three perspectives on what comes next. A space for curious minds to listen, question and connect.</p>
-            </div>
-            <div className="tickets-pillars">
-              {[
-                { id: 'yps', word: 'Shape', title: 'Beyond YPS', text: 'Youth, Peace & Security. How young people shape more peaceful, inclusive communities.' },
-                { id: 'tech', word: 'Build', title: 'Beyond Intelligence', text: 'AI, technology and the future. How the tools we create change the way we live.' },
-                { id: 'self', word: 'Become', title: 'Beyond Self', text: 'People, identity and community. How understanding ourselves changes what we bring to the world.' },
-              ].map((pillar, i) => <a key={pillar.id} href={`/theme#pillar-${pillar.id}`}><span className="tickets-pillars__index">0{i + 1} <span>{pillar.word}</span></span><h3>{pillar.title}<span aria-hidden="true">↗</span></h3><p>{pillar.text}</p></a>)}
-            </div>
-            <div className="tickets-experience__footer"><p>The {conferenceYear} programme is being curated.</p><a href="/speakers" className="tickets-text-link">Meet the potential voices<span aria-hidden="true">↗</span></a></div>
-          </div>
-        </section> : <>
+        {!is2027 && <>
         {/* ─── Experience Details ─── */}
         <section className="py-24 bg-gradient-to-br from-[#0a0a0a] via-[#1a0404] to-[#0a0a0a] relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ted-red/60 to-transparent" />
@@ -703,7 +833,7 @@ export default function Tickets() {
                   <li className="flex gap-3 leading-relaxed"><FiCheck className="text-ted-red shrink-0 mt-0.5 stroke-[3]" /> <span className="text-gray-300">🍰 Special sweets & desserts</span></li>
                   <li className="flex gap-3 leading-relaxed"><FiCheck className="text-ted-red shrink-0 mt-0.5 stroke-[3]" /> <span className="text-gray-300">🎤 9 TEDxAmman talks</span></li>
                   <li className="flex gap-3 leading-relaxed"><FiCheck className="text-ted-red shrink-0 mt-0.5 stroke-[3]" /> <span className="text-gray-300">🌍 10 TEDx Global Idea Search speakers</span></li>
-                  <li className="flex gap-3 leading-relaxed"><FiCheck className="text-ted-red shrink-0 mt-0.5 stroke-[3]" /> <span className="text-gray-300">🎸 Special musical show by AutoStrad Band</span></li>
+                  <li className="flex gap-3 leading-relaxed"><FiCheck className="text-ted-red shrink-0 mt-0.5 stroke-[3]" /> <span className="text-gray-300">🎸 A special musical band</span></li>
                   <li className="flex gap-3 leading-relaxed"><FiCheck className="text-ted-red shrink-0 mt-0.5 stroke-[3]" /> <span className="text-gray-300">🎧 Special DJ</span></li>
                   <li className="flex gap-3 leading-relaxed"><FiCheck className="text-ted-red shrink-0 mt-0.5 stroke-[3]" /> <span className="text-gray-300">🎭 2 live performances</span></li>
                   <li className="flex gap-3 leading-relaxed"><FiCheck className="text-ted-red shrink-0 mt-0.5 stroke-[3]" /> <span className="text-gray-300">🎨 Local art engagement</span></li>
@@ -719,7 +849,7 @@ export default function Tickets() {
                     <li className="flex gap-3 leading-relaxed"><span className="text-gray-300">• All official TEDxAmman talks live</span></li>
                     <li className="flex gap-3 leading-relaxed"><span className="text-gray-300">• TED-curated session led by the TED Global team (regional first)</span></li>
                     <li className="flex gap-3 leading-relaxed"><span className="text-gray-300">• Immersive F&B experiences and creative activations</span></li>
-                    <li className="flex gap-3 leading-relaxed"><span className="text-gray-300">• Special musical show by Autostrad Band</span></li>
+                    <li className="flex gap-3 leading-relaxed"><span className="text-gray-300">• A live band performance</span></li>
                     <li className="flex gap-3 leading-relaxed"><span className="text-gray-300">• Special DJ performance from daytime into the night</span></li>
                     <li className="flex gap-3 leading-relaxed"><span className="text-gray-300">• Lighting, stage design, and an immersive conference atmosphere</span></li>
                     <li className="flex gap-3 leading-relaxed"><span className="text-gray-300">• Participation certificate for attendees</span></li>
@@ -762,12 +892,12 @@ export default function Tickets() {
 
         </>}
 
-        <section className="tickets-moments">
+        {!is2027 && <section className="tickets-moments">
           <div className="tickets-shell tickets-moments__grid">
             <div><p className="tickets-eyebrow">From TEDxAmman 2025</p><h2>Ideas. Music.<br /><span>A shared moment.</span></h2><p>The talks were only part of the story. Music and connection brought the Roman Theatre to life, long after the first idea took the stage.</p><a href="/legacy#in-motion" className="tickets-text-link">Relive the 2025 edition<span aria-hidden="true">↗</span></a></div>
-            <figure><div className="tickets-moments__film"><AmbientVideo src={performances2025[0].video} poster={performances2025[0].poster} description={performances2025[0].description} /></div><figcaption><span>Autostrad, live</span><span>Roman Theatre / 2025</span></figcaption></figure>
+            <figure><div className="tickets-moments__film"><AmbientVideo src={performances2025[0].video} poster={performances2025[0].poster} description="An aerial view of the live band performing at the Roman Theatre during TEDxAmman 2025." /></div><figcaption><span>Live music at the Roman Theatre</span><span>TEDxAmman 2025</span></figcaption></figure>
           </div>
-        </section>
+        </section>}
 
         {!is2027 && (
         <section className="py-24 bg-gray-50 overflow-hidden">
@@ -833,50 +963,13 @@ export default function Tickets() {
           <div className="tickets-shell">
             <p className="tickets-eyebrow">Before you book</p>
             <h2>Terms & Conditions</h2>
-            <p className="text-gray-400 text-sm mb-10">The holder of this ticket abides by the terms below when issuing, using, or attempting to use the ticket. Please read carefully before completing your reservation.</p>
+            <p className="text-gray-400 text-sm mb-10">Review the age requirement, ticket terms and entry rules before making your reservation.</p>
 
             <div className="space-y-8">
-              <details className="tickets-policy">
-                <summary>General<span aria-hidden="true">+</span></summary>
-                <ul className="list-disc pl-5 space-y-2 text-sm text-gray-300 leading-relaxed marker:text-zinc-600">
-                  <li>Age limit: 12+.</li>
-                  <li>Ticket resale is strictly prohibited.</li>
-                  <li>Tickets are non-cancellable, refundable, or switched.</li>
-                  <li>The organizer accepts no liability for injury, illness, death, or loss/damage to personal effects arising from or in connection with the event.</li>
-                  <li>Ticket holders are responsible for confirming event date, time, location, and age restriction.</li>
-                  <li>Early arrival is recommended; late entry may be refused without compensation.</li>
-                  <li>All attendees and belongings are subject to search; prohibited/dangerous items will be confiscated.</li>
-                  <li>No professional cameras or video recorders.</li>
-                  <li>By attending, you consent to photo/audio/video recording for media use.</li>
-                  <li>Only purchase through our official site; we are not responsible for duplicates or fraud.</li>
-                  <li>The event may be filmed/recorded; purchasing a ticket confirms consent as part of the audience.</li>
-                  <li>No animals or pets allowed.</li>
-                  <li>By booking this ticket, you acknowledge and accept the TEDxAmman website Terms & Conditions.</li>
-                </ul>
-              </details>
-
-              <details className="tickets-policy">
-                <summary>Entry Policy<span aria-hidden="true">+</span></summary>
-                <ul className="list-disc pl-5 space-y-2 text-sm text-gray-300 leading-relaxed marker:text-zinc-600">
-                  <li>Organizers may refuse entry or eject any person whose behavior affects others' enjoyment, breaches peace, or refuses security checks.</li>
-                  <li>No re-entry for security reasons.</li>
-                  <li>Each barcode admits one entry per scan; unauthorized duplication may prevent admittance.</li>
-                  <li>Wristbands provided at entry must be worn at all times; removal may result in ejection without compensation.</li>
-                </ul>
-              </details>
-
-              <details className="tickets-policy">
-                <summary>Security<span aria-hidden="true">+</span></summary>
-                <ul className="list-disc pl-5 space-y-2 text-sm text-gray-300 leading-relaxed marker:text-zinc-600">
-                  <li>Body and bag searches are a condition of entry.</li>
-                  <li>Prohibited items include (not limited to): illegal substances, weapons, sharp tools, flammables, laser pens, large bags, glass, outside food/drinks, professional cameras, drones.</li>
-                </ul>
-              </details>
+              <TicketPolicies collapsible />
 
               <div className="pt-6 border-t border-zinc-800">
                 <p className="text-gray-400 text-sm"><strong>Event Organizer:</strong> TEDxAmman</p>
-                <p className="text-gray-400 text-sm"><strong>Info & general inquiries:</strong> WhatsApp +962 79 589 3434</p>
-                <p className="text-gray-400 text-sm"><strong>Technical & ticketing:</strong> +962 79 589 3434</p>
               </div>
             </div>
           </div>
@@ -891,65 +984,68 @@ export default function Tickets() {
 
         {/* Purchase Ticket Modal */}
         {purchasingTicket && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div ref={checkoutDialog} role="dialog" aria-modal="true" aria-labelledby="ticket-checkout-title" tabIndex={-1} onKeyDown={handleCheckoutKey} className="ticket-checkout fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-md">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-[#121212] border border-zinc-800 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+              className="ticket-checkout__panel bg-[#121212] border border-zinc-800 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col"
             >
               {/* Modal Header */}
               <div className="p-6 border-b border-zinc-800 flex justify-between items-center bg-[#1a1a1a] flex-shrink-0">
                 <div>
-                  <h3 className="text-xl font-bold text-white mb-1">Checkout</h3>
+                  <h2 id="ticket-checkout-title" className="!text-xl font-bold text-white mb-1">Ticket checkout</h2>
                   <div className="flex items-center gap-3">
-                    <p className="text-ted-red text-sm font-semibold">{purchasingTicket.name} - {purchasingTicket.priceStr}</p>
-                    <button
+                    <p className="text-sm text-zinc-300">{purchasingTicket.name} · {money(purchasingTicket.price)} each</p>
+                    {isRomanTheatre && !showPaymentForm && !purchaseSuccess && !unresolvedOrder && <button
                       type="button"
-                      onClick={() => setShowMapModal(true)}
+                      onClick={event => openSeatingMap(event.currentTarget)}
                       className="text-[10px] uppercase tracking-widest bg-zinc-800 text-gray-300 hover:text-white hover:bg-zinc-700 px-2 py-1 rounded transition-colors flex items-center gap-1"
                     >
-                      <FiMap /> View Map
-                    </button>
+                      <FiMap aria-hidden="true"/> Map
+                    </button>}
                   </div>
                 </div>
-                <button onClick={resetModal} className="text-gray-400 hover:text-white">
+                <button type="button" onClick={resetModal} aria-label="Close checkout" disabled={isSubmitting || showPaymentForm} className="min-w-11 min-h-11 text-gray-400 hover:text-white disabled:opacity-35">
                   ✕
                 </button>
               </div>
 
               {/* Modal Body */}
               <div className="p-6 overflow-y-auto flex-grow hide-scrollbar">
-                {purchaseSuccess ? (
-                  <div className="text-center py-8">
-                    {purchasePaymentStatus !== 'PAID' ? (
-                      <>
-                        <div className="w-16 h-16 bg-amber-500/20 text-amber-400 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
-                          ⏳
-                        </div>
-                        <h4 className="text-2xl font-bold text-white mb-2">Order Placed!</h4>
-                        <p className="text-gray-400 mb-3">
-                          Your order has been recorded and is awaiting secure payment reconciliation.
-                        </p>
-                        <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-6 text-left">
-                          <p className="text-sm text-amber-200 mb-2"><strong>📧 Confirmation email sent</strong> with your order details.</p>
-                          <p className="text-xs text-gray-400">For your security, QR tickets are generated and sent <strong className="text-white">only after</strong> payment is received and verified by the TEDxAmman ticketing team.</p>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="w-16 h-16 bg-green-500/20 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
-                          <FiCheck />
-                        </div>
-                        <h4 className="text-2xl font-bold text-white mb-2">Tickets Confirmed!</h4>
-                        <p className="text-gray-400 mb-6">Your tickets have been successfully generated and sent to {sendMethod === 'buyer' ? 'your email' : 'each attendee\'s email'}. Please check the inbox.</p>
-                      </>
-                    )}
-                    <button
-                      onClick={resetModal}
-                      className="w-full py-3 bg-white text-black font-bold rounded-xl hover:bg-gray-200 transition-colors"
-                    >
-                      Close
-                    </button>
+                {unresolvedOrder ? (
+                  <div ref={checkoutFeedback} tabIndex={-1} role="status" className="space-y-4 py-4">
+                    <h3 className="text-xl font-semibold">Check your order status</h3>
+                    <p className="text-sm leading-relaxed text-zinc-300">{unresolvedOrder.message}</p>
+                    {unresolvedOrder.reference && <p className="text-sm text-zinc-300">Reference <strong className="text-white">{unresolvedOrder.reference}</strong></p>}
+                    {unresolvedOrder.retry && <button type="button" disabled={isSubmitting}
+                      onClick={() => { if (!checkoutBusy.current && unresolvedOrder.retry) void finalizePurchase(unresolvedOrder.retry, true); }}
+                      className="rounded-xl bg-ted-red px-4 py-3 font-semibold text-white">
+                      {isSubmitting ? 'Checking…' : 'Check this order again'}
+                    </button>}
+                    {unresolvedOrder.confirmation && unresolvedOrder.reference && <button type="button" disabled={isSubmitting}
+                      onClick={() => {
+                        if (!checkoutBusy.current && unresolvedOrder.confirmation && unresolvedOrder.reference) {
+                          void confirmBankPayment(unresolvedOrder.confirmation, unresolvedOrder.reference, activeAttempt.current);
+                        }
+                      }}
+                      className="rounded-xl bg-ted-red px-4 py-3 font-semibold text-white">
+                      {isSubmitting ? 'Checking…' : 'Check payment confirmation'}
+                    </button>}
+                    <a href="/contact" className="tickets-text-link">Contact ticket support</a>
+                  </div>
+                ) : purchaseSuccess ? (
+                  <div ref={checkoutFeedback} tabIndex={-1} role="status" className="space-y-4 py-4">
+                    <h3 className="text-2xl font-semibold">{purchasePaymentStatus === 'PAID' ? 'Payment confirmed' : 'Order received'}</h3>
+                    <p className="text-sm text-zinc-300">Order reference <strong className="text-white">{receipt.orderId}</strong></p>
+                    <p className="text-sm leading-relaxed text-zinc-300">{purchasePaymentStatus === 'PAID'
+                      ? 'Your QR tickets will be sent to the email address or addresses you selected at checkout.'
+                      : bankCompletionStarted.current
+                        ? 'Your payment is awaiting bank confirmation. Keep this order reference and check with ticket support before paying again.'
+                        : 'Your order is awaiting payment confirmation. The ticketing team can issue QR tickets once payment is verified.'}</p>
+                    <p className="text-sm text-zinc-400">{receipt.emailConfirmed
+                      ? 'An order confirmation was sent to the buyer’s email. If it does not arrive, check your spam folder.'
+                      : 'Keep this reference. If your confirmation email does not arrive, ticket support can look up your order.'}</p>
+                    <button type="button" onClick={resetModal} className="w-full rounded-xl bg-white py-3 font-bold text-black">Done</button>
                   </div>
                 ) : showPaymentForm ? (
                   <div className="bg-[#121212] rounded-2xl p-6 lg:p-8 border border-zinc-800 animate-fade-in flex flex-col items-center">
@@ -961,21 +1057,16 @@ export default function Tickets() {
                           <p className="text-sm font-semibold text-red-300">Payment Error</p>
                           <p className="text-xs text-red-200/70 mt-1">{paymentError}</p>
                         </div>
-                        <button onClick={() => setPaymentError(null)} className="text-red-400 hover:text-red-200 transition-colors text-xs font-bold">✕</button>
+                        <button aria-label="Dismiss payment message" onClick={() => setPaymentError(null)} className="text-red-400 hover:text-red-200 transition-colors text-xs font-bold">✕</button>
                       </div>
                     )}
-                    {isInitializingPayment ? (
-                      <div className="flex flex-col items-center gap-4 py-12 text-gray-400">
-                        <div className="w-8 h-8 border-4 border-ted-red border-t-transparent rounded-full animate-spin"></div>
-                        <p>Connecting to Secure Gateway...</p>
-                      </div>
-                    ) : (
-                      <div className="w-full max-w-md min-h-[400px]">
-                        <div id="baelab-payment-form" className="w-full h-full bg-white rounded-lg p-2"></div>
-                      </div>
-                    )}
+                    {isInitializingPayment && <p role="status" className="py-8 text-sm text-zinc-300">Connecting to the bank…</p>}
+                    {isSubmitting && <p role="status" className="py-4 text-sm text-zinc-300">Confirming your reservation with the bank…</p>}
+                    <div className={isInitializingPayment ? 'w-full' : 'w-full max-w-md min-h-[200px]'}>
+                      <div id="baelab-payment-form" className="w-full"></div>
+                    </div>
                     <button
-                      onClick={() => setShowPaymentForm(false)}
+                      onClick={cancelGateway}
                       disabled={isSubmitting}
                       className="mt-6 text-sm text-gray-500 hover:text-white"
                     >
@@ -983,17 +1074,18 @@ export default function Tickets() {
                     </button>
                   </div>
                 ) : (
-                  <form id="checkout-form" onSubmit={handlePurchaseSubmit} className="space-y-8">
+                  <form id="checkout-form" aria-busy={isSubmitting} onSubmit={handlePurchaseSubmit}>
+                    <fieldset disabled={isSubmitting} className="min-w-0 space-y-8">
 
                     {/* Payment Error Banner */}
                     {paymentError && (
-                      <div className="p-4 bg-red-900/20 border border-red-800/50 rounded-xl flex items-start gap-3 animate-fade-in">
+                      <div ref={checkoutFeedback} tabIndex={-1} role="alert" className="p-4 bg-red-900/20 border border-red-800/50 rounded-xl flex items-start gap-3 animate-fade-in">
                         <svg className="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" /></svg>
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-red-300">Payment Error</p>
                           <p className="text-xs text-red-200/70 mt-1">{paymentError}</p>
                         </div>
-                        <button type="button" onClick={() => setPaymentError(null)} className="text-red-400 hover:text-red-200 transition-colors text-xs font-bold">✕</button>
+                        <button type="button" aria-label="Dismiss payment message" onClick={() => setPaymentError(null)} className="text-red-400 hover:text-red-200 transition-colors text-xs font-bold">✕</button>
                       </div>
                     )}
 
@@ -1001,21 +1093,21 @@ export default function Tickets() {
                     <div className="bg-[#1a1a1a] p-4 rounded-xl border border-zinc-800 flex items-center justify-between">
                       <div>
                         <h4 className="font-bold text-white">Number of Tickets</h4>
-                        <p className="text-xs text-gray-500">Select how many tickets you need</p>
+                        <p className="text-xs text-gray-500">Up to {maxQuantity} {maxQuantity === 1 ? 'ticket' : 'tickets'} in this order</p>
                       </div>
                       <div className="flex items-center gap-4">
                         <button
                           type="button"
-                          onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                          className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center hover:bg-ted-red transition-colors"
+                          aria-label="Remove one ticket" disabled={quantity <= 1} onClick={() => changeQuantity(quantity - 1)}
+                          className="w-11 h-11 disabled:opacity-35 rounded-full bg-zinc-800 flex items-center justify-center hover:bg-ted-red transition-colors"
                         >
                           <FiMinus />
                         </button>
-                        <span className="text-xl font-bold text-white w-6 text-center">{quantity}</span>
+                        <output aria-label="Ticket quantity" className="text-xl font-bold text-white w-6 text-center">{quantity}</output>
                         <button
                           type="button"
-                          onClick={() => setQuantity(Math.min(10, quantity + 1))}
-                          className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center hover:bg-ted-red transition-colors"
+                          aria-label="Add one ticket" disabled={quantity >= maxQuantity} onClick={() => changeQuantity(quantity + 1)}
+                          className="w-11 h-11 disabled:opacity-35 rounded-full bg-zinc-800 flex items-center justify-center hover:bg-ted-red transition-colors"
                         >
                           <FiPlus />
                         </button>
@@ -1056,36 +1148,36 @@ export default function Tickets() {
                     {/* Attendees List */}
                     <div className="space-y-8 mt-4">
                       {attendees.map((attendee, index) => (
-                        <div key={index} className="bg-[#151515] p-5 pt-8 rounded-xl border border-zinc-800 relative">
+                        <div role="group" aria-label={`Attendee ${index + 1}`} key={index} className="bg-[#151515] p-5 pt-8 rounded-xl border border-zinc-800 relative">
                           <div className="absolute -top-3 left-4 bg-ted-red text-white text-[10px] font-black px-3 py-1 rounded-md tracking-widest uppercase shadow-lg">
                             Attendee {index + 1}
                           </div>
 
                           <div className="space-y-4">
                             <div>
-                              <label className="block text-xs text-gray-400 uppercase tracking-widest mb-1">Full Name</label>
-                              <input required type="text" value={attendee.fullName} onChange={e => updateAttendee(index, 'fullName', e.target.value)} className="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-ted-red transition-colors" placeholder="Enter full name" />
+                              <label htmlFor={`attendee-${index}-fullName`} className="block text-xs text-gray-400 uppercase tracking-widest mb-1">Full Name</label>
+                              <input id={`attendee-${index}-fullName`} maxLength={160} autoComplete={`section-attendee${index} name`} required type="text" value={attendee.fullName} onChange={e => updateAttendee(index, 'fullName', e.target.value)} className="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-ted-red transition-colors" placeholder="Enter full name" />
                             </div>
                             {(sendMethod === 'individual' || index === 0) && (
                               <div>
-                                <label className="block text-xs text-gray-400 uppercase tracking-widest mb-1">
+                                <label htmlFor={`attendee-${index}-email`} className="block text-xs text-gray-400 uppercase tracking-widest mb-1">
                                   {index === 0 ? 'Email (To receive QR code)' : 'Attendee Email (To receive their QR code)'}
                                 </label>
-                                <input required type="email" value={attendee.email} onChange={e => updateAttendee(index, 'email', e.target.value)} className="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-ted-red transition-colors" placeholder="Enter email address" />
+                                <input id={`attendee-${index}-email`} autoComplete={`section-attendee${index} email`} required type="email" value={attendee.email} onChange={e => updateAttendee(index, 'email', e.target.value)} className="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-ted-red transition-colors" placeholder="Enter email address" />
                               </div>
                             )}
                             <div>
-                              <label className="block text-xs text-gray-400 uppercase tracking-widest mb-1">Phone Number</label>
-                              <input required type="tel" value={attendee.phoneNumber} onChange={e => updateAttendee(index, 'phoneNumber', e.target.value)} className="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-ted-red transition-colors" placeholder="Enter phone number" />
+                              <label htmlFor={`attendee-${index}-phoneNumber`} className="block text-xs text-gray-400 uppercase tracking-widest mb-1">Phone Number</label>
+                              <input id={`attendee-${index}-phoneNumber`} minLength={7} maxLength={40} autoComplete={`section-attendee${index} tel`} required type="tel" value={attendee.phoneNumber} onChange={e => updateAttendee(index, 'phoneNumber', e.target.value)} className="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-ted-red transition-colors" placeholder="Enter phone number" />
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                               <div>
-                                <label className="block text-xs text-gray-400 uppercase tracking-widest mb-1">Age</label>
-                                <input required type="number" min="12" value={attendee.age} onChange={e => updateAttendee(index, 'age', e.target.value)} className="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-ted-red transition-colors" placeholder="Enter age" />
+                                <label htmlFor={`attendee-${index}-age`} className="block text-xs text-gray-400 uppercase tracking-widest mb-1">Age</label>
+                                <input id={`attendee-${index}-age`} required type="number" min="12" max="120" value={attendee.age} onChange={e => updateAttendee(index, 'age', e.target.value)} className="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-ted-red transition-colors" placeholder="Enter age" />
                               </div>
                               <div>
-                                <label className="block text-xs text-gray-400 uppercase tracking-widest mb-1">Sex</label>
-                                <select value={attendee.sex} onChange={e => updateAttendee(index, 'sex', e.target.value)} className="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-ted-red transition-colors">
+                                <label htmlFor={`attendee-${index}-sex`} className="block text-xs text-gray-400 uppercase tracking-widest mb-1">Sex</label>
+                                <select id={`attendee-${index}-sex`} value={attendee.sex} onChange={e => updateAttendee(index, 'sex', e.target.value)} className="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-ted-red transition-colors">
                                   <option>Male</option>
                                   <option>Female</option>
                                 </select>
@@ -1098,14 +1190,14 @@ export default function Tickets() {
 
                     {/* Promo Code Input */}
                     <div className="mt-8 mb-6">
-                      <label className="block text-xs text-gray-400 uppercase tracking-widest mb-2">Have a Promo Code?</label>
+                      <label htmlFor="ticket-promo" className="block text-xs text-gray-400 uppercase tracking-widest mb-2">Promo code (optional)</label>
                       <div className="flex gap-2">
                         <input
                           type="text"
-                          value={promoCodeInput}
+                          id="ticket-promo" value={promoCodeInput}
                           onChange={e => { setPromoCodeInput(e.target.value); setPromoError(''); }}
                           placeholder="Enter code"
-                          className="flex-grow bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-ted-red transition-colors uppercase"
+                          className="min-w-0 flex-1 bg-[#0a0a0a] border border-zinc-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-ted-red transition-colors uppercase"
                           disabled={!!appliedPromo}
                         />
                         {!appliedPromo ? (
@@ -1127,8 +1219,8 @@ export default function Tickets() {
                           </button>
                         )}
                       </div>
-                      {promoError && <p className="text-red-500 text-xs mt-2">{promoError}</p>}
-                      {appliedPromo && <p className="text-green-500 text-xs mt-2">Promo code '{appliedPromo.code}' applied!</p>}
+                      {promoError && <p role="alert" className="text-red-400 text-xs mt-2">{promoError}</p>}
+                      {appliedPromo && <p role="status" className="text-green-400 text-xs mt-2">Promo code '{appliedPromo.code}' applied!</p>}
                     </div>
 
                     {/* Payment Method Selection */}
@@ -1136,14 +1228,15 @@ export default function Tickets() {
                       <label className="block text-xs text-gray-400 uppercase tracking-widest mb-3 font-bold">Select Payment Method</label>
                       <div className="grid grid-cols-1 gap-3 mb-3">
 
+                        {cardPaymentsAvailable ? <>
                         {/* Credit / Debit Card */}
-                        <button type="button" onClick={() => setPaymentMethod('credit_card')} className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all duration-200 group ${paymentMethod === 'credit_card' ? 'bg-ted-red/10 border-ted-red shadow-lg shadow-ted-red/10' : 'bg-[#0a0a0a] border-zinc-800 hover:border-zinc-600'}`}>
+                        <button type="button" aria-pressed={paymentMethod === 'credit_card'} onClick={() => setPaymentMethod('credit_card')} className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all duration-200 group ${paymentMethod === 'credit_card' ? 'bg-ted-red/10 border-ted-red shadow-lg shadow-ted-red/10' : 'bg-[#0a0a0a] border-zinc-800 hover:border-zinc-600'}`}>
                           <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 transition-colors ${paymentMethod === 'credit_card' ? 'bg-ted-red/20' : 'bg-zinc-800/50'}`}>
                             <svg className={`w-6 h-6 ${paymentMethod === 'credit_card' ? 'text-ted-red' : 'text-gray-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" strokeWidth="1.5" /><path d="M2 10h20" strokeWidth="1.5" /></svg>
                           </div>
                           <div className="text-left flex-1">
-                            <span className={`font-bold text-sm block ${paymentMethod === 'credit_card' ? 'text-white' : 'text-gray-300'}`}>Credit / Debit Card</span>
-                            <span className="text-[11px] text-gray-500">Visa, Mastercard - Powered by Bank al Etihad</span>
+                            <span className={`font-bold text-sm block ${paymentMethod === 'credit_card' ? 'text-white' : 'text-gray-300'}`}>Credit / Debit Card or wallet</span>
+                            <span className="text-[11px] text-gray-400">Visa and Mastercard via Bank al Etihad. Available wallets appear in the bank checkout.</span>
                           </div>
                           <div className={`flex gap-1.5 items-center ${paymentMethod === 'credit_card' ? 'opacity-100' : 'opacity-40'}`}>
                             <span className="text-xs bg-zinc-800 px-1.5 py-0.5 rounded font-bold text-gray-300">VISA</span>
@@ -1152,44 +1245,33 @@ export default function Tickets() {
                           {paymentMethod === 'credit_card' && <span aria-hidden="true" className="text-ted-red font-bold shrink-0">✓</span>}
                         </button>
 
-                        {/* Apple / Google Pay */}
-                        <button type="button" onClick={() => setPaymentMethod('apple_pay')} className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all duration-200 ${paymentMethod === 'apple_pay' ? 'bg-ted-red/10 border-ted-red shadow-lg shadow-ted-red/10' : 'bg-[#0a0a0a] border-zinc-800 hover:border-zinc-600'}`}>
-                          <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 transition-colors ${paymentMethod === 'apple_pay' ? 'bg-ted-red/20' : 'bg-zinc-800/50'}`}>
-                            <svg className={`w-6 h-6 ${paymentMethod === 'apple_pay' ? 'text-ted-red' : 'text-gray-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                          </div>
-                          <div className="text-left flex-1">
-                            <span className={`font-bold text-sm block ${paymentMethod === 'apple_pay' ? 'text-white' : 'text-gray-300'}`}>Apple Pay / Google Pay</span>
-                            <span className="text-[11px] text-gray-500">Quick mobile checkout</span>
-                          </div>
-                          {paymentMethod === 'apple_pay' && <span aria-hidden="true" className="text-ted-red font-bold shrink-0">✓</span>}
-                        </button>
-
+                        </> : <p className="text-xs text-zinc-400">Card and wallet checkout are currently unavailable.</p>}
                         {/* CliQ */}
-                        <button type="button" onClick={() => setPaymentMethod('cliq')} className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all duration-200 ${paymentMethod === 'cliq' ? 'bg-ted-red/10 border-ted-red shadow-lg shadow-ted-red/10' : 'bg-[#0a0a0a] border-zinc-800 hover:border-zinc-600'}`}>
+                        <button type="button" aria-pressed={paymentMethod === 'cliq'} onClick={() => setPaymentMethod('cliq')} className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all duration-200 ${paymentMethod === 'cliq' ? 'bg-ted-red/10 border-ted-red shadow-lg shadow-ted-red/10' : 'bg-[#0a0a0a] border-zinc-800 hover:border-zinc-600'}`}>
                           <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 transition-colors ${paymentMethod === 'cliq' ? 'bg-ted-red/20' : 'bg-zinc-800/50'}`}>
                             <svg className={`w-6 h-6 ${paymentMethod === 'cliq' ? 'text-ted-red' : 'text-gray-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                           </div>
                           <div className="text-left flex-1">
                             <span className={`font-bold text-sm block ${paymentMethod === 'cliq' ? 'text-white' : 'text-gray-300'}`}>CliQ Instant Transfer</span>
-                            <span className="text-[11px] text-gray-500">Send payment request to your bank alias</span>
+                            <span className="text-[11px] text-gray-500">Use your registered bank alias</span>
                           </div>
                           {paymentMethod === 'cliq' && <span aria-hidden="true" className="text-ted-red font-bold shrink-0">✓</span>}
                         </button>
 
                         {/* Bank al Etihad Direct */}
-                        <button type="button" onClick={() => setPaymentMethod('etihad')} className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all duration-200 ${paymentMethod === 'etihad' ? 'bg-ted-red/10 border-ted-red shadow-lg shadow-ted-red/10' : 'bg-[#0a0a0a] border-zinc-800 hover:border-zinc-600'}`}>
+                        <button type="button" aria-pressed={paymentMethod === 'etihad'} onClick={() => setPaymentMethod('etihad')} className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all duration-200 ${paymentMethod === 'etihad' ? 'bg-ted-red/10 border-ted-red shadow-lg shadow-ted-red/10' : 'bg-[#0a0a0a] border-zinc-800 hover:border-zinc-600'}`}>
                           <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 transition-colors ${paymentMethod === 'etihad' ? 'bg-ted-red/20' : 'bg-zinc-800/50'}`}>
                             <svg className={`w-6 h-6 ${paymentMethod === 'etihad' ? 'text-ted-red' : 'text-gray-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                           </div>
                           <div className="text-left flex-1">
                             <span className={`font-bold text-sm block ${paymentMethod === 'etihad' ? 'text-white' : 'text-gray-300'}`}>Bank al Etihad Transfer</span>
-                            <span className="text-[11px] text-gray-500">Internal QR code transfer</span>
+                            <span className="text-[11px] text-gray-500">Transfer using your Bank al Etihad account</span>
                           </div>
                           {paymentMethod === 'etihad' && <span aria-hidden="true" className="text-ted-red font-bold shrink-0">✓</span>}
                         </button>
 
                         {/* Cash on Delivery */}
-                        <button type="button" onClick={() => setPaymentMethod('cash_on_delivery')} className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all duration-200 ${paymentMethod === 'cash_on_delivery' ? 'bg-amber-500/10 border-amber-500 shadow-lg shadow-amber-500/10' : 'bg-[#0a0a0a] border-zinc-800 hover:border-zinc-600'}`}>
+                        <button type="button" aria-pressed={paymentMethod === 'cash_on_delivery'} onClick={() => setPaymentMethod('cash_on_delivery')} className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all duration-200 ${paymentMethod === 'cash_on_delivery' ? 'bg-amber-500/10 border-amber-500 shadow-lg shadow-amber-500/10' : 'bg-[#0a0a0a] border-zinc-800 hover:border-zinc-600'}`}>
                           <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 transition-colors ${paymentMethod === 'cash_on_delivery' ? 'bg-amber-500/20' : 'bg-zinc-800/50'}`}>
                             <svg className={`w-6 h-6 ${paymentMethod === 'cash_on_delivery' ? 'text-amber-400' : 'text-gray-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                           </div>
@@ -1205,16 +1287,16 @@ export default function Tickets() {
                       {/* CliQ Alias Input */}
                       {paymentMethod === 'cliq' && (
                         <div className="bg-[#0a0a0a] p-4 rounded-xl border border-ted-red/30 mb-4 animate-fade-in">
-                          <label className="block text-xs text-gray-400 mb-2 font-bold uppercase tracking-wider">CliQ Alias</label>
+                          <label htmlFor="ticket-cliq" className="block text-xs text-gray-400 mb-2 font-bold uppercase tracking-wider">CliQ Alias</label>
                           <input
                             type="text"
-                            value={cliqAlias}
+                            id="ticket-cliq" minLength={3} maxLength={100} value={cliqAlias}
                             onChange={(e) => setCliqAlias(e.target.value)}
                             placeholder="e.g. AHMAD123"
                             className="w-full bg-[#1a1a1a] border border-zinc-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-ted-red transition-colors"
                             required
                           />
-                          <p className="text-[10px] text-gray-500 mt-2">Your bank will send you a payment request to this alias.</p>
+                          <p className="text-[10px] text-gray-500 mt-2">Use your registered CliQ alias so the ticketing team can match your payment.</p>
                         </div>
                       )}
 
@@ -1225,9 +1307,9 @@ export default function Tickets() {
                             <svg className="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" /></svg>
                             <span className="text-xs text-amber-300 font-bold">Ticket will not be issued until payment is confirmed</span>
                           </div>
-                          <label className="block text-xs text-gray-400 mb-2 font-bold uppercase tracking-wider">Full Delivery Address *</label>
+                          <label htmlFor="ticket-address" className="block text-xs text-gray-400 mb-2 font-bold uppercase tracking-wider">Full delivery address</label>
                           <textarea
-                            value={deliveryAddress}
+                            id="ticket-address" maxLength={500} autoComplete="street-address" value={deliveryAddress}
                             onChange={(e) => setDeliveryAddress(e.target.value)}
                             placeholder="Enter your full address: Street name, Building number, Floor, Area/District, City, Jordan"
                             rows={3}
@@ -1235,7 +1317,7 @@ export default function Tickets() {
                             required
                             minLength={15}
                           />
-                          <p className="text-[10px] text-gray-500 mt-2">A delivery fee of <span className="text-amber-400 font-bold">3.500 JOD</span> will be added. You will receive a confirmation email with your pending order details. Tickets will only be sent after payment is received.</p>
+                          <p className="text-xs text-zinc-400 mt-2">Your order total includes the 3.500 JOD delivery fee. The ticketing team verifies payment before issuing tickets.</p>
                         </div>
                       )}
                     </div>
@@ -1245,8 +1327,8 @@ export default function Tickets() {
                       <h4 className="text-white font-bold mb-2 uppercase tracking-widest text-xs border-b border-zinc-800 pb-2">Order Summary</h4>
 
                       <div className="flex justify-between items-center text-sm">
-                        <span className="text-gray-400">Total Amount ({quantity} x {purchasingTicket.price.toFixed(2)})</span>
-                        <span className="text-white font-medium">{(purchasingTicket.price * quantity).toFixed(2)} JOD</span>
+                        <span className="text-gray-400">Total Amount ({quantity} x {purchasingTicket.price.toFixed(3)})</span>
+                        <span className="text-white font-medium">{(purchasingTicket.price * quantity).toFixed(3)} JOD</span>
                       </div>
 
                       {appliedPromo && (() => {
@@ -1257,7 +1339,7 @@ export default function Tickets() {
                         return (
                           <div className="flex justify-between items-center text-sm">
                             <span className="text-ted-red">Discount ({appliedPromo.code})</span>
-                            <span className="text-ted-red font-medium">- {Math.min(discount, base).toFixed(2)} JOD</span>
+                            <span className="text-ted-red font-medium">- {roundJod(Math.min(discount, base)).toFixed(3)} JOD</span>
                           </div>
                         );
                       })()}
@@ -1268,46 +1350,47 @@ export default function Tickets() {
                       </div>
 
                       <div className="border-t border-zinc-800 my-2 pt-3 flex justify-between items-center">
-                        <span className="text-gray-200 font-bold uppercase tracking-widest text-sm">Total Net Cost</span>
+                        <span className="text-gray-200 font-bold uppercase tracking-widest text-sm">Order total</span>
                         <span className="text-2xl font-black text-white">
-                          {netTotalDisplay.toFixed(2)} JOD
+                          {money(netTotalDisplay)}
                         </span>
                       </div>
                     </div>
-
-                  </form>
-                )}
-              </div>
-
-              {/* Modal Footer (Fixed at bottom) */}
-              {!purchaseSuccess && (
-                <div className="p-6 border-t border-zinc-800 bg-[#1a1a1a] flex-shrink-0">
 
                   {/* Terms Agreement */}
                   <div className="flex items-start gap-3 mb-6">
                     <input
                       type="checkbox"
-                      id="terms"
+                      id="ticket-agreement"
                       required
                       checked={agreedToTerms}
                       onChange={(e) => setAgreedToTerms(e.target.checked)}
                       className="mt-1 w-4 h-4 rounded border-gray-300 text-ted-red focus:ring-ted-red"
                     />
-                    <label htmlFor="terms" className="text-xs text-gray-400 leading-relaxed cursor-pointer">
-                      I agree to the <button type="button" onClick={() => setShowTermsModal(true)} className="text-ted-red underline hover:text-red-400">TEDxAmman Terms & Conditions</button>, including the entry policy, security search consent, and age limits. I understand tickets are non-refundable.
+                    <label htmlFor="ticket-agreement" className="text-xs text-gray-400 leading-relaxed cursor-pointer">
+                      I agree to the <button type="button" onClick={() => setShowTermsModal(true)} className="text-ted-red underline hover:text-red-400">TEDxAmman Terms & Conditions</button>, including the entry policy, security search consent, and age limits. Tickets are non-refundable unless the organizers cancel the entire event.
                     </label>
                   </div>
+
+                    </fieldset>
+                  </form>
+                )}
+              </div>
+
+              {/* Modal Footer (Fixed at bottom) */}
+              {!purchaseSuccess && !unresolvedOrder && !showPaymentForm && (
+                <div className="p-6 border-t border-zinc-800 bg-[#1a1a1a] flex-shrink-0">
 
                   <button
                     type="submit"
                     form="checkout-form"
-                    disabled={isSubmitting || !agreedToTerms}
-                    className={`w-full py-4 font-bold rounded-xl uppercase tracking-widest transition-all ${isSubmitting || !agreedToTerms
+                    disabled={isSubmitting || isValidatingPromo || !agreedToTerms}
+                    className={`w-full py-4 font-bold rounded-xl uppercase tracking-widest transition-all ${isSubmitting || isValidatingPromo || !agreedToTerms
                       ? 'bg-zinc-800 text-zinc-600 cursor-not-allowed'
                       : 'bg-ted-red text-white hover:bg-red-700 shadow-lg hover:shadow-red-900/50'
                       }`}
                   >
-                    {isSubmitting ? 'Processing Payment...' : `Proceed to Payment (${netTotalDisplay.toFixed(2)} JOD)`}
+                    {isSubmitting ? 'Placing order…' : `${paymentMethod === 'credit_card' ? 'Continue to bank' : 'Place order'} · ${money(netTotalDisplay)}`}
                   </button>
                 </div>
               )}
@@ -1317,47 +1400,18 @@ export default function Tickets() {
 
         {/* Terms & Conditions Inner Modal */}
         {showTermsModal && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/95 backdrop-blur-md">
+          <dialog ref={termsDialog} aria-labelledby="ticket-terms-title" onCancel={() => setShowTermsModal(false)} className="ticket-overlay">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               className="bg-[#121212] border border-zinc-800 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]"
             >
               <div className="p-6 border-b border-zinc-800 flex justify-between items-center bg-[#1a1a1a] flex-shrink-0">
-                <h3 className="text-xl font-bold text-white">TEDxAmman Terms & Conditions</h3>
-                <button onClick={() => setShowTermsModal(false)} className="text-gray-400 hover:text-white">✕</button>
+                <h3 id="ticket-terms-title" className="text-xl font-bold text-white">TEDxAmman Terms & Conditions</h3>
+                <button type="button" aria-label="Close terms" onClick={() => setShowTermsModal(false)} className="text-gray-400 hover:text-white">✕</button>
               </div>
               <div className="p-6 overflow-y-auto flex-grow hide-scrollbar space-y-6">
-                <div>
-                  <h3 className="text-ted-red font-bold uppercase tracking-widest text-sm mb-3">General</h3>
-                  <ul className="list-disc pl-5 space-y-2 text-sm text-gray-300">
-                    <li>Age limit: 12+.</li>
-                    <li>Ticket resale is strictly prohibited.</li>
-                    <li>Tickets are non-cancellable, refundable, or switched.</li>
-                    <li>The organizer accepts no liability for injury, illness, death, or loss/damage to personal effects.</li>
-                    <li>Ticket holders are responsible for confirming event date, time, location, and age restriction.</li>
-                    <li>Early arrival is recommended; late entry may be refused without compensation.</li>
-                    <li>By attending, you consent to photo/audio/video recording for media use.</li>
-                    <li>The event may be filmed/recorded; purchasing a ticket confirms consent as part of the audience.</li>
-                    <li>No animals or pets allowed.</li>
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="text-ted-red font-bold uppercase tracking-widest text-sm mb-3">Entry Policy</h3>
-                  <ul className="list-disc pl-5 space-y-2 text-sm text-gray-300">
-                    <li>Organizers may refuse entry or eject any person whose behavior affects others' enjoyment.</li>
-                    <li>No re-entry for security reasons.</li>
-                    <li>Each barcode admits one entry per scan.</li>
-                    <li>Wristbands provided at entry must be worn at all times.</li>
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="text-ted-red font-bold uppercase tracking-widest text-sm mb-3">Security</h3>
-                  <ul className="list-disc pl-5 space-y-2 text-sm text-gray-300">
-                    <li>Body and bag searches are a condition of entry.</li>
-                    <li>Prohibited items include: illegal substances, weapons, sharp tools, flammables, laser pens, large bags, glass, outside food/drinks, professional cameras, drones.</li>
-                  </ul>
-                </div>
+                <TicketPolicies />
               </div>
               <div className="p-6 border-t border-zinc-800 bg-[#1a1a1a] flex-shrink-0">
                 <button
@@ -1371,41 +1425,20 @@ export default function Tickets() {
                 </button>
               </div>
             </motion.div>
-          </div>
+          </dialog>
         )}
 
         {/* Seating Map Fullscreen Modal */}
         {showMapModal && (
-          <div ref={mapDialogRef} role="dialog" aria-modal="true" aria-labelledby="tickets-map-dialog-title" className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/95 backdrop-blur-md" onClick={() => setShowMapModal(false)}>
-            <button
-              aria-label="Close seating map"
-              className="absolute top-6 right-6 text-white/50 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-full transition-colors z-10"
-              onClick={(e) => { e.stopPropagation(); setShowMapModal(false); }}
-            >
-              <FiX size={24} />
-            </button>
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="w-full max-w-5xl bg-white rounded-2xl overflow-hidden relative"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="bg-zinc-900 p-4 border-b border-zinc-800 flex justify-between items-center">
-                <h3 id="tickets-map-dialog-title" className="text-white font-bold uppercase tracking-widest text-sm flex items-center gap-2">
-                  <FiMap className="text-ted-red" /> Roman Theater Seating Map
-                </h3>
-              </div>
-              <div className="p-4 md:p-8 bg-zinc-100 flex items-center justify-center overflow-auto max-h-[80vh]">
-                <img
-                  src={seatingMapImg}
-                  alt="Roman Theater Seating Map Fullscreen"
-                  className="max-w-full h-auto object-contain cursor-zoom-out drop-shadow-2xl"
-                  onClick={() => setShowMapModal(false)}
-                />
-              </div>
-            </motion.div>
-          </div>
+          <dialog ref={mapDialogRef} onCancel={event => { event.preventDefault(); setShowMapModal(false); }} aria-labelledby="tickets-map-dialog-title" className="ticket-overlay" onClick={event => { if (event.target === event.currentTarget) setShowMapModal(false); }}>
+            <TicketSeatingMap
+              ticketName={purchasingTicket?.name ?? previewTicket?.name}
+              zone={purchasingTicket ? seatingZones[purchasingTicket.name] : previewZone}
+              preliminary={is2027}
+              classPicker={!purchasingTicket && ticketTiers.length > 1 ? { options: ticketTiers, onSelect: setViewedTicketName } : undefined}
+              onClose={() => setShowMapModal(false)}
+            />
+          </dialog>
         )}
 
       </div>

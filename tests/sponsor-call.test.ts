@@ -27,7 +27,8 @@ test('confirmation escapes submitted content and every shared email presentation
   assert.ok($.text().includes(input.name));
   assert.ok($.text().includes('<script>alert(1)</script>'));
   assert.match($.text(),/A call has not been scheduled yet/);
-  assert.equal($('a').filter((_,node)=>$(node).text().includes('2025 Speakers & Talks')).attr('href'),'https://tedxamman.org/legacy#talks');
+  assert.equal($('a[href="https://tedxamman.org/legacy#talks"]').length,0);
+  assert.equal($('a[href="https://linktr.ee/tedx_amman"]').attr('href'),'https://linktr.ee/tedx_amman');
   for(const raw of [confirmation,renderAnnouncementEmail('Update','Hello'),renderInvitationEmail({invitationType:'interview',inviteeName:'Sample',inviteeEmail:'sample@example.test',formattedCode:'DEMO-ONLY',expiresAtLabel:'Preview only',invitationUrl:'https://tedxamman.org/interview',hasHero:false}),'<html><body>Legacy email</body></html>']) {
     const prepared=prepareEmailPresentation(raw,'TEDxAmman');const doc=load(prepared.html);
     assert.equal(doc('[data-tedx-event-details]').length,1);

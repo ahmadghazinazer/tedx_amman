@@ -181,7 +181,7 @@ export default function PromoCodes() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[10px] text-gray-500 mb-1 uppercase tracking-wider">Type</label>
-                  <select value={formData.discountType} onChange={(e) => setFormData({...formData, discountType: e.target.value})}
+                  <select aria-label="Discount type" value={formData.discountType} onChange={(e) => setFormData({...formData, discountType: e.target.value})}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2 text-white text-sm outline-none focus:border-ted-red">
                     <option value="percentage">Percentage (%)</option>
                     <option value="fixed">Fixed (JOD)</option>

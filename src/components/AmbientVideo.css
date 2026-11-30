@@ -4,3 +4,7 @@
 .ambient-video video { opacity: 0; pointer-events: none; transition: opacity .65s ease; }
 .ambient-video video.ambient-video__playing { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .ambient-video video { transition: none; } }
+
+.ambient-video__control { position:absolute; z-index:12; top:clamp(106px,14vh,148px); right:max(20px,calc((100% - 1180px) / 2)); display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:8px 16px; border:1px solid #ffffff65; border-radius:24px; background:#111d; color:#fff; font-size:13px; font-weight:600; }
+.ambient-video__control:hover { background:#242424; }
+.ambient-video__control:focus-visible { outline:2px solid #fff; outline-offset:3px; }

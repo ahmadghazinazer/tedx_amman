@@ -84,11 +84,11 @@ export default function AdminPasswordReset() {
               {step === 'complete' ? <CheckCircle2 size={26} /> : <ShieldCheck size={26} />}
             </div>
             <h1 className="text-2xl sm:text-3xl font-black">Super Admin Recovery</h1>
-            <p className="text-sm text-gray-500 mt-2">Protected email verification for authorized TEDxAmman administrators.</p>
+            <p className="text-sm text-gray-500 mt-2">Email recovery is available to Super Admins. For help with a team account, contact <a className="underline" href="mailto:communication@tedxamman.org">communication@tedxamman.org</a>.</p>
           </div>
 
-          {message && <div className="mb-5 rounded-xl border border-green-500/20 bg-green-500/10 px-4 py-3 text-sm text-green-300">{message}</div>}
-          {error && <div className="mb-5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
+          {message && <div role="status" className="mb-5 rounded-xl border border-green-500/20 bg-green-500/10 px-4 py-3 text-sm text-green-300">{message}</div>}
+          {error && <div role="alert" className="mb-5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
 
           {step === 'request' && (
             <form onSubmit={requestCode} className="space-y-5">

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { EVENT_2027_TEXT, EVENT_2027 } from '../src/content/event2027';
 import { CONFERENCE_2027_PILLARS } from '../src/content/conference2027';
 
 const migration = await readFile('setup_db_phase39_published_event_content.sql', 'utf8');
@@ -27,7 +26,10 @@ test('forward migration repairs only stale 2027 editorial fields, audits them an
     await db.exec(migration);
     const rows = (await db.query('SELECT * FROM site_settings ORDER BY id')).rows as Record<string,unknown>[];
     assert.equal(rows[0].theme_name,'BEYOND WHY');
-    assert.equal(rows[0].theme_details,EVENT_2027_TEXT);
+    const repairedDetails = String(rows[0].theme_details);
+    // Phase 39 preserves its original editorial copy as later event details evolve.
+    assert.match(repairedDetails,/^TEDxAmman 2027 — Event Details\nTheme: Beyond Why\n/);
+    assert.match(repairedDetails,/\nThe Afters\nA proposed gala dinner[^\n]+subject to confirmation\.\n/);
     assert.deepEqual(rows[0].pillars_json,CONFERENCE_2027_PILLARS);
     for(const field of ['conference_date','date_surprise_mode','doors_open','doors_close','coming_soon_mode','status_ticket_sales','contact_email']) assert.deepEqual(rows[0][field],previous[0][field]);
     assert.deepEqual(rows[1],previous[1]);
@@ -35,7 +37,7 @@ test('forward migration repairs only stale 2027 editorial fields, audits them an
     const audits = (await db.query('SELECT * FROM audit_logs')).rows as Record<string,any>[];
     assert.equal(audits.length,1);
     assert.equal(audits[0].old_value_json.theme_name,'To Be Announced');
-    assert.equal(audits[0].new_value_json.theme_details,EVENT_2027_TEXT);
+    assert.equal(audits[0].new_value_json.theme_details,repairedDetails);
     await db.exec(migration);
     assert.equal((await db.query('SELECT count(*)::int count FROM audit_logs')).rows[0].count,1);
     assert.equal((await db.query("SELECT relrowsecurity FROM pg_class WHERE oid='site_settings'::regclass")).rows[0].relrowsecurity,true);
@@ -46,9 +48,9 @@ test('forward migration repairs only stale 2027 editorial fields, audits them an
     await assert.rejects(db.query('UPDATE site_settings SET theme_details=$1 WHERE id=1',['The conference theme will be announced soon.']),/published_2027_theme/);
     await db.exec('INSERT INTO site_settings(id) VALUES(4)');
     const fresh=(await db.query('SELECT * FROM site_settings WHERE id=4')).rows[0] as Record<string,unknown>;
-    assert.equal(fresh.theme_name,'BEYOND WHY');assert.equal(fresh.theme_details,EVENT_2027_TEXT);
+    assert.equal(fresh.theme_name,'BEYOND WHY');assert.equal(fresh.theme_details,repairedDetails);
     assert.equal(fresh.date_surprise_mode,false);assert.equal(fresh.doors_open,'');
-    assert.equal(new Date(String(fresh.conference_date)).toISOString(),new Date(`${EVENT_2027.dateISO}T00:00:00+03:00`).toISOString());
+    assert.equal(new Date(String(fresh.conference_date)).toISOString(),new Date('2027-07-10T00:00:00+03:00').toISOString());
   } finally {await db.close();}
 });
 

@@ -22,8 +22,8 @@ const assets=[...mainImages.map(f=>`src/assets/${f}`),...(await readdir('netlify
 const buffers=[];
 for(const path of assets) {
  const original=await readFile(path);
- // Email/PDF copies need at most 1,200 px; retain original website images.
- const bytes=path.endsWith('.jpg') ? await sharp(original).rotate().resize({width:1200,height:1200,fit:'inside',withoutEnlargement:true}).jpeg({quality:80,mozjpeg:true}).toBuffer() : original;
+ // Optimize embedded email/PDF copies for the Free Worker size limit. The public assets retain their original encoding.
+ const bytes=path.endsWith('.jpg') ? await sharp(original).rotate().resize({width:1200,height:1200,fit:'inside',withoutEnlargement:true}).jpeg({quality:75,mozjpeg:true}).toBuffer() : original;
  buffers.push(`  ${JSON.stringify(path)}: Buffer.from(${JSON.stringify(bytes.toString('base64'))},'base64'),`);
 }
 await writeFile('cloudflare/generated/server-assets.ts',`import { Buffer } from 'node:buffer';\nexport const bundledServerAssets = {\n${buffers.join('\n')}\n};\n`);

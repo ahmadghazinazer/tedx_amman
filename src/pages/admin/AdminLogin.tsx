@@ -3,7 +3,7 @@ import { useNavigate, Navigate, Link } from 'react-router-dom';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { Lock, User, AlertCircle, ShieldAlert, Timer, ShieldCheck, ArrowLeft, KeyRound } from 'lucide-react';
 
-export default function AdminLogin() {
+export default function AdminLogin({ afterLogin = '/admin' }: { afterLogin?: '/admin' | '/admin/role-studio' }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -19,7 +19,7 @@ export default function AdminLogin() {
   const [isUsingBackupCode, setIsUsingBackupCode] = useState(false);
   const [backupCode, setBackupCode] = useState('');
 
-  const { login, isAuthenticated } = useAdminAuth();
+  const { login, isAuthenticated, logoutNotice } = useAdminAuth();
   const navigate = useNavigate();
 
   // Cleanup interval on unmount
@@ -56,7 +56,7 @@ export default function AdminLogin() {
   };
 
   if (isAuthenticated) {
-    return <Navigate to="/admin" replace />;
+    return <Navigate to={afterLogin} replace />;
   }
 
   // Step 1: Submit Credentials
@@ -96,7 +96,7 @@ export default function AdminLogin() {
       }
 
       login(data.token, data.user);
-      navigate('/admin');
+      navigate(afterLogin);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -139,7 +139,7 @@ export default function AdminLogin() {
       }
 
       login(data.token, data.user);
-      navigate('/admin');
+      navigate(afterLogin);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -160,7 +160,7 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4">
+    <main className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-ted-red/10 via-[#0a0a0a] to-[#0a0a0a] pointer-events-none opacity-50" />
 
       <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-3xl p-8 shadow-2xl relative z-10">
@@ -171,8 +171,9 @@ export default function AdminLogin() {
           <p className="text-xs text-gray-400 uppercase tracking-widest font-extrabold">2027 Admin Portal &middot; Security Shield</p>
         </div>
 
+        {logoutNotice && <p role="status" className="mb-4 text-sm text-amber-300">{logoutNotice}</p>}
         {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3 text-red-400 text-sm">
+          <div role="alert" className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3 text-red-400 text-sm">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
             <span className="leading-relaxed">{error}</span>
           </div>
@@ -335,15 +336,16 @@ export default function AdminLogin() {
         <div className="mt-8 pt-6 border-t border-zinc-900 text-center space-y-2">
           <Link
             to="/admin/reset-password"
+            reloadDocument={afterLogin === '/admin/role-studio'}
             className="block text-xs text-ted-red/80 hover:text-ted-red font-semibold transition"
           >
-            Forgot your password? Reset via email
+            Super Admin password recovery
           </Link>
-          <p className="text-[11px] text-gray-600">
-            Protected and Powered by TED Conferences, LLC
+          <p className="text-xs text-gray-400">
+            For help with a team account, email <a className="underline" href="mailto:communication@tedxamman.org">communication@tedxamman.org</a>.
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

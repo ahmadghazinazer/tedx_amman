@@ -45,7 +45,7 @@ test('all email presentations include text, canonical links and a single accessi
   assert.equal($('a').first().attr('href'),'https://tedxamman.org/ourteam');
   assert.equal($('img').attr('src'),'cid:qr');
   assert.match(first.text,/Welcome & hello/);
-  assert.match(first.text,/https:\/\/tedxamman.org\/contact/);
+  assert.match(first.text,/https:\/\/linktr.ee\/tedx_amman/);
   assert.equal($('meta[name="viewport"]').length,1);
 });
 
@@ -248,8 +248,9 @@ test('announcements preserve literal text and Arabic while linking canonical URL
   assert.equal($('h1').attr('dir'), 'auto');
   assert.equal($('[data-tedx-footer]').length, 1);
   assert.equal($('a[href="https://tedxamman.org/media"]').length >= 1, true);
-  assert.equal($('a[href="https://flic.kr/s/aHBqjCCWWc"]').length, 1);
-  assert.equal($('img[src="https://tedxamman.org/email/announcement-hero.jpg"]').length, 1);
+  assert.equal($('a[href="https://flic.kr/s/aHBqjCCWWc"]').length,0);
+  assert.equal($('img[src="https://tedxamman.org/email/announcement-hero.jpg"]').length,0);
+  assert.equal($('img[src="https://tedxamman.org/email/roman-theatre-night-speaker.jpg"]').length,1);
 });
 
 test('organizer announcements and correction emails carry the private community invitation safely', () => {
@@ -282,28 +283,24 @@ test('organizer invitation uses the universal branded footer and private communi
   const $=load(html);
   assert.equal($(`a[href="${ORGANIZER_COMMUNITY_URL}"]`).length,1);
   assert.equal($('[data-tedx-footer]').length,1);
-  assert.equal($('a[href="https://tedxamman.org/ai-agent"]').length,1);
+  assert.equal($('[data-tedx-footer] a[href="https://tedxamman.org/ai-agent"]').length,0);
 });
 
-test('every branded email carries the complete TEDxAmman discovery panel', () => {
-  const $ = load(renderBrandedEmail({ title: 'Your TEDxAmman update', bodyHtml: '<p>Ready.</p>' }));
-  const destinations = [
-    'https://tedxamman.org/',
-    'https://tedxamman.org/media',
-    'https://www.ted.com/tedx/events/60867',
-    'https://tedxamman.org/speakers',
-    'https://www.youtube.com/watch?v=zj1gx0yrz8o&t=9s',
-    'https://www.instagram.com/tedx_amman/',
-    'https://www.linkedin.com/company/tedxamman',
-    'https://api.whatsapp.com/send?phone=962790492074',
-    'https://www.ted.com/tedx/events/70736',
-    'https://tedxamman.org/ai-agent',
-  ];
-  for (const destination of destinations) {
-    assert.ok($('a').toArray().some(link => $(link).attr('href') === destination), `missing ${destination}`);
-  }
-  assert.equal($('[data-tedx-footer]').length, 1);
-  assert.equal($('[data-tedx-footer] img[alt="Experience TEDxAmman at the Roman Theater"]').length, 1);
+test('every branded email carries the requested discovery links including the 2025 legacy, without duplicates', () => {
+  const raw=renderBrandedEmail({title:'Your TEDxAmman update',bodyHtml:'<p>Ready.</p>'});
+  const $=load(raw);
+  const expected=['https://tedxamman.org/','https://www.ted.com/tedx/events/70736','https://tedxamman.org/media','https://tedxamman.org/speakers','https://tedxamman.org/legacy','https://www.instagram.com/tedx_amman/','https://www.youtube.com/watch?v=zj1gx0yrz8o&t=9s','https://linktr.ee/tedx_amman'];
+  assert.deepEqual($('[data-tedx-discovery] a').toArray().map(a=>$(a).attr('href')),expected);
+  assert.equal($('[data-tedx-footer]').length,1);
+  assert.equal($('[data-tedx-footer] img').length,1);
+  assert.equal($('[data-tedx-footer] img').attr('src'),'https://tedxamman.org/email/roman-theatre-night-speaker.jpg');
+  const repeated=load(prepareEmailPresentation(raw,'Update').html);
+  assert.equal(repeated('[data-tedx-discovery] a').length,8);
+  assert.equal(repeated('[data-tedx-footer]').length,1);
+  const old=load(prepareEmailPresentation('<p>Use your meeting link: <a href="https://meet.google.com/fixture">Join</a></p><table data-tedx-footer="true"><tr><td><a href="https://www.ted.com/tedx/events/60867">Old TED</a></td></tr></table>','Update').html);
+  assert.equal(old('a[href="https://www.ted.com/tedx/events/60867"]').length,0);
+  assert.equal(old('a[href="https://meet.google.com/fixture"]').length,1);
+  assert.equal(old('[data-tedx-discovery] a').length,8);
 });
 
 test('interview decisions render professional, distinct, complete emails', () => {
@@ -314,8 +311,8 @@ test('interview decisions render professional, distinct, complete emails', () =>
   assert.match(refused('h1').text(),/Thank you for the time/);
   for (const email of [accepted,refused]) {
     assert.equal(email('[data-tedx-footer]').length,1);
-    assert.equal(email('img[src="https://tedxamman.org/email/announcement-hero.jpg"]').length >= 1,true);
-    assert.equal(email('a[href="https://tedxamman.org/ai-agent"]').length,1);
+    assert.equal(email('img[src="https://tedxamman.org/email/roman-theatre-night-speaker.jpg"]').length,1);
+    assert.equal(email('a[href="https://tedxamman.org/ai-agent"]').length,0);
     assert.equal(email('a[href="https://www.instagram.com/tedx_amman/"]').length,1);
     assert.equal(email('a[href="https://www.ted.com/tedx/events/70736"]').length >= 1,true);
   }

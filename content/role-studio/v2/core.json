@@ -1,0 +1,340 @@
+{
+  "setting": {
+    "en": "Prepare a paper exhibition in a fictional community centre.",
+    "ar": "جهّز معرضاً ورقياً في مركز مجتمعي خيالي."
+  },
+  "issues": [
+    {
+      "id": "A",
+      "text": {
+        "en": "Check which sample label is attached to the display.",
+        "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+      }
+    },
+    {
+      "id": "B",
+      "text": {
+        "en": "A tabletop exhibit has moved to another room.",
+        "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+      }
+    },
+    {
+      "id": "C",
+      "text": {
+        "en": "Two pencil sketches are ready, but only one fits the frame.",
+        "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+      }
+    },
+    {
+      "id": "D",
+      "text": {
+        "en": "Record who will return the empty supply box.",
+        "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+      }
+    }
+  ],
+  "owners": [
+    {
+      "id": "volunteer",
+      "text": {
+        "en": "Demo exhibition helper 1",
+        "ar": "نموذج تدريبي 1"
+      }
+    },
+    {
+      "id": "swat",
+      "text": {
+        "en": "Demo exhibition helper 2",
+        "ar": "نموذج تدريبي 2"
+      }
+    },
+    {
+      "id": "stage",
+      "text": {
+        "en": "Demo exhibition helper 3",
+        "ar": "نموذج تدريبي 3"
+      }
+    },
+    {
+      "id": "curation",
+      "text": {
+        "en": "Demo exhibition helper 4",
+        "ar": "نموذج تدريبي 4"
+      }
+    },
+    {
+      "id": "guest-care",
+      "text": {
+        "en": "Demo exhibition helper 5",
+        "ar": "نموذج تدريبي 5"
+      }
+    },
+    {
+      "id": "partner",
+      "text": {
+        "en": "Demo exhibition helper 6",
+        "ar": "نموذج تدريبي 6"
+      }
+    },
+    {
+      "id": "other",
+      "text": {
+        "en": "Demo exhibition helper 7",
+        "ar": "نموذج تدريبي 7"
+      }
+    }
+  ],
+  "sort_key": [
+    {
+      "issue": "A",
+      "disposition": "handle",
+      "values": {
+        "DET": 1
+      }
+    },
+    {
+      "issue": "A",
+      "disposition": "wait",
+      "values": {
+        "CALM": 2
+      }
+    },
+    {
+      "issue": "A",
+      "disposition": "delegate",
+      "values": {
+        "REL": 3
+      },
+      "owners": [
+        "stage"
+      ]
+    },
+    {
+      "issue": "B",
+      "disposition": "handle",
+      "values": {
+        "CALM": 2
+      }
+    },
+    {
+      "issue": "B",
+      "disposition": "wait",
+      "values": {
+        "REL": 3
+      }
+    },
+    {
+      "issue": "B",
+      "disposition": "delegate",
+      "values": {
+        "CRE": -1
+      },
+      "owners": [
+        "curation"
+      ]
+    },
+    {
+      "issue": "C",
+      "disposition": "handle",
+      "values": {
+        "REL": 3
+      }
+    },
+    {
+      "issue": "C",
+      "disposition": "wait",
+      "values": {
+        "CRE": -1
+      }
+    },
+    {
+      "issue": "C",
+      "disposition": "delegate",
+      "values": {
+        "IDEA": 1
+      },
+      "owners": [
+        "guest-care"
+      ]
+    },
+    {
+      "issue": "D",
+      "disposition": "handle",
+      "values": {
+        "CRE": -1
+      }
+    },
+    {
+      "issue": "D",
+      "disposition": "wait",
+      "values": {
+        "IDEA": 1
+      }
+    },
+    {
+      "issue": "D",
+      "disposition": "delegate",
+      "values": {
+        "SYS": 2
+      },
+      "owners": [
+        "partner"
+      ]
+    }
+  ],
+  "missing_owner": {
+    "CLR": -1
+  },
+  "followup": {
+    "id": "Q-CORE-2",
+    "approval": "draft",
+    "prompt": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "options": [
+      {
+        "id": "a",
+        "text": {
+          "en": "Check the inventory sheet",
+          "ar": "تحقّق من ورقة الجرد"
+        },
+        "values": {
+          "PRI": 3
+        }
+      },
+      {
+        "id": "b",
+        "text": {
+          "en": "Ask the display team for confirmation",
+          "ar": "اطلب تأكيد فريق العرض"
+        },
+        "values": {
+          "CARE": -1
+        }
+      },
+      {
+        "id": "c",
+        "text": {
+          "en": "Schedule a check at the next break",
+          "ar": "حدّد موعد المراجعة عند الاستراحة"
+        },
+        "values": {
+          "DET": 1
+        }
+      },
+      {
+        "id": "d",
+        "text": {
+          "en": "Leave a note at the desk",
+          "ar": "اترك ملاحظة في المكتب"
+        },
+        "values": {
+          "CALM": 2
+        }
+      }
+    ]
+  },
+  "handover": {
+    "en": "Write a handover for the next exhibit helper.",
+    "ar": "اكتب ملاحظة تسليم لمن سيستلم مهمة المعرض."
+  },
+  "handover_criteria": [
+    {
+      "id": "change",
+      "text": {
+        "en": "Demo review note 1",
+        "ar": "نموذج تدريبي 1"
+      },
+      "values": {
+        "CLR": 2
+      }
+    },
+    {
+      "id": "owner",
+      "text": {
+        "en": "Demo review note 2",
+        "ar": "نموذج تدريبي 2"
+      },
+      "values": {
+        "PRI": 3
+      }
+    },
+    {
+      "id": "open",
+      "text": {
+        "en": "Demo review note 3",
+        "ar": "نموذج تدريبي 3"
+      },
+      "values": {
+        "CARE": -1
+      }
+    },
+    {
+      "id": "next",
+      "text": {
+        "en": "Demo review note 4",
+        "ar": "نموذج تدريبي 4"
+      },
+      "values": {
+        "DET": 1
+      }
+    }
+  ],
+  "camera_criteria": [
+    {
+      "id": "message",
+      "text": {
+        "en": "Demo review note 1",
+        "ar": "نموذج تدريبي 1"
+      },
+      "maximum": 2
+    },
+    {
+      "id": "detail",
+      "text": {
+        "en": "Demo review note 2",
+        "ar": "نموذج تدريبي 2"
+      },
+      "maximum": 2
+    },
+    {
+      "id": "audience",
+      "text": {
+        "en": "Demo review note 3",
+        "ar": "نموذج تدريبي 3"
+      },
+      "maximum": 2
+    },
+    {
+      "id": "next",
+      "text": {
+        "en": "Demo review note 4",
+        "ar": "نموذج تدريبي 4"
+      },
+      "maximum": 2
+    }
+  ],
+  "followupContext": {
+    "A": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    },
+    "B": {
+      "en": "Two pencil sketches are ready, but only one fits the frame.",
+      "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+    },
+    "C": {
+      "en": "Record who will return the empty supply box.",
+      "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+    },
+    "D": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "none": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    }
+  }
+}

@@ -22,3 +22,9 @@
 .media-image-dialog__toolbar button { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid #ffffff30; border-radius: 50%; }
 .media-image-dialog__toolbar button:focus-visible { outline: 2px solid #e62b1e; outline-offset: 3px; }
 .media-image-dialog > img { width: 100%; max-height: max(100px, calc(100vh - 112px)); max-height: max(100px, calc(100dvh - 112px)); object-fit: contain; padding: 12px; }
+.media-image-dialog__error { min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; text-align: center; color: #d4d4d8; }
+.media-image-dialog__error button { min-height: 44px; padding: 10px 20px; border: 1px solid #ffffff40; border-radius: 6px; color: white; }
+.media-image-dialog__error button:focus-visible { outline: 2px solid #e62b1e; outline-offset: 3px; }
+.media-image-dialog__toolbar { gap:8px; }
+.media-image-dialog__toolbar > span { margin-right:auto; font-variant-numeric:tabular-nums; }
+.media-image-dialog > img { touch-action:pan-y pinch-zoom; }

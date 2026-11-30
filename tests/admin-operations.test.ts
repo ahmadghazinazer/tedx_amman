@@ -144,6 +144,68 @@ test('operations and follow-up APIs recheck active sessions and page grants befo
  }finally{globalThis.fetch=original;}
 });
 
+test('the dashboard counts the unpaid workspace rows and respects its page grant', async (t) => {
+  process.env.SUPABASE_URL = 'https://synthetic.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'synthetic-service-key';
+  process.env.JWT_SECRET = 'local-test-secret';
+  const { handler } = await import('../netlify/functions/admin-operations');
+  const jwt = (await import('jsonwebtoken')).default;
+  const user = {
+    id: uid(), username: 'local.ticketing', role: 'Ticketing Manager', status: 'active',
+    session_version: 1, totp_enabled: true, page_access: ['/admin', '/admin/unpaid'],
+  };
+  const authorization = 'Bearer ' + jwt.sign(
+    { id: user.id, username: user.username, role: user.role, sessionVersion: 1 }, process.env.JWT_SECRET,
+    { algorithm: 'HS256', issuer: 'TEDxAmman-admin', audience: 'TEDxAmman-admin-panel' }
+  );
+  const snapshot = async () => {
+    const result = await handler({ httpMethod: 'GET', headers: { authorization } } as never, {} as never, () => {}) as { statusCode: number; body: string };
+    return { status: result.statusCode, data: JSON.parse(result.body) };
+  };
+  const other = { key: 'files', count: 2 };
+  const payment = { key: 'payments', count: 19, path: '/admin/unpaid' };
+  const tasks = { open: 7, mine: 2, overdue: 1, blocked: 0 };
+  let signals = [other, payment];
+  let snapshotStatus = 200;
+  let contentRange: string | null = '0-2/3';
+  let countRequests = 0;
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input));
+    if (url.pathname === '/rest/v1/admin_users') return Response.json(user);
+    if (url.pathname === '/rest/v1/rpc/admin_operations_snapshot') return Response.json({ signals, tasks }, { status: snapshotStatus });
+    assert.equal(url.pathname, '/rest/v1/admin_unpaid_registrations');
+    assert.equal(init?.method, 'HEAD');
+    assert.equal(url.searchParams.get('select'), 'id');
+    assert.match(new Headers(init?.headers).get('Prefer') || '', /count=exact/);
+    countRequests++;
+    return new Response(null, { headers: contentRange === null ? {} : { 'Content-Range': contentRange } });
+  });
+  let result = await snapshot();
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data.signals, [other, { ...payment, count: 3, title: 'Unpaid registrations to review' }]);
+  assert.deepEqual(result.data.unavailableSignals, []);
+  contentRange = '*/0';
+  assert.equal((await snapshot()).data.signals[1].count, 0);
+  contentRange = null;
+  result = await snapshot();
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data.signals, [other]);
+  assert.deepEqual(result.data.tasks, tasks);
+  assert.deepEqual(result.data.unavailableSignals, ['payments']);
+  user.page_access = ['/admin'];
+  result = await snapshot();
+  assert.deepEqual(result.data.signals, [other]);
+  assert.deepEqual(result.data.unavailableSignals, []);
+  user.page_access = ['/admin', '/admin/unpaid'];
+  signals = [other];
+  result = await snapshot();
+  assert.deepEqual(result.data.signals, [other]);
+  assert.deepEqual(result.data.unavailableSignals, []);
+  snapshotStatus = 503;
+  assert.equal((await snapshot()).status, 503);
+  assert.equal(countRequests, 3);
+});
+
 test('telemetry request timeout is bounded and never prevents the worker result',async()=>{
  const {createClient}=await import('@supabase/supabase-js');let aborted=0,ran=false;
  const db=createClient('https://synthetic.supabase.co','synthetic-service-key',{db:{retry:false},global:{fetch:async(_input,init)=>new Promise<Response>((_resolve,reject)=>{const signal=init?.signal;if(!signal)throw Error('Telemetry must have a timeout signal');signal.addEventListener('abort',()=>{aborted++;reject(signal.reason);},{once:true});})}});

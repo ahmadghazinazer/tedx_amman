@@ -1,0 +1,70 @@
+.p25-distribution { margin-block-start: 14px; }
+.p25-distribution__body { min-width: 0; }
+.p25-distribution ul { min-width: 0; margin: 0; padding: 0; list-style: none; }
+.p25-distribution .p25-chart-rows > li { margin: 0 0 4px; }
+.p25-distribution .p25-stacked-legend > li { padding: 0; }
+.p25-distribution__row {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: inherit;
+  text-align: start;
+}
+.p25-distribution__row:hover { background: #ffffff08; }
+.p25-distribution__row[aria-pressed="true"] {
+  background: #382528;
+  border-color: #ab655e;
+}
+.p25-distribution__row:focus-visible { outline: 2px solid var(--p25-accent); outline-offset: -1px; }
+.p25-distribution__row .p25-bar { display: block; }
+.p25-distribution__row .p25-chart-point strong { font-weight: 660; }
+.p25-distribution .p25-stacked { margin-bottom: 9px; }
+
+.p25-distribution--radial { container-type: inline-size; }
+.p25-distribution--radial .p25-distribution__body { display: grid; gap: 15px; }
+.p25-distribution__ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  justify-self: center;
+  width: min(180px, 84%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-color: #37333a;
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+.p25-distribution__ring strong {
+  color: var(--p25-ink);
+  font-size: clamp(1.4rem, 5vw, 2.25rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+}
+.p25-distribution__ring > span { color: var(--p25-muted); margin-top: 5px; font-size: .71rem; }
+.p25-distribution__selection p {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px 12px;
+  flex-wrap: wrap;
+  padding: 9px 10px;
+  margin: 10px 0 0;
+  color: var(--p25-muted);
+  background: #211c20;
+  border-inline-start: 2px solid var(--p25-accent);
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+.p25-distribution__selection strong { color: var(--p25-ink); font-weight: 650; }
+
+@container (min-width: 450px) {
+  .p25-distribution--radial .p25-distribution__body {
+    grid-template-columns: minmax(135px, .58fr) minmax(0, 1.42fr);
+    align-items: center;
+    gap: 16px;
+  }
+  .p25-distribution__ring { width: min(180px, 100%); }
+}

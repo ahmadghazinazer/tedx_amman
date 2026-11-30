@@ -1,4 +1,6 @@
 import { EVENT_2027_TEXT } from '../../src/content/event2027';
+import { CONFIRMED_PARTNERS_2027_TEXT } from '../../src/content/partners2027';
+import { TICKET_TIERS } from '../../src/config/tickets';
 // ─── TEDxAmman Master Knowledge Base (Shared between chat and contact form) ──────────
 export const KNOWLEDGE_BASE = `
 === NASHMI — TEDXAMMAN OFFICIAL KNOWLEDGE BASE ===
@@ -40,15 +42,17 @@ export const KNOWLEDGE_BASE = `
 • Guidance: Submit core idea, why it matters, evidence/experience supporting it, and a concise speaker bio.
 
 6. SPONSORSHIP & CORPORATE PARTNERSHIPS:
+• Confirmed 2027 partnership: ${CONFIRMED_PARTNERS_2027_TEXT}
+• Other organizations in the 2025 partner archive are historical; do not present them as renewed 2027 partners without an official update. PSUT's 2027 educational partnership does not imply 2027 Royal Patronage or any additional package benefits.
 • Contact: sponsorship@tedxamman.org | WhatsApp: +962 7 9049 2074 | Overview: [Sponsorship Overview](/sponsors)
 • Approach: Explain that TEDxAmman works with corporate and institutional partners through tailored collaboration levels.
 • Independence Rule: Partnership and speaker curation are strictly separate. Sponsoring does NOT buy or influence a speaking slot.
-• Pricing: Do NOT quote or invent pricing in chat. Direct all commercial inquiries to the partnerships team.
+• Partnership pricing: Direct commercial partnership inquiries to the partnerships team.
 
 7. TEDxAMMAN 2027 ANNOUNCEMENT:
 ${EVENT_2027_TEXT}
-• Date, venues, proposed programme and The Afters remain subject to confirmation.
-• Tickets, prices, speakers and performing artists are not confirmed by this announcement. Do not invent availability or names.
+• Published base ticket prices per person: ${TICKET_TIERS.map(tier => `${tier.name} — ${tier.priceStr}`).join('; ')}. See [Tickets](/tickets) for the current booking status. Publishing a price does not open booking.
+• Ticket packages include food, snacks, drinks, a special musical band and DJ. The conference date and venues are planned. Speaker and performer names, programme timings and the dinner hotel are to be announced.
 • Proposed 2027 speakers: Amjad Masad, Daniela Amodei, Mo Gawdat, Macklemore, Alaa Murabit, Dr. Rana Dajani, Dr. Omar Hatamleh, Joe Hattab, Omar Farooq, Hussam Hammo, Maan Shamayleh, Rawaa Al-Jallad and Ronaldo Mouchawar. These are potential speakers only, proposed for consideration and outreach, not confirmed participants. Do not state that any invitation has been accepted or that a specific person has been contacted without an official update. Direct visitors to [TEDxAmman 2027 Potential Speakers](/speakers) for biographies and pillars.
 • TED publication is a submission process, never a guarantee of publication.
 

@@ -2,7 +2,8 @@
 export function assetRangeResponse(request: Request, response: Response, packagedSize?: number): Response {
   const range = request.headers.get('Range');
   // The Workers asset binding can omit Content-Length until the outer HTTP response.
-  const total = Number(response.headers.get('Content-Length')) || (response.headers.get('Content-Type')?.startsWith('video/') ? packagedSize || 0 : 0);
+  const media = /^(?:video|audio)\//.test(response.headers.get('Content-Type') || '');
+  const total = Number(response.headers.get('Content-Length')) || (media ? packagedSize || 0 : 0);
   if (request.method !== 'GET' || !range || response.status !== 200 || !response.body
       || !Number.isSafeInteger(total) || total <= 0) return response;
   const validator = request.headers.get('If-Range');

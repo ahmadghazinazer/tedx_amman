@@ -1,5 +1,5 @@
 import { adminFetch } from '../../utils/admin-fetch';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Download, ExternalLink, FileText, Loader2, MailCheck, RefreshCw, Search, UserRoundSearch } from 'lucide-react';
 
 export type SpeakerNominationStatus = 'new' | 'under_review' | 'shortlisted' | 'contacted' | 'accepted' | 'declined' | 'spam' | 'archived';
@@ -35,6 +35,7 @@ export interface SpeakerNominationRecord {
   confirmation_sent_at?: string | null;
   source: string;
   created_at: string;
+  updated_at: string;
 }
 
 const statuses: Array<{ value: SpeakerNominationStatus; label: string }> = [
@@ -123,6 +124,7 @@ export default function SpeakerNominationsPanel({ token }: { token?: string | nu
     confirmed: records.filter(item => item.confirmation_delivery_status === 'SENT').length,
   }), [records]);
 
+  const reviewAttempts = useRef(new Map<string,{signature:string;key:string}>());
   const save = async (id: string) => {
     const draft = drafts[id];
     if (!draft || !token) return;
@@ -130,13 +132,17 @@ export default function SpeakerNominationsPanel({ token }: { token?: string | nu
     setError('');
     setNotice('');
     try {
+      const expectedUpdatedAt=records.find(item=>item.id===id)?.updated_at;
+      const signature=JSON.stringify({draft,expectedUpdatedAt});
+      if(reviewAttempts.current.get(id)?.signature!==signature)reviewAttempts.current.set(id,{signature,key:crypto.randomUUID()});
       const response = await adminFetch('/.netlify/functions/admin-speaker-nominations', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ id, status: draft.status, reviewNotes: draft.reviewNotes }),
+        body: JSON.stringify({ id, status: draft.status, reviewNotes: draft.reviewNotes, expectedUpdatedAt, requestKey:reviewAttempts.current.get(id)!.key }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || 'Unable to save the nomination review.');
+      reviewAttempts.current.delete(id);
       setRecords(current => current.map(item => item.id === id ? payload.nomination : item));
       setNotice(`Saved review for ${payload.nomination.reference}.`);
     } catch (reason) {
@@ -206,9 +212,9 @@ export default function SpeakerNominationsPanel({ token }: { token?: string | nu
       <div className="grid gap-3 rounded-2xl border border-white/10 bg-[#111116] p-4 md:grid-cols-[1fr_220px]">
         <label className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search nominee, nominator, email, reference, or idea" className="w-full rounded-xl border border-white/10 bg-black/30 py-2.5 pl-10 pr-3 text-sm text-white outline-none focus:border-ted-red" />
+          <input aria-label="Search speaker nominations" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search nominee, nominator, email, reference, or idea" className="w-full rounded-xl border border-white/10 bg-black/30 py-2.5 pl-10 pr-3 text-sm text-white outline-none focus:border-ted-red" />
         </label>
-        <select value={filter} onChange={event => setFilter(event.target.value as 'all' | SpeakerNominationStatus)} className="rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-ted-red">
+        <select aria-label="Nomination review status" value={filter} onChange={event => setFilter(event.target.value as 'all' | SpeakerNominationStatus)} className="rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-ted-red">
           <option value="all">All review statuses</option>
           {statuses.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>

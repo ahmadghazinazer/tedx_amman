@@ -84,15 +84,17 @@ export default function Location() {
 
         {/* ─── 1. Venue Hero ─── */}
         <section className="venue-hero relative min-h-[100dvh] flex items-center justify-center overflow-hidden py-24">
-          <div className="absolute inset-0 z-0">
-            <AmbientVideo
+          <AmbientVideo
               src={venueVideo}
               mobileSrc={venueMobileVideo}
               poster={venuePoster}
               mobilePoster={venueMobilePoster}
               description="A moving aerial view of the Roman Theatre, illuminated TEDxAmman stage and audience at the 2025 edition"
+              className="venue-hero__film"
+              interactiveHero
               priority
             />
+          <div className="absolute inset-0 z-0 pointer-events-none">
             <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/25 to-black/65" />
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(0,0,0,0.3),transparent_70%)]" />
           </div>

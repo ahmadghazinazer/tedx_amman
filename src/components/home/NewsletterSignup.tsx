@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { FormPrivacyLink } from '../FormPrivacyLink';
 import { FiArrowRight, FiArrowUpRight, FiCheck } from 'react-icons/fi';
 import { getConferenceYear, useSiteSettings } from '../../context/SiteSettingsContext';
 import { fetchNetlifyFunction } from '../../utils/api';
@@ -70,7 +71,7 @@ export default function NewsletterSignup() {
                                 {error && <p id="home-newsletter-error" className="home-newsletter__error" role="alert">{error}</p>}
                             </form>
                         )}
-                        <p id="home-newsletter-privacy" className="home-newsletter__privacy">Unsubscribe anytime. <Link to="/legal">Privacy information</Link></p>
+                        <p id="home-newsletter-privacy" className="home-newsletter__privacy">Unsubscribe anytime. <FormPrivacyLink /></p>
                     </div>
                 </div>
                 <div className="home-newsletter__bottom">

@@ -1,3 +1,4 @@
+import InvitationSupport from '../components/InvitationSupport';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
@@ -69,6 +70,12 @@ export default function InterviewInvitation() {
   /* ── Slots state ── */
   const [slots, setSlots] = useState<InterviewSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsFailed, setSlotsFailed] = useState(false);
+  const slotRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    slotRequest.current?.abort();
+    slotRequest.current = null;
+  }, []);
   const [selectedSlotId, setSelectedSlotId] = useState('');
 
   /* ── Form state ── */
@@ -133,16 +140,31 @@ export default function InterviewInvitation() {
 
   /* ── Fetch available slots ── */
   const fetchSlots = async () => {
+    slotRequest.current?.abort();
+    const controller = new AbortController();
+    slotRequest.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     setSlotsLoading(true);
+    setSlotsFailed(false);
     try {
-      const res = await fetch('/.netlify/functions/interview-slots');
-      const data = await res.json().catch(() => ({}));
-      const all: InterviewSlot[] = data.slots || [];
-      setSlots(all.filter(s => s.status === 'available' && new Date(s.datetime) > new Date()));
+      const res = await fetch('/.netlify/functions/interview-slots', { signal: controller.signal, cache: 'no-store' });
+      if (!res.ok) throw new Error('Slots unavailable');
+      const data = await res.json();
+      if (!Array.isArray(data.slots) || !data.slots.every((slot: InterviewSlot) =>
+        slot && typeof slot.id === 'string' && typeof slot.status === 'string' &&
+        Number.isFinite(Date.parse(slot.datetime)) && Number.isFinite(slot.duration_minutes))) throw new Error('Invalid slots');
+      if (slotRequest.current !== controller) return;
+      const available = (data.slots as InterviewSlot[]).filter(slot => slot.status === 'available' && Date.parse(slot.datetime) > Date.now());
+      setSlots(available);
+      setSelectedSlotId(previous => available.some(slot => slot.id === previous) ? previous : '');
     } catch {
+      if (slotRequest.current !== controller) return;
       setSlots([]);
+      setSelectedSlotId('');
+      setSlotsFailed(true);
     } finally {
-      setSlotsLoading(false);
+      window.clearTimeout(timeout);
+      if (slotRequest.current === controller) setSlotsLoading(false);
     }
   };
 
@@ -310,6 +332,7 @@ export default function InterviewInvitation() {
                   <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
                     className="mb-6 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center max-w-sm">
                     {tokenError}
+                    <InvitationSupport />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -395,7 +418,7 @@ export default function InterviewInvitation() {
                 </div>
                 <h1 className="text-2xl md:text-3xl font-bold text-white mb-3">Choose Your Interview Time</h1>
                 <p className="text-gray-400 text-sm md:text-base max-w-md mx-auto">
-                  Select one of the available 10-minute slots below. Each slot is private and single-occupancy — confirm your choice and your Google Meet link will be sent instantly.
+                  Choose an interview time below. Times are shown in Amman time.
                 </p>
               </div>
 
@@ -406,11 +429,20 @@ export default function InterviewInvitation() {
                     <div className="w-6 h-6 border-2 border-gray-700 border-t-ted-red rounded-full animate-spin" />
                     <span className="text-sm">Loading available slots...</span>
                   </div>
+                ) : slotsFailed ? (
+                  <div role="alert" className="text-center py-10 px-6 rounded-2xl border border-white/15">
+                    <h3 className="font-medium">We couldn’t load the interview times.</h3>
+                    <p className="mt-2 text-sm text-gray-300">Your invitation is still open. Try loading the calendar again.</p>
+                    <button type="button" onClick={() => void fetchSlots()} className="mt-4 rounded-lg bg-white px-4 py-2 text-black font-semibold">Try again</button>
+                    <InvitationSupport />
+                  </div>
                 ) : slots.length === 0 ? (
                   <div className="text-center py-16 px-6 rounded-2xl border border-white/8 bg-white/[0.02]">
                     <div className="text-4xl mb-4">📅</div>
                     <p className="text-gray-400 font-medium mb-2">No slots currently available</p>
-                    <p className="text-gray-600 text-sm">The TEDxAmman team will contact you shortly with available times.</p>
+                    <p className="text-gray-600 text-sm">All current interview times are booked or have passed.</p>
+                    <button type="button" onClick={() => void fetchSlots()} className="mt-4 underline text-white">Check again</button>
+                    <InvitationSupport />
                   </div>
                 ) : (
                   <div className="space-y-4">

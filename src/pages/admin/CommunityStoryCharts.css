@@ -1,0 +1,137 @@
+.p25-chapter {
+  --chapter-paper: #f6f3ec;
+  --chapter-ink: #211e20;
+  --chapter-muted: #625d59;
+  --chapter-accent: #be342a;
+  --chapter-rule: #d6cfc3;
+  padding: clamp(22px, 2.25vw, 37px);
+  background: var(--chapter-paper);
+  color: var(--chapter-ink);
+  font-variant-numeric: tabular-nums;
+}
+.p25-chapter * { box-sizing: border-box; }
+.p25-chapter__heading { padding-bottom: clamp(14px, 1.8vw, 25px); border-bottom: 1px solid var(--chapter-rule); }
+.p25-chapter .p25-chapter__heading h2 {
+  margin: 0;
+  font-size: clamp(2rem, 4.1vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -.055em;
+  color: var(--chapter-ink);
+}
+.p25-chapter__heading p { max-width: 90ch; margin: 9px 0 0; color: #514a46; font-size: clamp(1rem, 1.25vw, 1.23rem); line-height: 1.5; }
+.p25-chapter__heading strong { color: var(--chapter-ink); }
+.p25-chapter__grid { display: grid; grid-template-columns: minmax(0, 1.54fr) minmax(0, 1fr); align-items: stretch; gap: clamp(20px, 3.4vw, 52px); margin-top: clamp(18px, 1.5vw, 24px); }
+.p25-chapter h3, .p25-chapter h4 { margin: 0; color: inherit; line-height: 1.16; }
+.p25-chapter h3 { font-size: clamp(1.24rem, 1.9vw, 1.85rem); letter-spacing: -.034em; }
+.p25-chapter h4 { font-size: 1rem; font-weight: 700; }
+.p25-chapter__caption { color: var(--chapter-muted); margin: 6px 0 12px; font-size: clamp(.84rem, 1vw, 1rem); line-height: 1.5; }
+.p25-chapter__tabs { display: inline-flex; gap: 3px; margin-bottom: 15px; padding: 3px; border: 1px solid #c3b9ac; border-radius: 7px; }
+.p25-chapter__tabs button { min-height: 38px; padding: 5px 18px; border: 0; background: transparent; border-radius: 4px; color: #544c47; font-weight: 650; font-size: .93rem; }
+.p25-chapter__tabs button[aria-pressed="true"] { background: #282425; color: white; }
+.p25-chapter :is(button, summary):focus-visible { outline: 3px solid #18768b; outline-offset: 2px; }
+.p25-chapter__ranks, .p25-chapter__orgs ul, .p25-chapter__countries ul { list-style: none; padding: 0; margin: 0; }
+.p25-chapter__ranks li > :is(div, button) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; width: 100%; text-align: start; padding: 8px 0; color: inherit; }
+.p25-chapter__rank-label { font-size: clamp(.87rem, 1.1vw, 1.05rem); line-height: 1.25; font-weight: 600; }
+.p25-chapter__rank-numbers { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+.p25-chapter__rank-numbers b { font-size: clamp(.88rem, 1.2vw, 1.1rem); }
+.p25-chapter__rank-numbers > span { min-width: 6ch; text-align: end; color: var(--chapter-muted); font-size: .85rem; }
+.p25-chapter__rank-track { grid-column: 1 / -1; display: block; width: 100%; height: 6px; background: #e0d9ce; overflow: hidden; }
+.p25-chapter__rank-track i { display: block; height: 100%; background: var(--chapter-accent); }
+.p25-chapter__ranks.is-interactive li > button { padding: 5px 7px; border: 0; border-left: 3px solid transparent; border-radius: 0; background: transparent; }
+.p25-chapter__ranks.is-interactive li > button:hover { background: #e8e3d9; }
+.p25-chapter__ranks.is-interactive li > button[aria-pressed="true"] { border-color: var(--chapter-accent); background: #eae1d7; }
+.p25-chapter__ranks.is-interactive .p25-chapter__rank-track { height: 4px; }
+.p25-chapter__photo-panel { margin: 0; overflow: hidden; display: flex; flex-direction: column; background: #2b2424; color: #fff7ed; }
+.p25-chapter__photo-panel > img { display: block; width: 100%; height: clamp(138px, 13.5vw, 205px); object-fit: cover; object-position: center 40%; }
+.p25-chapter__photo-copy, .p25-chapter__industry-detail, .p25-chapter__leaders { padding: clamp(16px, 2.1vw, 32px); }
+.p25-chapter__student-totals, .p25-chapter__role-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 15px 0; }
+.p25-chapter__student-totals > div, .p25-chapter__role-stats > div { display: flex; flex-direction: column-reverse; justify-content: start; }
+.p25-chapter__student-totals dt, .p25-chapter__role-stats dt { font-size: clamp(.85rem, 1vw, 1rem); line-height: 1.25; }
+.p25-chapter__student-totals dd, .p25-chapter__role-stats dd { margin: 0 0 3px; font-size: clamp(1.8rem, 3.25vw, 3.5rem); font-weight: 700; letter-spacing: -.065em; line-height: 1.1; }
+.p25-chapter__photo-copy > p { margin: 12px 0 0; border-top: 1px solid #ffffff40; padding-top: 12px; font-size: clamp(.9rem, 1.05vw, 1.04rem); line-height: 1.45; }
+.p25-chapter__industry-detail { background: #263136; color: #f8f6eb; align-self: start; }
+.p25-chapter__large { display: block; color: #b9dddf; font-size: clamp(3.8rem, 6.3vw, 6.2rem); line-height: .96; letter-spacing: -.075em; margin: 19px 0 8px; }
+.p25-chapter__industry-detail > p { margin: 0; color: #e1e9e9; font-size: .99rem; }
+.p25-chapter__orgs { border-top: 1px solid #798789; margin-top: 17px; padding-top: 16px; }
+.p25-chapter__orgs p { margin: 0; color: #d1ddde; line-height: 1.5; }
+.p25-chapter__orgs ul, .p25-chapter__countries ul { margin-top: 7px; }
+.p25-chapter__orgs li, .p25-chapter__countries li, .p25-chapter__civic > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; font-size: clamp(.88rem, 1.05vw, 1rem); }
+.p25-chapter summary { width: fit-content; max-width: 100%; cursor: pointer; font-weight: 650; font-size: .91rem; padding-block: 8px; }
+.p25-chapter__orgs summary { color: #b9dddf; }
+.p25-chapter__origin-bar { height: 28px; margin-top: 20px; display: flex; justify-content: end; background: #a82e28; }
+.p25-chapter__origin-bar i { background: #277689; box-shadow: inset 2px 0 var(--chapter-paper); }
+.p25-chapter__geography { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 15px 0 24px; }
+.p25-chapter__geography dt { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; font-weight: 650; }
+.p25-chapter__geography dt::before { content: ''; width: 9px; height: 9px; background: #a82e28; }
+.p25-chapter__geography > div + div dt::before { background: #277689; }
+.p25-chapter__geography dd { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin: 0; font-size: clamp(1.45rem, 2.3vw, 2.5rem); line-height: 1.2; font-weight: 700; letter-spacing: -.05em; }
+.p25-chapter__geography dd span { color: var(--chapter-muted); font-size: .9rem; letter-spacing: 0; }
+.p25-chapter__region { display: flex; align-items: center; gap: clamp(14px, 2vw, 24px); padding: 16px 0; border-top: 1px solid var(--chapter-rule); border-bottom: 1px solid var(--chapter-rule); }
+.p25-chapter__region > strong { color: #256f7a; font-size: clamp(2.1rem, 3.5vw, 3.6rem); line-height: 1; letter-spacing: -.06em; }
+.p25-chapter__region p { margin: 4px 0 0; color: var(--chapter-muted); font-size: .95rem; }
+.p25-chapter__countries summary { color: #315f6b; }
+.p25-chapter__countries li { border-top: 1px solid var(--chapter-rule); }
+.p25-chapter__leaders { align-self: start; background: #4c2828; color: #fff5e7; }
+.p25-chapter--reach .p25-chapter__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.p25-chapter__leader-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); align-items: start; gap: clamp(12px, 1.8vw, 24px); margin-top: 16px; }
+.p25-chapter__leader-layout .p25-guest-photo { max-width: 220px; }
+.p25-chapter__role-stats { margin-block: 0 18px; }
+.p25-chapter__role-stats dd { color: #ffb4a0; }
+.p25-chapter__civic { margin: 0; }
+.p25-chapter__civic > div { border-top: 1px solid #ffffff40; align-items: baseline; }
+.p25-chapter__civic dd { margin: 0; font-size: 1.3rem; font-weight: bold; }
+@media (max-width: 860px) {
+  .p25-chapter__grid, .p25-chapter--reach .p25-chapter__grid { grid-template-columns: minmax(0, 1fr); }
+  .p25-chapter__ranks.is-interactive li > button { min-height: 44px; }
+  .p25-chapter__photo-panel { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); }
+  .p25-chapter__photo-panel > img { height: 100%; min-height: 145px; }
+}
+@media (max-width: 490px) {
+  .p25-chapter { padding: 19px 14px; }
+  .p25-chapter__photo-panel { display: flex; }
+  .p25-chapter__photo-panel > img { height: 155px; }
+  .p25-chapter__ranks li > :is(div, button) { gap: 6px; }
+  .p25-chapter__rank-numbers { gap: 5px; }
+  .p25-chapter__rank-numbers > span { font-size: .78rem; }
+  .p25-chapter__region { display: block; }
+  .p25-chapter__region h4 { margin-top: 7px; }
+}
+
+@media (min-width: 861px) {
+  .p25-dialog__body .p25-chapter { padding: 22px 30px; line-height: 1.32; }
+  .p25-dialog__body .p25-chapter__heading { padding-bottom: 13px; }
+  .p25-dialog__body .p25-chapter__heading h2 { font-size: clamp(2.1rem, 3.5vw, 3.5rem); }
+  .p25-dialog__body .p25-chapter__heading p { margin-top: 6px; line-height: 1.35; }
+  .p25-dialog__body .p25-chapter__grid { margin-top: 16px; }
+  .p25-dialog__body .p25-chapter h3 { font-weight: 690; }
+  .p25-dialog__body .p25-chapter__ranks.is-interactive li > button {
+    grid-template-columns: minmax(0, 1.6fr) minmax(70px, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    padding: 5px 7px;
+  }
+  .p25-dialog__body .is-interactive .p25-chapter__rank-track { grid-column: 2; grid-row: 1; }
+  .p25-dialog__body .is-interactive .p25-chapter__rank-numbers { grid-column: 3; grid-row: 1; }
+  .p25-dialog__body .p25-chapter__photo-panel > img { height: clamp(125px, 16vh, 155px); }
+}
+@media (min-width: 861px) and (max-height: 775px) {
+  .p25-dialog__body .p25-chapter { padding: 12px 24px; }
+  .p25-dialog__body .p25-chapter__heading { padding-bottom: 9px; }
+  .p25-dialog__body .p25-chapter__heading h2 { font-size: 2.35rem; }
+  .p25-dialog__body .p25-chapter__heading p { margin: 4px 0 0; font-size: 1rem; }
+  .p25-dialog__body .p25-chapter__grid { margin-top: 14px; gap: 28px; }
+  .p25-dialog__body .p25-chapter h3 { font-size: 1.3rem; }
+  .p25-dialog__body .p25-chapter__caption { color: var(--chapter-muted); margin: 4px 0 7px; font-size: .91rem; }
+  .p25-dialog__body .p25-chapter__tabs { margin-bottom: 7px; }
+  .p25-dialog__body .p25-chapter__tabs button { min-height: 30px; padding-block: 2px; }
+  .p25-dialog__body .p25-chapter__ranks:not(.is-interactive) li > div { padding-block: 5px; }
+  .p25-dialog__body .p25-chapter__photo-copy,
+  .p25-dialog__body .p25-chapter__industry-detail,
+  .p25-dialog__body .p25-chapter__leaders { padding: 17px 20px; }
+  .p25-dialog__body .p25-chapter__large { margin: 11px 0 5px; font-size: 3.5rem; }
+  .p25-dialog__body .p25-chapter__orgs { margin-top: 12px; padding-top: 12px; }
+  .p25-dialog__body .p25-chapter__student-totals { margin: 7px 0; }
+  .p25-dialog__body .p25-chapter__student-totals dd { font-size: 2.4rem; }
+  .p25-dialog__body .p25-chapter__photo-copy > p { padding-top: 8px; margin-top: 8px; }
+}

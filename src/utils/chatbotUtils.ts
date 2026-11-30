@@ -1,4 +1,5 @@
 import { EVENT_2027 } from '../content/event2027';
+import { CONFIRMED_PARTNERS_2027_TEXT } from '../content/partners2027';
 import { withPublished2027Content } from '../content/conference2027';
 import { ChatbotResponse } from '../types/chat';
 
@@ -283,6 +284,16 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
     };
   }
 
+  // Dinner questions have their own date and venue.
+  if (has('afters', 'gala', 'vip event', 'after party', 'dinner', 'عشاء', 'حفلة', 'السهرة') && !has('sponsor', 'partner', 'رعاية')) {
+    const archive = has('2025', 'last year');
+    return {
+      content: archive ? 'The TEDxAmman 2025 gala dinner took place at Signia by Hilton Amman.' : EVENT_2027.afters,
+      category: 'tickets',
+      quickActions: archive ? [{ label: 'TEDxAmman 2025', url: '/legacy' }] : [{ label: 'Ticket classes and prices', url: '/tickets#ticket-packages' }]
+    };
+  }
+
   // ──────────────────────────────────────────────────────────────────────────
   // 6. Conference Date & Pre-Reveal (2027)
   // ──────────────────────────────────────────────────────────────────────────
@@ -407,11 +418,19 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
   // ──────────────────────────────────────────────────────────────────────────
   // 12. Sponsorship Packages & Partner Benefits
   // ──────────────────────────────────────────────────────────────────────────
+  if (has('psut', 'princess sumaya university', 'confirmed partners', '2027 partners', 'official partners', 'جامعة الأميرة سمية')) {
+    return {
+      content: `🤝 **Confirmed 2027 partnership:**<br/><br/>${CONFIRMED_PARTNERS_2027_TEXT}<br/><br/>See our current partners and the separate 2025 archive on the partnerships page.`,
+      category: 'sponsors',
+      quickActions: [{ label: '2027 Partners', url: '/sponsors#partners-2027' }],
+    };
+  }
   if (has('sponsor', 'sponsorship', 'partner', 'partnership', 'collaborate', 'brand', 'sponsor speak', 'can sponsor', 'sponsor benefits', 'packages', 'vip sponsor', 'premium sponsor', 'official sponsor', 'supporting sponsor', 'community sponsor', 'رعاية', 'رعاة', 'شريك', 'شراكة', 'تسويق', 'مزايا الرعاية', 'حزم الرعاية')) {
     return {
       content:
         "🤝 **Sponsorship & Partnerships at TEDxAmman:**<br/><br/>" +
-        "Align your organization with the **largest TEDx conference in the MENA region** — held under the **Royal Patronage of HRH Princess Sumaya bint El Hassan** — reaching 4,000+ top-tier executives, entrepreneurs, innovators, and creatives.<br/><br/>" +
+        `${CONFIRMED_PARTNERS_2027_TEXT}<br/><br/>` +
+        "Our **2025 conference** was held under the **Royal Patronage of HRH Princess Sumaya bint El Hassan** and welcomed 4,000+ attendees. Its historical partnerships are listed separately from our confirmed 2027 partners.<br/><br/>" +
         "**🌟 The 5 Sponsorship Tiers:**<br/><br/>" +
 
         "**1. 🥇 Exclusive Title Sponsor**<br/>" +
@@ -458,26 +477,6 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
         { label: '📨 Email sponsorship@tedxamman.org', url: 'mailto:sponsorship@tedxamman.org', isExternal: true },
         { label: '💼 View Sponsorship Overview', url: '/sponsors' },
         { label: '📱 WhatsApp +962 7 9049 2074', url: 'https://api.whatsapp.com/send/?phone=96279492074', isExternal: true }
-      ]
-    };
-  }
-
-  // ──────────────────────────────────────────────────────────────────────────
-  // 12.5. The Afters — VIP Corporate Gala
-  // ──────────────────────────────────────────────────────────────────────────
-  if (has('afters', 'gala', 'vip event', 'after party', 'networking gala', 'corporate gala', 'حفلة', 'السهرة')) {
-    return {
-      content:
-        "✨ **The Afters — TEDxAmman VIP Corporate Gala:**<br/><br/>" +
-        "Following the main conference, TEDxAmman hosts **The Afters** — an exclusive networking gala designed for meaningful connections.<br/><br/>" +
-        "• **Features:** Networking opportunities, interactive Q&A sessions with speakers, gourmet dining, and live entertainment.<br/>" +
-        "• **Exclusively for:** TEDxAmman speakers, VIP ticket holders, and premium sponsors.<br/>" +
-        "• **Purpose:** To foster meaningful connections and provide high-touch access to thought leaders in an intimate setting.<br/><br/>" +
-        "Access to The Afters is included in **Exclusive Title Sponsor** (VIP table for 10), **Industry Exclusive** (6 VIP invitations), and **Official Sponsor** tiers (4 VIP invitations).",
-      category: 'conference',
-      quickActions: [
-        { label: '🤝 Sponsorship Packages', onClickPrompt: 'What sponsorship packages and benefits does TEDxAmman 2027 offer?' },
-        { label: '📨 Email sponsorship@tedxamman.org', url: 'mailto:sponsorship@tedxamman.org', isExternal: true }
       ]
     };
   }
@@ -773,13 +772,10 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
     };
   }
 
-  if (has('food', 'drinks', 'coffee', 'trucks', 'lunch', 'dinner', 'اكل', 'طعام', 'قهوة')) {
+  if (has('food', 'drinks', 'coffee', 'trucks', 'lunch', 'اكل', 'طعام', 'قهوة')) {
     return {
       content:
-        "☕ **Food & Refreshment Experience:**<br/><br/>" +
-        "• Curated gourmet food trucks, specialty coffee stations, artisan mocktails, and water stations throughout the venue plaza.<br/>" +
-        "• The Afters corporate gala features gourmet dining for VIPs and premium sponsors.<br/>" +
-        "• Generous networking breaks at Hashemite Square for connections with speakers and partners.",
+        "Food, snacks and drinks are included with every TEDxAmman 2027 ticket. " + EVENT_2027.afters,
       category: 'conference',
       quickActions: [{ label: '🏛️ Experience Overview', url: '/about' }]
     };
@@ -875,8 +871,9 @@ const generateBaseResponse = (question: string): ExtendedChatbotResponse => {
 
 /** Use current public settings for conference facts instead of stale static answers. */
 export const getConferenceResponse = (question: string, site?: ChatbotSiteContext): ExtendedChatbotResponse | null => {
-  if (generateBaseResponse(question).autoEscalate) return null;
-  if (!site) return null;
+  const fallback = generateBaseResponse(question);
+  if (!site || fallback.autoEscalate) return null;
+  if (fallback.category === 'tickets' && /\b(?:dinner|afters|gala)\b|عشاء/i.test(question)) return fallback;
   if (site.conferenceYear === 2027) site = withPublished2027Content({ ...site, activeEdition: '2027' });
   const q = question.toLowerCase();
   if (!/\b(theme|pillars?|beyond why|conference date|event date|venue|location|expected attendance|programme|program|afters|gala|impact)\b|when (is|will|does).*?(conference|tedx|event)|where (is|will|does).*?(conference|tedx|event)|محاور|موضوع المؤتمر|مكان المؤتمر|موعد المؤتمر/.test(q)) return null;

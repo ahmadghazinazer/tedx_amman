@@ -1,3 +1,5 @@
+import ProgrammeListing from '../components/ProgrammeListing';
+import type {ProgrammeSession} from '../lib/programme';
 import React, { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -227,11 +229,24 @@ const Schedule = () => {
   const [mainEventTimeline, setMainEventTimeline] = React.useState<any[]>(fallbackMainEventTimeline);
   const [loadingSchedule, setLoadingSchedule] = React.useState(true);
 
+  const [published,setPublished]=React.useState<ProgrammeSession[]>([]);
+  const [programmeError,setProgrammeError]=React.useState(false);
+  const [attempt,setAttempt]=React.useState(0);
   React.useEffect(() => {
+    const controller=new AbortController();
+    setLoadingSchedule(true);
+    setProgrammeError(false);
     const fetchSchedule = async () => {
       try {
-        const response = await fetch('/.netlify/functions/schedule');
+        const response = await fetch('/.netlify/functions/schedule'+(is2027?'?edition=2027':''),{signal:controller.signal});
+        if(!response.ok)throw new Error('Schedule unavailable');
         const data = await response.json();
+        if(controller.signal.aborted)return;
+        if(is2027){
+          if(data.edition!==2027||!Array.isArray(data.sessions))throw new Error('Invalid programme');
+          setPublished(data.publishedAt?data.sessions:[]);
+          return;
+        }
         if (data && data.length > 0) {
           // Map DB to timeline format
           const mapped = data.map((item: any) => ({
@@ -246,14 +261,15 @@ const Schedule = () => {
           }));
           setMainEventTimeline(mapped);
         }
-      } catch (e) {
-        console.error('Failed to load schedule', e);
+      } catch {
+        if(!controller.signal.aborted){setPublished([]);setProgrammeError(true);}
       } finally {
-        setLoadingSchedule(false);
+        if(!controller.signal.aborted)setLoadingSchedule(false);
       }
     };
-    fetchSchedule();
-  }, []);
+    void fetchSchedule();
+    return ()=>controller.abort();
+  }, [is2027,attempt]);
   // Ensure we load at top
 
   return (
@@ -308,12 +324,10 @@ const Schedule = () => {
 
               {/* Title */}
               <motion.h1
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                initial={false}
                 className="-mt-12 sm:-mt-20 md:-mt-28 text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-white leading-tight mb-5 relative z-10"
               >
-                Program <span className="text-ted-red" style={{ textShadow: '0 0 60px rgba(230,43,30,0.3)' }}>Coming Soon</span>
+                Programme <span className="text-ted-red">{loadingSchedule||programmeError||published.length?'2027':'Coming Soon'}</span>
               </motion.h1>
 
               {/* Subtitle */}
@@ -323,10 +337,11 @@ const Schedule = () => {
                 transition={{ delay: 0.6, duration: 0.8 }}
                 className="text-base sm:text-lg text-gray-400 max-w-lg mx-auto mb-6 leading-relaxed font-light"
               >
-                Ideas, conversations and new perspectives.
-                The full TEDxAmman 2027 program is being curated and will be revealed here.
+                {programmeError?'We couldn’t load the programme.':loadingSchedule?'Checking for the latest programme…':published.length?'Explore the published sessions. All times are local to Amman.':'The 2027 programme is being curated. Sign up for conference news and programme announcements.'}
               </motion.p>
 
+              {programmeError&&<button className="mb-3 rounded-lg border border-white/40 px-4 py-2 text-white" onClick={()=>setAttempt(n=>n+1)}>Retry programme</button>}
+              <a className="mb-5 rounded-lg bg-red-700 px-5 py-3 font-semibold text-white" href={published.length?'#programme-sessions':'/about#waitlist'}>{published.length?'View sessions':'Get programme updates'}</a>
               <motion.div
                 initial={reducedMotion ? false : { opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -427,6 +442,8 @@ const Schedule = () => {
           </section>
         )}
 
+        {is2027&&published.length>0&&<section id="programme-sessions" className="mx-auto max-w-4xl scroll-mt-28 px-5 py-12">
+          <h2 className="mb-4 text-3xl font-bold">2027 sessions</h2><ProgrammeListing sessions={published}/></section>}
         {!is2027 && (
           <>
           <div className="pt-24 bg-transparent border-t-2 border-ted-red/20 shadow-[0_-10px_40px_rgba(230,43,30,0.1)] relative z-20">

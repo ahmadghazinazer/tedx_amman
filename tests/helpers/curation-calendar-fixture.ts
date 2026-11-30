@@ -1,0 +1,30 @@
+import {PGlite} from '@electric-sql/pglite';
+import {readFile} from 'node:fs/promises';
+export const manager='54000000-0000-4000-8000-000000000001',member='54000000-0000-4000-8000-000000000002',other='54000000-0000-4000-8000-000000000003',contact='54000000-0000-4000-8000-000000000004';
+export async function calendarFixture(){
+ const db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;
+ CREATE TABLE admin_users(id uuid PRIMARY KEY,username text,role text,status text,page_access text[]);
+ CREATE TABLE curation_members(admin_id uuid PRIMARY KEY REFERENCES admin_users(id),name text,email text,active boolean DEFAULT true,email_enabled boolean DEFAULT true,whatsapp_enabled boolean DEFAULT false,whatsapp_contact_id uuid);
+ CREATE TABLE curation_candidates(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),name text DEFAULT 'Fixture Speaker',owner_id uuid,stage text DEFAULT 'new',next_followup_at timestamptz,next_action text DEFAULT '',version int DEFAULT 1,updated_at timestamptz DEFAULT now());
+ CREATE TABLE curation_tasks(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),candidate_id uuid,title text DEFAULT 'Fixture Task',description text DEFAULT '',owner_id uuid,due_at timestamptz,status text DEFAULT 'todo',version int DEFAULT 1,updated_at timestamptz DEFAULT now());
+ CREATE TABLE curation_meetings(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),candidate_id uuid,title text DEFAULT 'Fixture meeting',starts_at timestamptz,ends_at timestamptz,location text DEFAULT '',meeting_url text DEFAULT '',google_url text DEFAULT '',agenda text DEFAULT '',notes text DEFAULT '',outcome text DEFAULT '',status text DEFAULT 'draft',participant_ids uuid[] DEFAULT '{}',guests jsonb DEFAULT '[]',google_event_id text DEFAULT '',version int DEFAULT 1,created_by uuid,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now());
+ CREATE TABLE curation_requests(request_id uuid PRIMARY KEY,admin_id uuid,action text,input jsonb,result jsonb,created_at timestamptz DEFAULT now());
+ CREATE TABLE curation_activity(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),admin_id uuid NOT NULL,candidate_id uuid,task_id uuid,meeting_id uuid,action text NOT NULL,body text DEFAULT '',created_at timestamptz DEFAULT now());
+ CREATE TABLE audit_logs(id serial PRIMARY KEY,admin_id uuid,action text,entity_type text,entity_id text,old_value_json jsonb,new_value_json jsonb,reason text);
+ CREATE TABLE email_delivery_batches(id uuid PRIMARY KEY,request_key uuid UNIQUE,requested_by uuid,fingerprint text,subject text,email_type text,payload jsonb);
+ CREATE TABLE email_delivery_jobs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),batch_id uuid REFERENCES email_delivery_batches(id),recipient text,context jsonb,status text DEFAULT 'QUEUED',completed_at timestamptz);
+ CREATE TABLE whatsapp_contacts(id uuid PRIMARY KEY,phone text,opted_out boolean DEFAULT false,hold_reason text DEFAULT '');
+ CREATE TABLE whatsapp_messages(id uuid PRIMARY KEY,request_id uuid,requested_by uuid,contact_id uuid,direction text,kind text,body text,status text,created_at timestamptz DEFAULT now(),finished_at timestamptz,error text);
+ CREATE TABLE whatsapp_devices(token_hash text,enabled boolean);
+ CREATE FUNCTION curation_is_management(uuid) RETURNS boolean LANGUAGE sql STABLE AS $$SELECT EXISTS(SELECT 1 FROM admin_users WHERE id=$1 AND username='ahmadnazertedxamman' AND role='Super Admin' AND status='active')$$;
+ CREATE FUNCTION curation_require_member(uuid) RETURNS void LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS(SELECT 1 FROM curation_members m JOIN admin_users a ON a.id=m.admin_id WHERE m.admin_id=$1 AND m.active AND a.status='active' AND(curation_is_management(a.id) OR(a.role='Curation Team' AND a.page_access=ARRAY['/admin/curation','/admin/speakers']::text[])))THEN RAISE EXCEPTION 'Forbidden' USING ERRCODE='42501';END IF;END$$;
+ CREATE FUNCTION curation_account_email_eligible(uuid) RETURNS boolean LANGUAGE sql AS $$SELECT false$$;
+ CREATE FUNCTION curation_email_eligible(uuid) RETURNS boolean LANGUAGE sql AS $$SELECT curation_account_email_eligible($1)$$;
+ CREATE FUNCTION curation_dashboard(uuid) RETURNS jsonb LANGUAGE plpgsql AS $$BEGIN PERFORM curation_require_member($1);RETURN '{"meetings":[]}'::jsonb;END$$;
+ CREATE FUNCTION finish_email_job(uuid,uuid,text,text DEFAULT NULL) RETURNS boolean LANGUAGE plpgsql AS $$BEGIN UPDATE email_delivery_jobs SET status=$3,completed_at=now() WHERE id=$1 AND status='SENDING';RETURN FOUND;END$$;
+ CREATE FUNCTION whatsapp_bridge_exchange(text,text,jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$SELECT '{}'::jsonb$$;
+ INSERT INTO admin_users VALUES('${manager}','ahmadnazertedxamman','Super Admin','active',NULL),('${member}','fixture.curator','Curation Team','active',ARRAY['/admin/curation','/admin/speakers']),('${other}','fixture.second','Curation Team','active',ARRAY['/admin/curation','/admin/speakers']);
+ INSERT INTO curation_members(admin_id,name,email) VALUES('${manager}','Management','manager@example.test'),('${member}','Curator','curator@example.test'),('${other}','Other Curator','other@example.test');
+ INSERT INTO whatsapp_contacts(id,phone) VALUES('${contact}','962790000001');UPDATE curation_members SET whatsapp_contact_id='${contact}' WHERE admin_id='${member}';`);
+ await db.exec(await readFile('setup_db_phase54_curation_calendar.sql','utf8'));await db.exec(await readFile('setup_db_phase57_curation_notification_body_limit.sql','utf8')); return db;
+}

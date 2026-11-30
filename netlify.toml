@@ -45,6 +45,12 @@
   ]
   timeout = 26
 
+[functions."email-dispatch"]
+  included_files = [
+    "src/assets/tedxamman_54968990630_o.jpg",
+    "netlify/functions/email-assets/tedxamman-qr-wordmark.png"
+  ]
+
 [functions."admin-api"]
   timeout = 26
 
@@ -55,20 +61,28 @@
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
+    Referrer-Policy = "strict-origin"
     Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
     Cross-Origin-Opener-Policy = "same-origin"
     Cross-Origin-Resource-Policy = "same-origin"
     # CSP: Allow Bank al Etihad payment SDK, Facebook Pixel, Google Analytics, WASM & WebWorkers
     # The hash permits only Vite's fixed React Refresh bootstrap during Netlify
     # Dev. It does not permit arbitrary inline scripts in production.
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk=' https://*.bankaletihad.com https://*.baelab.net https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co https://*.bankaletihad.com https://*.baelab.net https://www.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net; frame-src 'self' https://*.bankaletihad.com https://*.baelab.net https://www.openstreetmap.org https://www.google.com https://www.youtube.com https://www.youtube-nocookie.com; child-src 'self' blob: https://*.bankaletihad.com https://*.baelab.net https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk=' https://*.bankaletihad.com https://*.baelab.net https://apitest.cybersource.com https://testup.cybersource.com https://api.cybersource.com https://up.cybersource.com https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://*.bankaletihad.com https://*.baelab.net https://apitest.cybersource.com https://testup.cybersource.com https://api.cybersource.com https://up.cybersource.com https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co https://*.bankaletihad.com https://*.baelab.net https://apitest.cybersource.com https://testup.cybersource.com https://api.cybersource.com https://up.cybersource.com https://www.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net; frame-src 'self' https://*.bankaletihad.com https://*.baelab.net https://apitest.cybersource.com https://testup.cybersource.com https://api.cybersource.com https://up.cybersource.com https://www.openstreetmap.org https://www.google.com https://www.youtube.com https://www.youtube-nocookie.com; child-src 'self' blob: https://*.bankaletihad.com https://*.baelab.net https://apitest.cybersource.com https://testup.cybersource.com https://api.cybersource.com https://up.cybersource.com https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;"
 
 [[headers]]
   for = "/admin*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     Cache-Control = "no-store"
+
+[[headers]]
+  for = "/role-studio*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(self), microphone=(self), geolocation=()"
 
 [[headers]]
   for = "/assets/*"
@@ -85,6 +99,18 @@
   for = "/imgly-data/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[redirects]]
+  from = "/webhooks/cybersource"
+  to = "/.netlify/functions/cybersource-webhook"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/webhooks/health"
+  to = "/.netlify/functions/cybersource-health"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/*"

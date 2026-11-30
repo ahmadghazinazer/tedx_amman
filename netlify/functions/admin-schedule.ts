@@ -23,6 +23,35 @@ export const handler: Handler = async event => {
   const headers = getCorsHeaders(event, 'GET, POST, PUT, DELETE, OPTIONS');
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers, body: '' };
   try {
+    if(event.queryStringParameters?.edition==='2027'){
+      const admin=await verifyAdminRequest(event.headers.authorization || event.headers.Authorization,supabase,
+        ['Super Admin','Content Manager','Curation Team'],{pages:['/admin/schedule-builder','/admin/curation']});
+      const reply=(statusCode:number,data:unknown)=>({statusCode,headers,body:JSON.stringify(data)});
+      if(event.httpMethod==='GET'){
+        const {data,error}=await supabase.from('event_programmes').select('edition,revision,draft,published,published_at').eq('edition',2027).single();
+        if(error)throw error;
+        return reply(200,data);
+      }
+      if(event.httpMethod!=='PUT')return reply(405,{error:'Method not allowed.'});
+      const input=adminRecord(parseAdminBody(event.body,event.isBase64Encoded));
+      if(!Number.isSafeInteger(input.revision)||!['save','publish','unpublish'].includes(String(input.action)))throw new AdminInputError('Invalid programme update.');
+      let draft=null;
+      if(input.action==='save'){
+        if(!Array.isArray(input.draft)||input.draft.length>200)throw new AdminInputError('A list of up to 200 sessions is required.');
+        draft=input.draft.map(row=>{
+          const item=adminRecord(row);
+          return {id:adminId(item.id),title:adminText(item.title,'Title',400,true),time_range:adminText(item.time_range,'Session time',200,true),
+            duration:adminText(item.duration,'Duration',100),description:adminText(item.description,'Description',4000)};
+        });
+        if(new Set(draft.map(item=>item.id)).size!==draft.length)throw new AdminInputError('Session identifiers must be unique.');
+      }
+      const {data,error}=await supabase.rpc('edit_event_programme',{p_admin:admin.id,p_edition:2027,p_revision:input.revision,p_action:input.action,p_draft:draft});
+      if(error?.code==='PT409')return reply(409,{error:error.message});
+      if(error?.code==='22023')return reply(400,{error:error.message});
+      if(error?.code==='42501')return reply(403,{error:'Programme access denied.'});
+      if(error)throw error;
+      return reply(200,data);
+    }
     await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, supabase, ['Super Admin', 'Content Manager'], { pages: ['/admin/schedule-builder'] });
     if (event.httpMethod === 'GET') {
       const { data, error } = await supabase.from('event_schedule').select('*').order('order_index', { ascending: true });

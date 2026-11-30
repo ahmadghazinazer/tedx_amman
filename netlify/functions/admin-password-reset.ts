@@ -1,7 +1,6 @@
-import { trustedClientIp } from '../shared/public-request';
+import { trustedClientIp, enforcePublicRateLimit, PublicRequestError } from '../shared/public-request';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
-import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { EMAIL_CONFIG, sendSecureEmail } from '../shared/email-utils';
 import { isApprovedSuperAdmin, normalizeAdminUsername } from '../shared/admin-security';
@@ -84,6 +83,7 @@ async function requestReset(usernameInput: unknown, event: Parameters<Handler>[0
     supabase.from('admin_password_reset_requests').select('id', { count: 'exact', head: true }).eq('requested_ip', ip).gte('created_at', since),
   ]);
 
+  if (accountCount == null || ipCount == null) return generic;
   if ((accountCount || 0) >= MAX_REQUESTS_PER_ACCOUNT_HOUR || (ipCount || 0) >= MAX_REQUESTS_PER_IP_HOUR) {
     return generic;
   }
@@ -129,8 +129,9 @@ async function requestReset(usernameInput: unknown, event: Parameters<Handler>[0
 const validateNewPassword = (password: unknown, username: string) => {
   const value = String(password || '');
   if (value.length < 15 || value.length > 128) return 'Password must be between 15 and 128 characters.';
+  if (Buffer.byteLength(value,'utf8')>72) return 'Use at most 72 UTF-8 bytes for this password.';
   const lowered = value.toLowerCase();
-  if (lowered.includes(username) || ['password', 'TEDxAmman', '12345678', 'qwerty'].some(term => lowered.includes(term))) {
+  if (lowered.includes(username) || ['password', 'tedxamman', '12345678', 'qwerty'].some(term => lowered.includes(term))) {
     return 'Choose a stronger password that does not contain the username, conference name, or common password terms.';
   }
   return null;
@@ -138,25 +139,22 @@ const validateNewPassword = (password: unknown, username: string) => {
 
 async function confirmReset(body: Record<string, unknown>, event: Parameters<Handler>[0]) {
   const username = normalizeAdminUsername(body.username);
-  const otp = String(body.otp || '').replace(/\D/g, '').slice(0, 8);
+  const otp = String(body.otp || '').trim();
   const newPassword = String(body.newPassword || '');
   const ip = getClientIp(event);
   const invalid = { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'The recovery code is invalid or expired.' }) };
 
-  if (!RESET_PEPPER || !isApprovedSuperAdmin(username) || otp.length !== 8) return invalid;
+  if (!RESET_PEPPER || !isApprovedSuperAdmin(username) || !/^\d{8}$/.test(otp)) return invalid;
+  await enforcePublicRateLimit(supabase, event, 'admin-reset-confirm');
   const passwordError = validateNewPassword(newPassword, username);
   if (passwordError) return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: passwordError }) };
 
   const { data: admin } = await supabase
     .from('admin_users')
-    .select('id, username, display_name, recovery_email, role, status, session_version, password_hash')
+    .select('id, username, display_name, recovery_email, role, status, session_version')
     .eq('username', username)
     .maybeSingle();
   if (!admin || admin.status !== 'active' || admin.role !== 'Super Admin') return invalid;
-  if (await bcrypt.compare(newPassword, admin.password_hash).catch(() => false)) {
-    return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'The new password must be different from the current password.' }) };
-  }
-
   const { data: activeReset } = await supabase
     .from('admin_password_reset_requests')
     .select('id')
@@ -170,34 +168,13 @@ async function confirmReset(body: Record<string, unknown>, event: Parameters<Han
   if (!activeReset) return invalid;
 
   const submittedHash = hmacOtp(activeReset.id, otp);
-  const { data: consumedId, error: consumeError } = await supabase.rpc('consume_admin_password_reset', {
-    p_admin_id: admin.id,
-    p_otp_hash: submittedHash,
+  const {data: result,error} = await supabase.rpc('admin_finish_password_reset',{
+    p_admin:admin.id,p_request:activeReset.id,p_version:admin.session_version,p_otp_hash:submittedHash,
+    p_password:newPassword,p_ip:ip,p_agent:(event.headers['user-agent'] || '').slice(0,512),
   });
-  if (consumeError) throw consumeError;
-  if (!consumedId) return invalid;
-
-  const now = new Date().toISOString();
-
-  const passwordHash = await bcrypt.hash(newPassword, 12);
-  const nextSessionVersion = Number(admin.session_version || 1) + 1;
-  const { error: passwordUpdateError } = await supabase.from('admin_users').update({
-    password_hash: passwordHash,
-    password_changed_at: now,
-    session_version: nextSessionVersion,
-    updated_at: now,
-  }).eq('id', admin.id);
-  if (passwordUpdateError) throw passwordUpdateError;
-
-  await supabase.from('audit_logs').insert({
-    admin_id: admin.id,
-    action: 'SUPER_ADMIN_PASSWORD_RESET',
-    entity_type: 'ADMIN_USER',
-    entity_id: admin.id,
-    reason: `Password reset completed for ${admin.username}; existing sessions revoked`,
-    ip_address: ip,
-    user_agent: event.headers['user-agent'] || 'unknown',
-  });
+  if (error) throw error;
+  if (result==='reused') return {statusCode:400,headers:HEADERS,body:JSON.stringify({error:'Choose a password different from your current password.'})};
+  if (result!=='complete') return invalid;
 
   await sendSecureEmail({
     from: `"TEDxAmman Security" <${EMAIL_CONFIG.SMTP_USER}>`,
@@ -232,7 +209,8 @@ export const handler: Handler = async (event) => {
     if (body.action === 'confirm') return await confirmReset(body, event);
     return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Invalid request' }) };
   } catch (error) {
-    console.error('Admin password recovery failed:', error instanceof Error ? error.message : 'unknown error');
+    if (error instanceof PublicRequestError) return {statusCode:error.statusCode,headers:HEADERS,body:JSON.stringify({error:error.message})};
+    console.error('Admin password recovery unavailable.');
     return { statusCode: 500, headers: HEADERS, body: JSON.stringify({ error: 'Unable to process password recovery right now.' }) };
   }
 };

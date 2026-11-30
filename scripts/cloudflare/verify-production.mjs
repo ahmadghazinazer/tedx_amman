@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { load } from 'cheerio';
 const origin = 'https://tedxamman.org';
 const results = [];
 async function check(path, expected, options = {}) {
@@ -12,18 +13,28 @@ async function check(path, expected, options = {}) {
 }
 const health = await (await check('/__health', 200)).json();
 assert.equal(health.platform,'cloudflare'); assert.equal(health.previewReadOnly, false);
-for (const path of ['/', '/speakers', '/sponsors', '/legacy', '/tickets', '/media', '/theme']) {
+for (const path of ['/', '/speakers', '/sponsors', '/legacy', '/tickets', '/media', '/theme', '/schedule']) {
   const response = await check(path, 200);
   assert.ok(response.headers.get('content-security-policy')?.includes('bankaletihad.com'));
   assert.notEqual(response.headers.get('x-robots-tag'), 'noindex, nofollow');
-  await response.body.cancel();
+  const $ = load(await response.text());
+  assert.equal(new URL($('link[rel="canonical"]').attr('href')).pathname, path);
+  assert.equal(new URL($('meta[property="og:url"]').attr('content')).pathname, path);
+  assert.ok($('meta[property="og:title"]').attr('content'));
 }
-for (const path of ['/admin','/admin/','/admin/login','/admin/registrations']) {
+for (const path of ['/admin','/admin/','/admin/login','/admin/registrations','/invite','/org-invite','/interview']) {
   const response = await check(path, 200);
   assert.equal(response.headers.get('location'), null);
   assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
   assert.ok(response.headers.get('cache-control')?.includes('no-store'));
+  assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
   await response.body.cancel();
+}
+const missing = await check('/page-not-found-ui-audit', 404);
+assert.match(load(await missing.text())('meta[name="robots"]').attr('content') || '', /noindex/);
+for (const legacy of ['/tedx-workshop-registration','/tedx-workshop-registration.html']) {
+  const redirect = await check(legacy, 301);
+  assert.equal(new URL(redirect.headers.get('location'), origin).pathname, '/gathering');
 }
 for (const path of ['/.netlify/functions/admin-users','/.netlify/functions/admin-api/ticket-detail/synthetic']) {
   for (const headers of [{}, { Authorization: 'Bearer invalid-token' }]) {
@@ -34,7 +45,7 @@ for (const path of ['/.netlify/functions/admin-users','/.netlify/functions/admin
     assert.ok((await response.json()).error);
   }
 }
-for (const path of ['/public-site-settings','/public-speakers?year=2027','/public-team','/potential-speakers','/schedule','/public-ticket-inventory']) {
+for (const path of ['/public-site-settings','/public-speakers?year=2027','/public-team','/potential-speakers','/schedule','/schedule?edition=2027','/application-intake','/public-ticket-inventory']) {
   const response = await check('/.netlify/functions' + path, 200);
   assert.ok(response.headers.get('content-type')?.includes('application/json'));
   await response.body.cancel();

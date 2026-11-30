@@ -1,11 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import { pagePreviews } from './scripts/page-previews'
 import { optimizedImages } from './scripts/optimized-images'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [optimizedImages(), react()],
+  plugins: [optimizedImages(), react(), pagePreviews()],
   build: {
     manifest: true,
     target: 'es2020',

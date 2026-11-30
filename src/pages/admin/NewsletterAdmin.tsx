@@ -339,6 +339,7 @@ export default function NewsletterAdmin() {
           </div>
 
           <select
+            aria-label="Subscription status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
             className="bg-zinc-900 border border-zinc-800 text-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ted-red/50"

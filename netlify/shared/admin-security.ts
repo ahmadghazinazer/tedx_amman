@@ -3,6 +3,10 @@ import { canAccessAdminRoute } from '../../src/utils/admin-permissions';
 import jwt from 'jsonwebtoken';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+// Curation accounts are provisioned through their membership workflow.
+export const MANAGED_ADMIN_ROLES = ['Check-in Scanner', 'Read-only Viewer', 'Ticketing Manager', 'Content Manager', 'Communications Lead', 'Sponsorship Team'] as const;
+export const LOGIN_ADMIN_ROLES: readonly string[] = [...MANAGED_ADMIN_ROLES, 'Curation Team'];
+
 export const SUPER_ADMIN_USERNAMES = [
   'ahmadnazertedxamman',
   'tareqsarayjitedxamman',
@@ -51,6 +55,9 @@ export interface AuthorizedAdmin {
   role: string;
   sessionVersion: number;
   pageAccess?: string[] | null;
+  sessionId?: string;
+  expiresAt?: number;
+  setupOnly?: boolean;
 }
 
 interface AdminTokenClaims {
@@ -60,6 +67,8 @@ interface AdminTokenClaims {
   role?: string;
   sessionVersion?: number;
   scope?: string;
+  jti?: string;
+  exp?: number;
 }
 
 export class AdminAuthorizationError extends Error {
@@ -113,7 +122,7 @@ export async function verifyAdminRequest(
 
   const { data: user, error } = await supabase
     .from('admin_users')
-    .select('id, username, role, status, session_version, totp_enabled, page_access')
+    .select('id, username, role, status, session_version, totp_enabled, page_access, revoked_session_ids')
     .eq('id', adminId)
     .maybeSingle();
 
@@ -129,8 +138,12 @@ export async function verifyAdminRequest(
     throw new AdminAuthorizationError('Session expired');
   }
 
+  if (claims.jti && Object.hasOwn(user.revoked_session_ids ?? {}, claims.jti)) {
+    throw new AdminAuthorizationError('Session expired');
+  }
+
   const setupOnly = claims.scope === 'TOTP_SETUP';
-  if (setupOnly && !options.allowTotpSetup) {
+  if (setupOnly && (user.totp_enabled || !options.allowTotpSetup)) {
     throw new AdminAuthorizationError('Two-factor authentication enrollment required', 403);
   }
   if (!user.totp_enabled && !setupOnly) {
@@ -138,6 +151,10 @@ export async function verifyAdminRequest(
   }
 
   if (!allowedRoles.includes(role)) throw new AdminAuthorizationError('Forbidden', 403);
+  if (role === 'Curation Team') {
+    const membership = await supabase.rpc('curation_require_member', { p_admin: user.id });
+    if (membership.error) throw new AdminAuthorizationError('Curation access is no longer active.', 403);
+  }
   if (role === 'Super Admin' && !isApprovedSuperAdmin(username)) {
     throw new AdminAuthorizationError('Forbidden', 403);
   }
@@ -146,7 +163,7 @@ export async function verifyAdminRequest(
   if (options.pages && !options.pages.some(page=>canAccessAdminRoute(role,page,pageAccess))) throw new AdminAuthorizationError('This admin page is not assigned to your account.',403);
 
   return {
-    pageAccess,
+    pageAccess, setupOnly, sessionId: claims.jti, expiresAt: claims.exp,
     id: user.id,
     sub: user.id,
     username,

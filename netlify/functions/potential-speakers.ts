@@ -21,14 +21,14 @@ export const handler: Handler = async event => {
     const authorization = event.headers.authorization || event.headers.Authorization;
     if (event.httpMethod === 'GET') {
       const admin = Boolean(authorization);
-      if (admin) await verifyAdminRequest(authorization,db,['Super Admin','Content Manager','Read-only Viewer'],{pages:['/admin/speakers']});
+      if (admin) await verifyAdminRequest(authorization,db,['Super Admin','Content Manager','Read-only Viewer','Curation Team'],{pages:['/admin/speakers']});
       let query = db.from('potential_speakers_2027').select(admin ? '*' : 'id,name,title,bio,connection,pillars,image_key,image_url,display_order').order('display_order').order('id');
       if (!admin) query = query.eq('is_visible',true);
       const {data,error} = await query;
       if (error) throw error;
       return reply(200,{speakers:data || []});
     }
-    const admin = await verifyAdminRequest(authorization,db,['Super Admin','Content Manager'],{pages:['/admin/speakers']});
+    const admin = await verifyAdminRequest(authorization,db,['Super Admin','Content Manager','Curation Team'],{pages:['/admin/speakers']});
     let body: Record<string,unknown>;
     try { body = JSON.parse(event.body || '{}'); } catch { return reply(400,{error:'Invalid request.'}); }
     if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(400,{error:'Invalid request.'});

@@ -1,5 +1,5 @@
 // Only bundled by the local runtime test. Never included in wrangler.main.
-import worker from './worker';
+import worker,{ensureServerAssets} from './worker';
 import { handlers } from './generated/handlers';
 import { requestEvent } from './adapter';
 import { generateBrandedTicketQr } from '../netlify/shared/branded-ticket-qr';
@@ -14,8 +14,9 @@ import crypto from 'node:crypto';
 
 export default {
  ...worker,
- async fetch(request: Request, env: Parameters<typeof worker.fetch>[1]) {
+ async fetch(request: Request, env: Parameters<typeof worker.fetch>[1], context: Parameters<typeof worker.fetch>[2]) {
   const path=new URL(request.url).pathname;
+  if(['/audit/imports','/audit/pdf','/audit/compatibility'].includes(path))await ensureServerAssets();
   if(path==='/audit/imports') {
    const results=[];
    for(const [name,load] of Object.entries(handlers)) {
@@ -26,7 +27,31 @@ export default {
   }
   if(path==='/audit/schedules') {
    const waiting: Promise<unknown>[]=[];
-   for(const cron of ['* * * * *','0 * * * *','17 2 * *']) await worker.scheduled({cron},env,{waitUntil:promise=>waiting.push(promise)});
+   for(const cron of ['* * * * *','0 * * * *','17 2 * * *','*/5 * * * *']) await worker.scheduled({cron},env,{waitUntil:promise=>waiting.push(promise)});
+   return Response.json({started:waiting.length});
+  }
+  if(path==='/audit/bank-reconcile') {
+   const waiting: Promise<unknown>[]=[];
+   await worker.scheduled({cron:'*/5 * * * *'},{...env,CF_RUN_SCHEDULES:'true'}, {waitUntil:job=>waiting.push(job)});
+   await Promise.all(waiting);
+   return Response.json({started:waiting.length});
+  }
+  if(path==='/audit/idle-dispatch') {
+   const waiting:Promise<unknown>[]=[],signals:unknown[]=[];
+   await worker.scheduled({cron:'* * * * *'},{...env,CF_PREVIEW_READ_ONLY:'false',CF_RUN_SCHEDULES:'true',EMAIL_DISPATCH_QUEUE:{send:async body=>{signals.push(body);}}},{waitUntil:p=>waiting.push(p)});
+   return Response.json({started:waiting.length,signals:signals.length});
+  }
+  if(path==='/audit/idle-consumer') {
+   let acked=0;
+   await worker.queue({queue:'tedxamman-email-dispatch',messages:[{body:{type:'email-dispatch',at:new Date().toISOString()},ack:()=>{acked++;}}],ackAll:()=>{}},{...env,CF_PREVIEW_READ_ONLY:'false',CF_RUN_SCHEDULES:'true'});
+   return Response.json({acked});
+  }
+  if(path==='/audit/disabled-dispatch') {
+   const waiting: Promise<unknown>[]=[];
+   const production={...env,CF_PREVIEW_READ_ONLY:'false',CF_RUN_SCHEDULES:'true'};
+   const context={waitUntil:(promise:Promise<unknown>)=>waiting.push(promise)};
+   await worker.scheduled({cron:'* * * * *'},{...production,EMAIL_JOBS_ENABLED:'false'},context);
+   await worker.scheduled({cron:'0 * * * *'},{...production,EMAIL_JOBS_ENABLED:'true',TEAM_REMINDERS_ENABLED:'false'},context);
    return Response.json({started:waiting.length});
   }
   if(path==='/audit/adapter') return Response.json(await requestEvent(request));
@@ -49,6 +74,6 @@ export default {
    const message=await transport.sendMail({from:'sender@example.test',to:'test@example.test',cc:SPONSOR_CALL_CC,subject:'Test only',html:email.html,text:email.text,attachments:[{filename:'qr.png',content:readServerAsset('netlify/functions/email-assets/tedxamman-qr-wordmark.png')!}]});
    return Response.json({excel:roundtrip.worksheets[0].getRow(1).getCell(2).value===2027,bcrypt:await bcrypt.compare('synthetic-password',password),jwt:typeof jwt.verify(signed,process.env.JWT_SECRET!)==='object',emailBytes:message.message.length,emailHasTheme:email.html.includes('Beyond Why'),emailCc:SPONSOR_CALL_CC,mediaBytes:readServerAsset('src/assets/tedxamman_54968990630_o.jpg')!.length});
   }
-  return worker.fetch(request,env);
+  return worker.fetch(request,env,context);
  }
 };

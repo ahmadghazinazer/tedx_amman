@@ -1,36 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiChevronLeft, FiChevronRight, FiPlus, FiSearch, FiX, FiYoutube } from 'react-icons/fi';
+import { FiArrowUpRight, FiChevronLeft, FiChevronRight, FiPlus, FiSearch, FiX, FiYoutube } from 'react-icons/fi';
 import { SEO } from '../components/SEO';
 import { getConferenceYear, useSiteSettings } from '../context/SiteSettingsContext';
 import { gridSpeakers, globalIdeaSearchSpeakers } from '../utils/speakersData';
 import heroImage from '../../assets/audience-cq7cgpnr.jpg?optimized';
-import stageWide from '../../assets/stage_wide-empswlzj.jpg?optimized';
 import drone from '../../assets/drone_shot-cajc_mji.jpg?optimized';
-import drone2 from '../../assets/drone_2-inpnhon9.jpg?optimized';
-import violin from '../assets/violin_show.jpg?optimized';
-import stageSpeaker from '../../assets/stage_speaker-cxovhv26.jpg?optimized';
-import stageLight from '../../assets/stage_light-chgc-ovh.jpg?optimized';
-import crowd from '../assets/crowd_1.jpg?optimized';
-import crowd3 from '../../assets/crowd_3-cnmexq04.jpg?optimized';
-import outdoor from '../../assets/outdoor_1-qtqsivu-.jpg?optimized';
-import venueNight1 from '../../assets/venue_night_1-c4htbeqd.jpg?optimized';
-import venueNight2 from '../../assets/venue_night_2-bjbwthko.jpg?optimized';
-import theatre from '../assets/RomanTheater.jpg?optimized';
-import nightTheatre from '../assets/romanethaeteratnight.jpg?optimized';
-import heroVenue from '../../assets/hero_venue-dau8ht3h.jpg?optimized';
-import guitarist from '../assets/art_guitarist-cloraa-t.jpg?optimized';
 import rateel from '../../assets/rateel.jpg?optimized';
 import abdullah from '../../assets/abdullahalbaghdadi.jpg?optimized';
 import highlightVideo from '../assets/tedxamman_highlight.mp4';
-import galaRoom from '../assets/gallery/30.jpg?optimized';
-import galaViolin from '../assets/gallery/pic_1.jpg?optimized';
-import galaGuests from '../assets/gallery/29.jpg?optimized';
-import autostrad from '../assets/slideshow/slide7.jpg?optimized';
 import { AmbientVideo } from '../components/AmbientVideo';
 import { performances2025 } from '../content/performances2025';
 import { newFilms2025 } from '../content/eventFilms2025';
 import { EventFilmGallery } from '../components/EventFilmGallery';
+import { archivePhotos2025 as moments, aftersPhotos2025 as aftersMoments } from '../content/archivePhotos2025';
 import './Legacy2025.css';
 
 type StageFilter = 'all' | 'main' | 'gis';
@@ -39,32 +22,6 @@ const archiveSpeakers = [
   ...gridSpeakers.map(speaker => ({ ...speaker, stage: 'main' as const })),
   ...globalIdeaSearchSpeakers.map(speaker => ({ ...speaker, stage: 'gis' as const })),
 ];
-const aftersMoments = [
-  { image: galaRoom, title: 'The Afters at Signia', alt: 'Guests gathered for the TEDxAmman 2025 gala dinner at Signia by Hilton Amman' },
-  { image: galaViolin, title: 'Music at The Afters', alt: 'A violinist performing among guests at The Afters gala dinner' },
-  { image: galaGuests, title: 'Conversations over dinner', alt: 'Guests sharing a conversation at the TEDxAmman 2025 gala dinner' },
-];
-const moments = [
-  { image: heroImage, title: 'The theatre, alive', alt: 'TEDxAmman 2025 audience and illuminated Roman Theatre at night' },
-  { image: violin, title: 'Music between ideas', alt: 'A violinist performing on the TEDxAmman stage in 2025' },
-  { image: stageWide, title: 'A shared perspective', alt: 'The Roman Theatre filled with the TEDxAmman 2025 audience' },
-  { image: outdoor, title: 'Beyond the stage', alt: 'Outdoor experiences at TEDxAmman 2025' },
-  { image: stageSpeaker, title: 'A moment on stage', alt: 'A speaker addressing the TEDxAmman 2025 audience' },
-  { image: drone, title: 'Amman from above', alt: 'Aerial view of the TEDxAmman 2025 conference setting' },
-  { image: guitarist, title: 'Live artistry', alt: 'A guitarist performing at TEDxAmman 2025' },
-  { image: crowd3, title: 'Our community', alt: 'Members of the TEDxAmman 2025 audience' },
-  { image: venueNight1, title: 'After the sun sets', alt: 'The TEDxAmman conference setting illuminated at night' },
-  { image: stageLight, title: 'Light and sound', alt: 'Stage lighting during TEDxAmman 2025' },
-  { image: crowd, title: 'Together in Amman', alt: 'The crowd at TEDxAmman 2025' },
-  { image: drone2, title: 'Ideas meet history', alt: 'A second aerial view of the historic conference setting in Amman' },
-  { image: venueNight2, title: 'The evening atmosphere', alt: 'The historic venue at night during TEDxAmman 2025' },
-  { image: theatre, title: 'Two thousand years of history', alt: 'The Roman Theatre in downtown Amman' },
-  { image: nightTheatre, title: 'Under the stars', alt: 'Roman Theatre at night during the 2025 edition' },
-  { image: heroVenue, title: 'Where we gathered', alt: 'The venue for TEDxAmman 2025 in downtown Amman' },
-  { image: autostrad, title: 'Autostrad, live', alt: 'Autostrad performing on the illuminated TEDxAmman 2025 stage' },
-  ...aftersMoments,
-];
-
 function youtubeLink(value?: string) {
   if (!value) return undefined;
   try {
@@ -219,7 +176,7 @@ export default function Legacy2025() {
 
         <section id="in-motion" className="event-film-collection" aria-labelledby="legacy2025-films-title"><div className="event-film-collection__shell"><div className="event-film-collection__heading"><div><p>TEDxAmman 2025 / Beyond the stage</p><h2 id="legacy2025-films-title">An evening of ideas.<br /><span>A community in motion.</span></h2></div><p>From the first welcome to The Afters. Six short films capture the people and moments around the ideas.</p></div><EventFilmGallery films={newFilms2025} /></div></section>
 
-        <section id="moments" className="archive-section archive-moments"><div className="archive-shell"><div className="archive-section-head"><div><p className="archive-eyebrow">The people. The place. The feeling.</p><h2>2025,<br /><span>in pictures.</span></h2></div><p className="archive-prose">From the stage to the square, a photographic story of our community. Select any image to view it in full.</p></div><div className="archive-photo-grid">{moments.slice(0, showAllMoments ? moments.length : 6).map((moment, index) => <button type="button" key={moment.title} className="archive-photo" onClick={() => openPhoto(index)} aria-label={`View photo: ${moment.title}`}><img src={moment.image} alt={moment.alt} loading="lazy" decoding="async" width="2048" height="1365" /><span>{moment.title}</span></button>)}</div><div className="archive-gallery-action"><button type="button" className="archive-button archive-button--outline" aria-expanded={showAllMoments} onClick={() => setShowAllMoments(value => !value)}>{showAllMoments ? 'Show selected moments' : `Explore all ${moments.length} photographs`}</button></div></div></section>
+        <section id="moments" className="archive-section archive-moments"><div className="archive-shell"><div className="archive-section-head"><div><p className="archive-eyebrow">The people. The place. The feeling.</p><h2>2025,<br /><span>in pictures.</span></h2></div><p className="archive-prose">From the stage to the square, a photographic story of our community. Select any image to view it in full.</p></div><div className="archive-photo-grid">{moments.slice(0, showAllMoments ? moments.length : 6).map((moment, index) => <button type="button" key={moment.title} className="archive-photo" onClick={() => openPhoto(index)} aria-label={`View photo: ${moment.title}`}><img src={moment.image} alt={moment.alt} loading="lazy" decoding="async" width={moment.width ?? 2048} height={moment.height ?? 1365} style={{ objectPosition: moment.thumbnailPosition }} /><span>{moment.title}</span></button>)}</div><div className="archive-gallery-action"><button type="button" className="archive-button archive-button--outline" aria-expanded={showAllMoments} onClick={() => setShowAllMoments(value => !value)}>{showAllMoments ? 'Show selected moments' : `Explore all ${moments.length} photographs`}</button></div></div></section>
 
         <section className="archive-section archive-next"><div className="archive-shell"><p className="archive-eyebrow">The story continues</p><h2>We asked why.<br />Now we look <span>beyond.</span></h2><p className="archive-prose">Discover Beyond Why, the theme of TEDxAmman {year}.</p><Link to="/theme" className="archive-button ted-action"><span className="ted-action-label">Get to know the {year} theme</span></Link></div></section>
       </div>
@@ -234,6 +191,11 @@ export default function Legacy2025() {
               {selectedSpeaker.talk && <section aria-label="About the talk"><p className="archive-talk-meta">{selectedSpeaker.talk.language} <span aria-hidden="true">/</span> {selectedSpeaker.talk.topic}</p><h3 className="archive-speaker-dialog__idea">{selectedSpeaker.talk.title}</h3><p>{selectedSpeaker.talk.description}</p><div className="archive-tags">{selectedSpeaker.talk.tags.map(tag => <span key={tag}>{tag}</span>)}</div></section>}
               <div className="archive-speaker-dialog__actions">
                 {youtubeLink(selectedSpeaker.videoUrl) && <a className="archive-watch" href={youtubeLink(selectedSpeaker.videoUrl)} target="_blank" rel="noopener noreferrer"><FiYoutube aria-hidden="true" /> Watch on YouTube</a>}
+                {'showWebsiteInArchive' in selectedSpeaker && selectedSpeaker.showWebsiteInArchive && selectedSpeaker.website && (
+                  <a className="archive-watch" href={selectedSpeaker.website} target="_blank" rel="noopener noreferrer">
+                    Visit speaker website <FiArrowUpRight aria-hidden="true" />
+                  </a>
+                )}
               </div>
             </div>
           </div>

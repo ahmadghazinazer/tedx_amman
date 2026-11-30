@@ -1,418 +1,56 @@
-import { renderPurchasedTicketEmail as generatePremiumEmailHTML } from '../shared/ticket-email-templates';
 import { EVENT_2027 } from '../../src/content/event2027';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type {HandlerEvent} from '@netlify/functions';
 import crypto from 'crypto';
 import { readServerAsset } from '../shared/server-assets';
 import { sendSecureEmail, EMAIL_CONFIG } from '../shared/email-utils';
+import { configuredCardGateway } from '../shared/card-gateway';
 import { assertTicketAvailability } from '../shared/ticket-availability';
-import { calculateCheckout, CheckoutValidationError } from '../shared/ticket-checkout';
-import { generateBrandedTicketQr } from '../shared/branded-ticket-qr';
-import { enforcePublicRateLimit, parsePublicBody, publicEmail, publicText, PublicRequestError, trustedClientIp } from '../shared/public-request';
+import { allocateTicketAmounts, calculateCheckout, CheckoutValidationError } from '../shared/ticket-checkout';
+import { enforcePublicRateLimit, escapeHtml, parsePublicBody, publicEmail, publicText, PublicRequestError, trustedClientIp } from '../shared/public-request';
 import { getCorsHeaders } from '../shared/admin-security';
-
-// @ts-ignore
-import PDFDocument from 'pdfkit';
-
-// SMTP_CONFIG is now centralized in email-utils.ts
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-let supabase: any;
-if (supabaseUrl && supabaseKey) {
-  supabase = createClient(supabaseUrl, supabaseKey);
-}
+const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
-// Helper to format date
-const formatDate = () => {
-  return new Date().toLocaleString('en-US', {
-    year: 'numeric', month: 'long', day: 'numeric',
-    hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Amman'
-  }) + ' (Amman Time)';
-};
-
-// Bytes are provided by the deployment platform, preserving email/PDF artwork.
-const romanTheaterImage = readServerAsset('src/assets/tedxamman_54968990630_o.jpg')
-  || readServerAsset('src/assets/romanethaeteratnight.jpg');
 const emailImgHero = readServerAsset('src/assets/tedxamman_54968990630_o.jpg');
 const emailImgAudience = readServerAsset('src/assets/audience.jpg');
 const emailImgConf = readServerAsset('src/assets/tedxamman-conference_54984123942_o.jpg');
 const emailImgSpeaker = readServerAsset('src/assets/stage_speaker.jpg');
 const emailImgCrowd = readServerAsset('src/assets/tedxamman_54968944189_o.jpg');
-const emailImgStageWide = readServerAsset('src/assets/hero_venue.jpg');
 
-/* ─────────────────────────────────────────────────────────────
-   Generate Branded PDF Receipt & Tickets
-   ───────────────────────────────────────────────────────────── */
-async function generateReceiptPDF(buyer: any, attendees: any[], ticketType: string, totalCost: number, orderId: string, ticketsWithQR: any[], includeReceipt: boolean = true, financials: any = null): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({
-      size: 'A4',
-      margins: { top: 40, bottom: 10, left: 50, right: 50 },
-      bufferPages: true,
-      autoFirstPage: false,
-      info: {
-        Title: `TEDxAmman 2027 Tickets - Order #${orderId}`,
-        Author: 'TEDxAmman',
-        Subject: 'Tickets and Receipt',
-      },
-    });
 
-    const chunks: Buffer[] = [];
-    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
-
-    const RED = '#e62b1e';
-    const DARK = '#121212';
-    const GRAY = '#666666';
-    const LIGHT_GRAY = '#f9f9f9';
-    // A4 width is 595.28 points
-    const A4_WIDTH = 595.28;
-    const pageWidth = A4_WIDTH - 100;
-
-    /* =========================================================
-       PAGE 1: THE FINANCIAL RECEIPT (If Applicable)
-       ========================================================= */
-    if (includeReceipt) {
-      doc.addPage();
-
-      // Header Bar
-      doc.rect(0, 0, A4_WIDTH, 90).fill(DARK);
-      doc.rect(0, 85, A4_WIDTH, 5).fill(RED);
-
-      // TEDx Logo text
-      doc.fontSize(28).fill(RED);
-      doc.font('Helvetica-Bold').text('TEDx', 50, 28, { continued: true });
-      doc.fill('#ffffff').text('Amman', { continued: false });
-      doc.fontSize(10).fill('#999999').font('Helvetica');
-      doc.text('x = independently organized TED event', 50, 60);
-
-      doc.fontSize(14).fill('#ffffff').font('Helvetica-Bold');
-      doc.text(EVENT_2027.theme, A4_WIDTH - 180, 35, { width: 130, align: 'right' });
-      doc.fontSize(9).fill('#999999').font('Helvetica');
-      doc.text('Transaction Receipt', A4_WIDTH - 180, 55, { width: 130, align: 'right' });
-
-      let yPos = 120;
-
-      doc.fontSize(22).fill(DARK).font('Helvetica-Bold');
-      doc.text('Transaction Receipt', 50, yPos);
-
-      // Status Badge
-      doc.rect(A4_WIDTH - 130, yPos - 5, 80, 24).fill('#e8f5e9');
-      doc.fontSize(10).fill('#2e7d32').font('Helvetica-Bold');
-      doc.text('PAID / CONFIRMED', A4_WIDTH - 130, yPos + 2, { width: 80, align: 'center' });
-
-      // Draw a rotated PAID stamp
-      doc.save();
-      doc.translate(A4_WIDTH - 150, yPos + 60);
-      doc.rotate(-30);
-      doc.fontSize(36).fillOpacity(0.2).fill('#2e7d32').font('Helvetica-Bold');
-      doc.text('PAID', 0, 0);
-      doc.restore();
-
-      yPos += 35;
-
-      doc.fontSize(10).fill(GRAY).font('Helvetica');
-      doc.text(`Transaction Date: ${formatDate()}`, 50, yPos);
-      yPos += 15;
-      doc.text(`Transaction / Ticket Number: ${orderId}`, 50, yPos);
-      yPos += 30;
-
-      doc.rect(50, yPos, pageWidth, 2).fill(RED);
-      yPos += 20;
-
-      // Buyer Information
-      doc.fontSize(12).fill(DARK).font('Helvetica-Bold');
-      doc.text('Buyer Information', 50, yPos);
-      yPos += 20;
-
-      doc.fontSize(10).fill(GRAY).font('Helvetica-Bold');
-      doc.text('Name:', 50, yPos, { width: 80 });
-      doc.font('Helvetica').fill(DARK).text(buyer.fullName, 130, yPos);
-      yPos += 15;
-
-      doc.font('Helvetica-Bold').fill(GRAY).text('Email:', 50, yPos, { width: 80 });
-      doc.font('Helvetica').fill(DARK).text(buyer.email, 130, yPos);
-      yPos += 15;
-
-      doc.font('Helvetica-Bold').fill(GRAY).text('Phone:', 50, yPos, { width: 80 });
-      doc.font('Helvetica').fill(DARK).text(buyer.phoneNumber, 130, yPos);
-      yPos += 30;
-
-      // Order Summary
-      doc.fontSize(12).fill(DARK).font('Helvetica-Bold');
-      doc.text('Order Summary', 50, yPos);
-      yPos += 20;
-
-      doc.rect(50, yPos, pageWidth, 30).fill(LIGHT_GRAY);
-      doc.fontSize(10).fill(GRAY).font('Helvetica-Bold');
-      doc.text('Description', 60, yPos + 10);
-      doc.text('Qty', 350, yPos + 10);
-      doc.text('Total (JOD)', 450, yPos + 10, { width: 60, align: 'right' });
-      yPos += 40;
-
-      doc.fontSize(10).fill(DARK).font('Helvetica');
-      doc.text(`TEDxAmman 2027 - ${ticketType}`, 60, yPos);
-      doc.text(`${attendees.length}`, 350, yPos);
-      const baseCost = financials ? financials.baseCost : totalCost;
-      doc.text(`${baseCost.toFixed(2)} JOD`, 450, yPos, { width: 60, align: 'right' });
-      yPos += 20;
-
-      if (financials && financials.discountAmount > 0) {
-        doc.fontSize(10).fill(RED).font('Helvetica');
-        doc.text('Discount Applied', 60, yPos);
-        doc.text(`- ${financials.discountAmount.toFixed(2)} JOD`, 450, yPos, { width: 60, align: 'right' });
-        yPos += 20;
-      }
-
-      if (financials && financials.serviceCharge > 0) {
-        doc.fontSize(10).fill(GRAY).font('Helvetica');
-        doc.text('Online Fees', 60, yPos);
-        doc.text(`+ ${financials.serviceCharge.toFixed(2)} JOD`, 450, yPos, { width: 60, align: 'right' });
-        yPos += 20;
-      }
-
-      doc.rect(50, yPos, pageWidth, 1).fill('#dddddd');
-      yPos += 15;
-
-      doc.fontSize(12).fill(DARK).font('Helvetica-Bold');
-      doc.text('Total Paid:', 350, yPos);
-      doc.fill(RED).text(`${totalCost.toFixed(2)} JOD`, 450, yPos, { width: 60, align: 'right' });
-      yPos += 50;
-
-      // Attendees Roster
-      doc.fontSize(12).fill(DARK).font('Helvetica-Bold');
-      doc.text('Attendee Roster', 50, yPos);
-      yPos += 20;
-
-      doc.rect(50, yPos, pageWidth, 24).fill(LIGHT_GRAY);
-      doc.fontSize(9).fill(GRAY).font('Helvetica-Bold');
-      doc.text('#', 60, yPos + 7);
-      doc.text('Name', 90, yPos + 7);
-      doc.text('Email', 250, yPos + 7);
-      doc.text('Age', 430, yPos + 7);
-      doc.text('Gender', 470, yPos + 7);
-      yPos += 30;
-
-      attendees.forEach((attendee, i) => {
-        if (yPos > 700) { doc.addPage(); yPos = 50; }
-        doc.fontSize(9).fill(DARK).font('Helvetica');
-        doc.text(`${i + 1}`, 60, yPos);
-        doc.text(attendee.fullName, 90, yPos);
-        doc.text(attendee.email, 250, yPos);
-        doc.text(attendee.age, 430, yPos);
-        doc.text(attendee.sex, 470, yPos);
-        yPos += 20;
-      });
-    }
-
-    /* =========================================================
-       PAGE 2..N: INDIVIDUAL TICKETS - Enhanced Design
-       ========================================================= */
-    ticketsWithQR.forEach((t) => {
-      doc.addPage();
-
-      // Full page dark background
-      doc.rect(0, 0, A4_WIDTH, doc.page.height).fill(DARK);
-
-      // Tier color based on ticket type
-      const tierType = t.dbTicket.ticket_type.toLowerCase();
-      let TIER_COLOR = RED;
-      if (tierType.includes('networking') || tierType.includes('dinner')) TIER_COLOR = '#b8860b';
-      else if (tierType.includes('orchestra') || tierType.includes('vip')) TIER_COLOR = '#e62b1e';
-      else if (tierType.includes('prima') || tierType.includes('class a')) TIER_COLOR = '#c0392b';
-      else if (tierType.includes('media') || tierType.includes('class b')) TIER_COLOR = '#922b21';
-
-      // Security Watermark (diagonal TEDxAmman text across the page)
-      doc.save();
-      doc.fontSize(60).fillOpacity(0.03).fill('#ffffff').font('Helvetica-Bold');
-      for (let wy = -100; wy < 900; wy += 200) {
-        doc.save();
-        doc.translate(A4_WIDTH / 2, wy);
-        doc.rotate(-35);
-        doc.text('TEDxAmman', -200, 0);
-        doc.restore();
-      }
-      doc.restore();
-      doc.fillOpacity(1); // Reset opacity
-
-      // Hero Image
-      if (romanTheaterImage) {
-        doc.image(romanTheaterImage, 0, 0, { width: A4_WIDTH, height: 250 });
-        const grad = doc.linearGradient(0, 150, 0, 250);
-        grad.stop(0, DARK, 0);
-        grad.stop(1, DARK, 1);
-        doc.rect(0, 150, A4_WIDTH, 100).fill(grad);
-      } else {
-        doc.rect(0, 0, A4_WIDTH, 250).fill('#0a0a0a');
-      }
-
-      // Ticket Top Bar - Tier colored
-      doc.rect(50, 220, A4_WIDTH - 100, 5).fill(TIER_COLOR);
-
-      // Ticket Content Area
-      doc.rect(50, 225, A4_WIDTH - 100, 410).fill('#ffffff');
-
-      // Ticket Number Badge (top right of ticket)
-      const ticketShortId = `TKT-${t.dbTicket.id.split('-')[0].toUpperCase().slice(0, 6)}`;
-      doc.rect(A4_WIDTH - 195, 232, 135, 26).fill(TIER_COLOR);
-      doc.fontSize(11).fill('#ffffff').font('Helvetica-Bold');
-      doc.text(ticketShortId, A4_WIDTH - 190, 238, { width: 125, align: 'center' });
-
-      // TEDx Logo on Ticket
-      doc.fontSize(32).fill(RED).font('Helvetica-Bold');
-      doc.text('TEDx', 80, 260, { continued: true });
-      doc.fill(DARK).text('Amman', { continued: false });
-      doc.fontSize(10).fill(GRAY).font('Helvetica');
-      doc.text(EVENT_2027.theme, 80, 295);
-
-      doc.fontSize(18).fill(DARK).font('Helvetica-Bold');
-      doc.text('ENTRY PASS', A4_WIDTH - 250, 270, { width: 170, align: 'right' });
-      doc.fontSize(12).fill(TIER_COLOR).font('Helvetica-Bold');
-      doc.text(t.dbTicket.ticket_type.toUpperCase(), A4_WIDTH - 250, 292, { width: 170, align: 'right' });
-
-      // Separator
-      doc.rect(80, 330, doc.page.width - 160, 1).fill('#eeeeee');
-
-      // Attendee Details
-      doc.fontSize(10).fill(GRAY).font('Helvetica');
-      doc.text('Admit One:', 80, 350);
-      doc.fontSize(24).fill(DARK).font('Helvetica-Bold');
-      doc.text(t.dbTicket.full_name, 80, 368);
-
-      // Event Details - Two column layout
-      const leftCol = 80;
-      const rightCol = 300;
-      let detY = 410;
-
-      doc.fontSize(9).fill(TIER_COLOR).font('Helvetica-Bold');
-      doc.text('EVENT', leftCol, detY);
-      doc.fontSize(10).fill(GRAY).font('Helvetica');
-      doc.text('TEDxAmman 2027', leftCol, detY + 12);
-
-      doc.fontSize(9).fill(TIER_COLOR).font('Helvetica-Bold');
-      doc.text('DATE', rightCol, detY);
-      doc.fontSize(10).fill(GRAY).font('Helvetica');
-      doc.text(`Planned: ${EVENT_2027.plannedDate}`, rightCol, detY + 12);
-
-      detY += 40;
-      doc.fontSize(9).fill(TIER_COLOR).font('Helvetica-Bold');
-      doc.text('LOCATION', leftCol, detY);
-      doc.fontSize(10).fill(GRAY).font('Helvetica');
-      doc.text('Roman Theatre, Amman (planned)', leftCol, detY + 12);
-
-      doc.fontSize(9).fill(TIER_COLOR).font('Helvetica-Bold');
-      doc.text('DOORS OPEN', rightCol, detY);
-      doc.fontSize(10).fill(GRAY).font('Helvetica');
-      doc.text('Arrival details to follow', rightCol, detY + 12);
-
-      // Gate Assignment - Prominent display
-      detY += 40;
-      const gate = tierType.includes('networking') || tierType.includes('dinner') || tierType.includes('orchestra') || tierType.includes('vip') ? 'VIP Entrance' : 'Main Gate';
-      doc.rect(leftCol, detY, 180, 28).fill(TIER_COLOR);
-      doc.fontSize(10).fill('#ffffff').font('Helvetica-Bold');
-      doc.text(`🚪 GATE: ${gate.toUpperCase()}`, leftCol + 10, detY + 8, { width: 160 });
-
-      // ── Tear-off dashed line ──
-      const tearY = 540;
-      for (let dx = 60; dx < A4_WIDTH - 60; dx += 12) {
-        doc.rect(dx, tearY, 6, 1.5).fill('#cccccc');
-      }
-      doc.fontSize(7).fill('#aaaaaa').font('Helvetica');
-      doc.text('✂ TEAR HERE', A4_WIDTH / 2 - 25, tearY - 10);
-
-      // ── QR Code Section (below tear line) ──
-      doc.rect(50, tearY + 10, A4_WIDTH - 100, 210).fill('#ffffff');
-
-      // "SCAN FOR ENTRY" label
-      doc.fontSize(14).fill(DARK).font('Helvetica-Bold');
-      doc.text('SCAN FOR ENTRY', 80, tearY + 30);
-      doc.fontSize(9).fill(GRAY).font('Helvetica');
-      doc.text('Present this QR code at the gates', 80, tearY + 48);
-
-      // Canonical branded QR. This exact PNG is also embedded in the email.
-      try {
-        const qrBuffer = Buffer.from(t.base64Data, 'base64');
-        doc.roundedRect(A4_WIDTH - 252, tearY + 12, 194, 194, 10).fill('#f7f7f7');
-        doc.image(qrBuffer, A4_WIDTH - 247, tearY + 17, { width: 184, height: 184 });
-
-        doc.fontSize(8).fill(GRAY).font('Helvetica');
-        doc.text(ticketShortId, A4_WIDTH - 252, tearY + 210, { width: 194, align: 'center' });
-      } catch (e) {
-        doc.text('QR Code rendering failed', A4_WIDTH - 230, tearY + 80);
-      }
-
-      // Ticket ID at bottom
-      doc.fontSize(8).fill(GRAY).font('Helvetica');
-      doc.text(`Ticket ID: ${t.dbTicket.id}`, 80, tearY + 190);
-
-      // Footer on ticket - Security Notice
-      doc.rect(50, tearY + 220, A4_WIDTH - 100, 1).fill('#eeeeee');
-      doc.fontSize(8).fill(RED).font('Helvetica-Bold');
-      doc.text('SECURITY:', 80, tearY + 230);
-      doc.fontSize(8).fill('#555555').font('Helvetica');
-      doc.text('Please bring a valid government-issued ID. Security check is strictly required for entry.', 130, tearY + 230, { width: A4_WIDTH - 220 });
-    });
-
-    /* =========================================================
-       PAGE N+1: TERMS AND CONDITIONS
-       ========================================================= */
-    doc.addPage();
-    doc.rect(0, 0, A4_WIDTH, 90).fill(DARK);
-    doc.rect(0, 85, A4_WIDTH, 5).fill(RED);
-
-    doc.fontSize(24).fill('#ffffff').font('Helvetica-Bold');
-    doc.text('Terms & Conditions', 50, 35);
-
-    let ty = 120;
-    const addRule = (title: string, desc: string) => {
-      if (ty > 700) { doc.addPage(); ty = 50; }
-      doc.fontSize(12).fill(RED).font('Helvetica-Bold');
-      doc.text(title, 50, ty);
-      ty += 15;
-      doc.fontSize(10).fill(DARK).font('Helvetica');
-      doc.text(desc, 50, ty, { width: pageWidth, lineGap: 3 });
-      ty += doc.heightOfString(desc, { width: pageWidth }) + 20;
-    };
-
-    addRule('1. General Conditions', 'Age limit is 12+. Ticket resale is strictly prohibited. Tickets are non-cancellable, non-refundable, and cannot be switched. The organizer accepts no liability for any injury, illness, death, or loss/damage to personal effects.');
-    addRule('2. Entry Policy', 'Organizers reserve the right to refuse entry or eject any person whose behavior negatively affects others. There is no re-entry for security reasons. Each barcode admits exactly one entry per scan. Wristbands provided at entry must be worn at all times.');
-    addRule('3. Security', 'Body and bag searches are a strict condition of entry. Prohibited items include: illegal substances, weapons, sharp tools, flammables, laser pens, large bags, glass, outside food and drinks, professional cameras, and drones.');
-    addRule('4. Media & Recording', 'By attending, you consent to photo, audio, and video recording for media and promotional use. The event will be filmed and recorded; purchasing a ticket confirms your consent to be featured as part of the audience.');
-    addRule('5. Attendance', 'Ticket holders are exclusively responsible for confirming the event date, time, location, and age restrictions. Early arrival is highly recommended. Late entry may be refused without any right to compensation.');
-
-    // Footer with social links
-    const pageCount = doc.bufferedPageRange();
-    for (let i = 0; i < pageCount.count; i++) {
-      doc.switchToPage(i);
-      const footerY = doc.page.height - 50;
-      doc.rect(0, footerY, A4_WIDTH, 50).fill(DARK);
-      doc.rect(0, footerY, A4_WIDTH, 2).fill(RED);
-      doc.fontSize(9).fill('#ffffff').font('Helvetica-Bold');
-      doc.text('TEDxAmman', 50, footerY + 10, { continued: true, lineBreak: false });
-      doc.fill('#999999').font('Helvetica');
-      doc.text(' | Where Ideas Meet History', { continued: false, lineBreak: false });
-      doc.fontSize(8).fill('#888888').font('Helvetica');
-      doc.text('TEDxAmman.org  •  instagram.com/tedx_amman  •  facebook.com/TEDxAmman  •  linkedin.com/company/TEDxAmman', 50, footerY + 25, { lineBreak: false });
-      doc.fontSize(7).fill('#666666').font('Helvetica');
-      doc.text(`© ${new Date().getFullYear()} TEDxAmman - Independently organized under license from TED`, 50, footerY + 38, { lineBreak: false });
-    }
-
-    doc.end();
-  });
+interface CheckoutReceipt {
+  success: true;
+  replayed: boolean;
+  orderId: string;
+  count: number;
+  paymentStatus: 'PENDING';
+  confirmationEmailStatus: 'unconfirmed' | 'sent';
 }
 
-/* ─────────────────────────────────────────────────────────────
-   Premium Email Generation
-   ───────────────────────────────────────────────────────────── */
-export const handler = async (event: any) => {
-  const headers = getCorsHeaders(event, 'POST, OPTIONS');
+async function readReceipt(db: SupabaseClient, requestId: string, inputHash: string): Promise<CheckoutReceipt | null> {
+  const { data, error } = await db.rpc('public_ticket_checkout_receipt', {
+    p_request_id: requestId, p_input_hash: inputHash,
+  });
+  if (error?.code === '22023') throw new CheckoutValidationError('This checkout was already used with different details. Check your order reference before starting a new order.', 409);
+  if (error) throw new CheckoutValidationError('Unable to verify this reservation. Retry the same checkout or contact ticketing.', 503);
+  return data;
+}
+
+export const handler = async (event: HandlerEvent) => {
+  const headers = {...getCorsHeaders(event, 'POST, OPTIONS'), 'Cache-Control': 'no-store'};
 
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers, body: '' };
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: 'Method Not Allowed' };
 
-  if (!supabase) return { statusCode: 500, headers, body: JSON.stringify({ error: 'Supabase credentials missing.' }) };
+  if (!supabase) return { statusCode: 500, headers, body: JSON.stringify({ error: 'Ticket checkout is temporarily unavailable.' }) };
+
+  let retryIdentity: { requestId: string; inputHash: string } | undefined;
+  let savedReceipt: CheckoutReceipt | undefined;
+  const success = (receipt: CheckoutReceipt) => ({statusCode: 200, headers, body: JSON.stringify(receipt)});
 
   try {
     const payload = parsePublicBody(event);
@@ -425,6 +63,7 @@ export const handler = async (event: any) => {
       throw new PublicRequestError('A valid attendees list is required.');
     }
     const rawAttendees = payload.attendees as unknown[];
+    if (rawAttendees.length === 0 || rawAttendees.length > 10) throw new PublicRequestError('An order must include 1 to 10 attendees.');
     const attendees = rawAttendees.map((raw, index) => {
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new PublicRequestError('Attendee details are invalid.');
       const item = raw as Record<string, unknown>;
@@ -446,17 +85,34 @@ export const handler = async (event: any) => {
     const promoCodeId = payload.promoCodeId == null || payload.promoCodeId === '' ? null : publicText(payload.promoCodeId, 'Promo code', 100);
     const requestedPaymentMethod = payload.paymentMethod;
     const cliqAlias = payload.cliqAlias == null || payload.cliqAlias === '' ? '' : publicText(payload.cliqAlias, 'CliQ alias', 100);
-    const paymentToken = payload.paymentToken == null || payload.paymentToken === '' ? null : publicText(payload.paymentToken, 'Payment token', 10000);
     const paymentSessionId = payload.paymentSessionId == null || payload.paymentSessionId === '' ? null : publicText(payload.paymentSessionId, 'Payment session', 100);
     const deliveryAddress = payload.deliveryAddress == null || payload.deliveryAddress === '' ? '' : publicText(payload.deliveryAddress, 'Delivery address', 500);
-
-    if (attendees.length === 0 || attendees.length > 10) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing required fields or attendees array' }) };
-    }
 
     const buyer = attendees[0];
     const buyerEmail = buyer.email;
     await enforcePublicRateLimit(supabase, event, 'purchase-ticket', buyerEmail);
+
+    // Existing clients can still finish checkout. The current website supplies one
+    // UUID per order, retaining it across network retries and uncertain responses.
+    const requestId = payload.checkoutRequestId ?? crypto.randomUUID();
+    if (typeof requestId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+      throw new PublicRequestError('Invalid checkout reference.');
+    }
+    const inputHash = crypto.createHash('sha256').update(JSON.stringify([
+      ticketType, attendees, sendMethod, requestedPaymentMethod, promoCodeId,
+      requestedPaymentMethod === 'cliq' ? cliqAlias : null,
+      requestedPaymentMethod === 'cash_on_delivery' ? deliveryAddress : null,
+      ['credit_card','apple_pay'].includes(String(requestedPaymentMethod)) ? paymentSessionId : null,
+    ])).digest('hex');
+    const previous = await readReceipt(supabase, requestId, inputHash);
+    if (previous) return success(previous);
+    retryIdentity = {requestId,inputHash};
+
+    const isGatewayPayment = requestedPaymentMethod === 'credit_card' || requestedPaymentMethod === 'apple_pay';
+    const gatewayMode = isGatewayPayment ? configuredCardGateway() : null;
+    if (isGatewayPayment && !gatewayMode) {
+      throw new CheckoutValidationError('Card and wallet payments are currently unavailable.', 409);
+    }
 
     const checkout = await calculateCheckout(supabase, {
       ticketType,
@@ -468,10 +124,9 @@ export const handler = async (event: any) => {
     await assertTicketAvailability(supabase, checkout.ticketType, checkout.quantity);
     const paymentMethod = checkout.paymentMethod;
     const { baseCost, discountAmount, serviceCharge, totalCost } = checkout;
-    const isGatewayPayment = paymentMethod === 'credit_card' || paymentMethod === 'apple_pay';
 
-    if (isGatewayPayment && (!paymentSessionId || typeof paymentToken !== 'string' || paymentToken.length < 8 || paymentToken.length > 10000)) {
-      return { statusCode: 403, headers, body: JSON.stringify({ error: 'A completed secure payment session is required.' }) };
+    if (isGatewayPayment && (!paymentSessionId || !/^PS-[A-F0-9]{16,64}$/.test(paymentSessionId))) {
+      return { statusCode: 403, headers, body: JSON.stringify({ error: 'A secure card or wallet session is required.' }) };
     }
 
     if (paymentMethod === 'cash_on_delivery' && (typeof deliveryAddress !== 'string' || deliveryAddress.trim().length < 15)) {
@@ -486,21 +141,22 @@ export const handler = async (event: any) => {
     // For gateway payments, verify the session exists and amount matches
     if (isGatewayPayment) {
       const clientIp = trustedClientIp(event);
+      const auditReference = crypto.createHash('sha256').update(paymentSessionId!).digest('hex').slice(0, 24);
 
       // 1. Fetch the payment session
       const { data: session, error: sessionError } = await supabase
         .from('payment_sessions')
-        .select('*')
-        .eq('session_id', paymentSessionId)
+        .select('status,expires_at,expected_amount,ticket_type,quantity,payment_method,promo_code_id,client_ip,currency,bae_environment')
+        .eq('session_id', paymentSessionId!)
         .single();
 
       if (sessionError || !session) {
-        console.error('FRAUD ALERT: Invalid payment session ID:', paymentSessionId, 'IP:', clientIp);
+        if (sessionError && sessionError.code !== 'PGRST116') throw new CheckoutValidationError('Unable to verify your payment session. Retry the same checkout.', 503);
         await supabase.from('audit_logs').insert({
           action: 'FRAUD_ATTEMPT',
           entity_type: 'PAYMENT',
-          entity_id: paymentSessionId || 'unknown',
-          reason: `Invalid payment session ID: ${paymentSessionId}`,
+          entity_id: auditReference,
+          reason: 'No matching card payment session was found.',
           ip_address: clientIp,
           user_agent: event.headers['user-agent'] || 'unknown'
         });
@@ -509,38 +165,41 @@ export const handler = async (event: any) => {
 
       // 2. Check session is PENDING (not already used)
       if (session.status !== 'PENDING') {
-        console.error('FRAUD ALERT: Payment session already consumed:', paymentSessionId, 'Status:', session.status);
+        // A matching concurrent checkout may have committed while this request
+        // was pricing the order. Recover that receipt before recording a mismatch.
+        const committed = await readReceipt(supabase, requestId, inputHash);
+        if (committed) return success(committed);
         await supabase.from('audit_logs').insert({
           action: 'FRAUD_ATTEMPT',
           entity_type: 'PAYMENT',
-          entity_id: paymentSessionId,
+          entity_id: auditReference,
           reason: `Attempted reuse of payment session (status: ${session.status})`,
           ip_address: clientIp,
           user_agent: event.headers['user-agent'] || 'unknown'
         });
-        return { statusCode: 403, headers, body: JSON.stringify({ error: 'This payment session has already been used.' }) };
+        throw new CheckoutValidationError('This payment session has already been used. Check your order reference before continuing.', 409);
       }
 
       // 3. Check session hasn't expired (30 minute window)
-      if (new Date(session.expires_at) < new Date()) {
-        await supabase.from('payment_sessions').update({ status: 'EXPIRED' }).eq('session_id', paymentSessionId);
-        return { statusCode: 400, headers, body: JSON.stringify({ error: 'Payment session expired. Please start a new payment.' }) };
+      if (!Number.isFinite(Date.parse(session.expires_at)) || Date.parse(session.expires_at) <= Date.now()) {
+        throw new CheckoutValidationError('Payment session expired. Check your reservation before continuing.', 409);
       }
 
       // 4. Verify the server-created session is bound to this exact checkout.
       const expectedAmount = parseFloat(session.expected_amount);
-      const checkoutMismatch = Math.abs(expectedAmount - totalCost) > 0.001
+      const checkoutMismatch = (session.bae_environment != null && session.bae_environment !== gatewayMode)
+        || !Number.isFinite(expectedAmount) || session.currency !== checkout.currency
+        || Math.round(expectedAmount * 1000) !== Math.round(totalCost * 1000)
         || session.ticket_type !== checkout.ticketType
         || Number(session.quantity) !== checkout.quantity
         || (session.payment_method && session.payment_method !== checkout.paymentMethod)
         || (session.promo_code_id || null) !== checkout.promoCodeId;
       const ipMismatch = session.client_ip && session.client_ip !== 'unknown' && clientIp !== 'unknown' && session.client_ip !== clientIp;
       if (checkoutMismatch || ipMismatch) {
-        console.error('FRAUD ALERT: Payment session binding mismatch', paymentSessionId, clientIp);
         await supabase.from('audit_logs').insert({
           action: 'FRAUD_ATTEMPT',
           entity_type: 'PAYMENT',
-          entity_id: paymentSessionId,
+          entity_id: auditReference,
           reason: checkoutMismatch ? 'Payment session checkout details did not match.' : 'Payment session IP binding did not match.',
           ip_address: clientIp,
           user_agent: event.headers['user-agent'] || 'unknown'
@@ -552,15 +211,14 @@ export const handler = async (event: any) => {
 
     }
 
-    const dbInserts: any[] = [];
-    const orderId = 'ORD-' + crypto.randomUUID().split('-')[0].toUpperCase();
+    const dbInserts = [];
+    const orderId = 'ORD-' + crypto.randomUUID().replaceAll('-', '').slice(0,20).toUpperCase();
 
     // The browser SDK completion signal is not bank-side settlement proof.
-    // Keep every public checkout pending until the bank callback/reconciliation
-    // is verified or an authorized ticketing admin records the payment.
-    const initialPaymentStatus = 'PENDING' as string;
+    // A separate server-verified payment transition makes the reservation eligible for admission.
+    const initialPaymentStatus = 'PENDING';
 
-    // Process Attendees
+    const amounts = allocateTicketAmounts(totalCost, attendees.length);
     for (let i = 0; i < attendees.length; i++) {
       const attendee = attendees[i];
       const attendeeEmail = sendMethod === 'buyer' ? buyerEmail : attendee.email;
@@ -577,12 +235,13 @@ export const handler = async (event: any) => {
         order_id: orderId,
         payment_status: initialPaymentStatus,
         issue_type: 'purchased',
-        price_original: baseCost ? Math.round((baseCost / attendees.length) * 100) / 100 : 0,
-        final_amount: totalCost ? Math.round((totalCost / attendees.length) * 100) / 100 : 0,
+        price_original: baseCost / attendees.length,
+        final_amount: amounts[i],
       });
     }
 
-    const { error: orderError } = await supabase.rpc('create_public_ticket_order', {
+    const { data: receipt, error: orderError } = await supabase.rpc('create_public_ticket_checkout', {
+      p_request_id: requestId, p_input_hash: inputHash,
       p_order: {
         id: orderId, buyer_name: buyer.fullName, buyer_email: buyer.email, buyer_phone: buyer.phoneNumber,
         ticket_qty: attendees.length, base_cost: baseCost, promo_code_id: checkout.promoCodeId,
@@ -596,145 +255,32 @@ export const handler = async (event: any) => {
     });
     if (orderError) {
       console.error('Atomic checkout failed:', orderError.code);
-      const expected = orderError.code === 'P0001';
-      return { statusCode: expected ? 409 : 503, headers, body: JSON.stringify({
-        error: expected ? orderError.message : 'Unable to create your order. No tickets were issued. Please retry or contact support.',
-      }) };
+      if (orderError.code === 'P0001') throw new CheckoutValidationError(orderError.message, 409);
+      if (orderError.code === '22023') throw new CheckoutValidationError('The checkout details changed. Verify your order before continuing.', 409);
+      throw new CheckoutValidationError('Unable to verify whether your order was saved. Retry this same checkout or contact ticketing.', 503);
     }
+    if (!receipt?.success || !receipt.orderId) throw new CheckoutValidationError('Unable to verify your order. Retry the same checkout.', 503);
+    savedReceipt = receipt as CheckoutReceipt;
+    // Sandbox purchases exercise reservations without sending real attendee mail.
+    if (savedReceipt.replayed || gatewayMode === 'sandbox') return success(savedReceipt);
 
-    // Generate the canonical branded QR once; email, PDF and attachments reuse it.
-    // Never issue a usable QR code for a manual payment until an admin confirms payment.
-    const isPendingPayment = initialPaymentStatus !== 'PAID';
-    const ticketsWithQR = isPendingPayment ? [] : await Promise.all(dbInserts.map(async (dbTicket, index) => {
-      const brandedQr = await generateBrandedTicketQr(dbTicket.id);
-      return { dbTicket, base64Data: brandedQr.base64, cid: `ticketQrCode${index}` };
-    }));
-
-    // Send Emails (skip for COD - they get a separate pending email)
-    if (!isPendingPayment && sendMethod === 'buyer') {
-      const financials = { baseCost, discountAmount, serviceCharge, totalCost };
-
-      // PDF for Buyer covers ALL tickets
-      const pdfBuffer = await generateReceiptPDF(buyer, attendees, ticketType, totalCost || 0, orderId, ticketsWithQR, true, financials);
-
-      // Helper to add the email image attachments (7 branded images)
-      const addImageAttachments = (arr: any[]) => {
-        if (emailImgHero) arr.push({ filename: 'hero.jpg', content: emailImgHero, cid: 'heroImg' });
-        if (emailImgAudience) arr.push({ filename: 'audience.jpg', content: emailImgAudience, cid: 'audienceImg' });
-        if (emailImgConf) arr.push({ filename: 'conf.jpg', content: emailImgConf, cid: 'confImg' });
-        if (emailImgSpeaker) arr.push({ filename: 'speaker.jpg', content: emailImgSpeaker, cid: 'speakerImg' });
-        if (emailImgCrowd) arr.push({ filename: 'crowd.jpg', content: emailImgCrowd, cid: 'crowdImg' });
-        if (emailImgStageWide) arr.push({ filename: 'stagewide.jpg', content: emailImgStageWide, cid: 'stageWideImg' });
-      };
-
-      const attachments = ticketsWithQR.map(t => ({
-        filename: `${t.dbTicket.full_name}_QR.png`,
-        content: t.base64Data,
-        encoding: 'base64',
-        cid: t.cid
-      }));
-
-      attachments.push({
-        filename: `TEDxAmman_Tickets_Receipt_${orderId}.pdf`,
-        content: pdfBuffer,
-        encoding: 'base64',
-        cid: 'receiptPdf'
-      } as any);
-
-      addImageAttachments(attachments);
-
-      await sendSecureEmail({
-        from: `"TEDxAmman Ticketing" <${EMAIL_CONFIG.SMTP_USER}>`,
-        to: buyerEmail,
-        subject: `🎫 Your ${attendees.length} TEDxAmman Tickets & Receipt`,
-        html: generatePremiumEmailHTML(buyer.fullName, ticketsWithQR, orderId, true, financials),
-        attachments,
-        emailType: 'TICKET_QR',
-      });
-
-    } else if (!isPendingPayment) {
-      // Send INDIVIDUAL emails
-      const emailPromises = ticketsWithQR.map(async (ticketObj, index) => {
-        const isBuyer = index === 0;
-        const financials = { baseCost, discountAmount, serviceCharge, totalCost };
-        const attachments: any[] = [{
-          filename: `QR_Code.png`,
-          content: ticketObj.base64Data,
-          encoding: 'base64',
-          cid: ticketObj.cid
-        }];
-
-        // Add email images (7 branded images)
-        if (emailImgHero) attachments.push({ filename: 'hero.jpg', content: emailImgHero, cid: 'heroImg' });
-        if (emailImgAudience) attachments.push({ filename: 'audience.jpg', content: emailImgAudience, cid: 'audienceImg' });
-        if (emailImgConf) attachments.push({ filename: 'conf.jpg', content: emailImgConf, cid: 'confImg' });
-        if (emailImgSpeaker) attachments.push({ filename: 'speaker.jpg', content: emailImgSpeaker, cid: 'speakerImg' });
-        if (emailImgCrowd) attachments.push({ filename: 'crowd.jpg', content: emailImgCrowd, cid: 'crowdImg' });
-        if (emailImgStageWide) attachments.push({ filename: 'stagewide.jpg', content: emailImgStageWide, cid: 'stageWideImg' });
-
-        let pdfBuffer;
-        if (isBuyer) {
-          const financials = { baseCost, discountAmount, serviceCharge, totalCost };
-          // Buyer gets the full receipt with ALL tickets in their PDF
-          pdfBuffer = await generateReceiptPDF(buyer, attendees, ticketType, totalCost || 0, orderId, ticketsWithQR, true, financials);
-          attachments.push({
-            filename: `TEDxAmman_Tickets_Receipt_${orderId}.pdf`,
-            content: pdfBuffer,
-            encoding: 'base64',
-            cid: 'receiptPdf'
-          });
-        } else {
-          // Individual attendee gets a PDF with ONLY their ticket and T&C (No financial receipt page)
-          // We can generate a specific PDF for them
-          pdfBuffer = await generateReceiptPDF(
-            buyer,
-            [attendees[index]], // only their info in roster
-            ticketType,
-            0, // hide cost
-            orderId,
-            [ticketObj], // only their ticket
-            false, // DO NOT INCLUDE RECEIPT PAGE
-            null
-          );
-          attachments.push({
-            filename: `TEDxAmman_Ticket_${ticketObj.dbTicket.full_name}.pdf`,
-            content: pdfBuffer,
-            encoding: 'base64',
-            cid: 'receiptPdf'
-          });
-        }
-
-        return sendSecureEmail({
-          from: `"TEDxAmman Ticketing" <${EMAIL_CONFIG.SMTP_USER}>`,
-          to: ticketObj.dbTicket.email,
-          subject: '🎟️ Your TEDxAmman Ticket is Here!',
-          html: generatePremiumEmailHTML(ticketObj.dbTicket.full_name, [ticketObj], orderId, isBuyer, isBuyer ? { baseCost, discountAmount, serviceCharge, totalCost } : null),
-          attachments,
-          emailType: 'TICKET_QR',
-        });
-      });
-
-      await Promise.all(emailPromises);
-    }
-
-    // ─── CASH ON DELIVERY: Send premium pending-only email, NO tickets ───
-    if (isPendingPayment) {
-      const pendingMethodLabel = paymentMethod === 'cash_on_delivery'
-        ? 'Cash on Delivery'
-        : paymentMethod === 'cliq'
-          ? 'CliQ Transfer'
-          : paymentMethod === 'etihad'
-            ? 'Bank al Etihad Transfer'
-            : 'Card / Digital Wallet';
-      const pendingInstructions = paymentMethod === 'cash_on_delivery'
-        ? 'Tickets will be generated and emailed after cash is collected and confirmed. Please have the exact amount ready upon delivery.'
-        : 'Tickets will be generated and emailed only after the TEDxAmman ticketing team verifies the transfer. Keep your payment reference for follow-up.';
-      const pendingExtraRows = paymentMethod === 'cash_on_delivery'
-        ? `<tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">Delivery Fee (included)</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#f59e0b;text-align:right;">3.500 JOD</td></tr>
-           <tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">Delivery Address</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#fff;text-align:right;max-width:250px;">${deliveryAddress || 'N/A'}</td></tr>`
-        : `<tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">Payment Method</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#fff;text-align:right;">${pendingMethodLabel}</td></tr>
-           ${paymentMethod === 'cliq' ? `<tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">CliQ Alias</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#fff;text-align:right;">${cliqAlias}</td></tr>` : ''}`;
-      const codEmailHTML = `
+    const pendingMethodLabel = paymentMethod === 'cash_on_delivery'
+      ? 'Cash on Delivery'
+      : paymentMethod === 'cliq'
+        ? 'CliQ Transfer'
+        : paymentMethod === 'etihad'
+          ? 'Bank al Etihad Transfer'
+          : 'Card / Digital Wallet';
+    const pendingInstructions = paymentMethod === 'cash_on_delivery'
+      ? 'Tickets will be generated and emailed after cash is collected and confirmed. Please have the exact amount ready upon delivery.'
+      : isGatewayPayment ? 'Your seats are reserved and payment is pending. If you have already completed the bank step or its outcome is unclear, keep this order reference and contact ticketing before making another payment. Admission tickets are sent after payment is verified.'
+      : 'Tickets will be generated and emailed only after the TEDxAmman ticketing team verifies the transfer. Keep your payment reference for follow-up.';
+    const pendingExtraRows = paymentMethod === 'cash_on_delivery'
+      ? `<tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">Delivery Fee (included)</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#f59e0b;text-align:right;">3.500 JOD</td></tr>
+           <tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">Delivery Address</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#fff;text-align:right;max-width:250px;">${escapeHtml(deliveryAddress)}</td></tr>`
+      : `<tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">Payment Method</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#fff;text-align:right;">${pendingMethodLabel}</td></tr>
+         ${paymentMethod === 'cliq' ? `<tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">CliQ Alias</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#fff;text-align:right;">${escapeHtml(cliqAlias)}</td></tr>` : ''}`;
+    const codEmailHTML = `
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -764,9 +310,9 @@ export const handler = async (event: any) => {
           <!-- Main Content -->
           <tr>
             <td style="padding:40px;background-color:#121212;">
-              <p style="margin:0 0 20px;font-size:18px;color:#ffffff;font-weight:600;">Dear ${buyer.fullName},</p>
+              <p style="margin:0 0 20px;font-size:18px;color:#ffffff;font-weight:600;">Dear ${escapeHtml(buyer.fullName)},</p>
               <p style="margin:0 0 25px;font-size:15px;color:#a0a0a0;line-height:1.7;">
-                Thank you for your interest in the <strong style="color:#e0e0e0;">${EVENT_2027.name} — ${EVENT_2027.theme}</strong> event. Your order has been received.
+              Thank you for your interest in the <strong style="color:#e0e0e0;">${EVENT_2027.name} — ${EVENT_2027.theme}</strong> event. Your order has been received.
               </p>
 
               <!-- Payment Pending Card -->
@@ -783,10 +329,10 @@ export const handler = async (event: any) => {
                 </div>
                 <table width="100%" cellpadding="0" cellspacing="0">
                   <tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">Order Number</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#fff;text-align:right;font-weight:700;font-family:monospace;">${orderId}</td></tr>
-                  <tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">Ticket Type</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#e62b1e;text-align:right;font-weight:600;">${ticketType}</td></tr>
+                  <tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">Ticket Type</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#e62b1e;text-align:right;font-weight:600;">${escapeHtml(ticketType)}</td></tr>
                   <tr><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#888;">Quantity</td><td style="padding:14px 20px;border-bottom:1px solid #222;font-size:13px;color:#fff;text-align:right;">${attendees.length}</td></tr>
-                  ${pendingExtraRows}
-                  <tr style="background:rgba(245,158,11,0.05);"><td style="padding:16px 20px;font-size:15px;color:#fff;font-weight:700;">Total Amount</td><td style="padding:16px 20px;font-size:18px;color:#f59e0b;text-align:right;font-weight:900;">${totalCost?.toFixed(2) || '0.00'} JOD</td></tr>
+                ${pendingExtraRows}
+                  <tr style="background:rgba(245,158,11,0.05);"><td style="padding:16px 20px;font-size:15px;color:#fff;font-weight:700;">Total Amount</td><td style="padding:16px 20px;font-size:18px;color:#f59e0b;text-align:right;font-weight:900;">${totalCost.toFixed(3)} JOD</td></tr>
                   <tr><td style="padding:14px 20px;font-size:13px;color:#888;">Payment Status</td><td style="padding:14px 20px;text-align:right;"><span style="background:rgba(245,158,11,0.2);color:#f59e0b;padding:5px 14px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:1px;border:1px solid rgba(245,158,11,0.3);">⏳ PENDING</span></td></tr>
                 </table>
               </div>
@@ -898,33 +444,51 @@ export const handler = async (event: any) => {
   </table>
 </body>
 </html>
-      `;
+    `;
 
-      // Attach branded images to COD email
-      const codAttachments: any[] = [];
-      if (emailImgHero) codAttachments.push({ filename: 'hero.jpg', content: emailImgHero, cid: 'heroImg' });
-      if (emailImgAudience) codAttachments.push({ filename: 'audience.jpg', content: emailImgAudience, cid: 'audienceImg' });
-      if (emailImgConf) codAttachments.push({ filename: 'conf.jpg', content: emailImgConf, cid: 'confImg' });
-      if (emailImgSpeaker) codAttachments.push({ filename: 'speaker.jpg', content: emailImgSpeaker, cid: 'speakerImg' });
-      if (emailImgCrowd) codAttachments.push({ filename: 'crowd.jpg', content: emailImgCrowd, cid: 'crowdImg' });
+    // The reservation acknowledgement contains no QR or admission ticket.
+    const codAttachments = [];
+    if (emailImgHero) codAttachments.push({ filename: 'hero.jpg', content: emailImgHero, cid: 'heroImg' });
+    if (emailImgAudience) codAttachments.push({ filename: 'audience.jpg', content: emailImgAudience, cid: 'audienceImg' });
+    if (emailImgConf) codAttachments.push({ filename: 'conf.jpg', content: emailImgConf, cid: 'confImg' });
+    if (emailImgSpeaker) codAttachments.push({ filename: 'speaker.jpg', content: emailImgSpeaker, cid: 'speakerImg' });
+    if (emailImgCrowd) codAttachments.push({ filename: 'crowd.jpg', content: emailImgCrowd, cid: 'crowdImg' });
 
-      await sendSecureEmail({
-        from: `"TEDxAmman Ticketing" <${EMAIL_CONFIG.SMTP_USER}>`,
-        to: buyerEmail,
-        subject: `⏳ TEDxAmman - Order Placed (${pendingMethodLabel})`,
-        html: codEmailHTML,
-        attachments: codAttachments,
-        emailType: 'PAYMENT_PENDING',
-      });
+    const delivery = await sendSecureEmail({
+      from: `"TEDxAmman Ticketing" <${EMAIL_CONFIG.SMTP_USER}>`,
+      to: buyerEmail,
+      subject: `⏳ TEDxAmman - Order Placed (${pendingMethodLabel})`,
+      html: codEmailHTML,
+      attachments: codAttachments,
+      emailType: 'PAYMENT_PENDING',
+      messageId: `<ticket-reservation-${requestId}@tedxamman.org>`,
+      ...(isGatewayPayment ? {retries: 1, smtpTimeoutMs: 5000} : {}),
+    });
+    if (delivery.success) {
+      savedReceipt.confirmationEmailStatus = 'sent';
+      const { error } = await supabase.from('ticket_checkout_requests')
+        .update({confirmation_email_status: 'sent'}).eq('request_id',requestId);
+      if (error) console.warn('Reservation email status could not be recorded.');
     }
 
-    return { statusCode: 200, headers, body: JSON.stringify({ success: true, count: attendees.length, orderId, paymentStatus: initialPaymentStatus }) };
+    return success(savedReceipt);
 
-  } catch (error: any) {
-    console.error("Purchase Error:", error);
+  } catch (cause) {
+    let error: unknown = cause;
+    // Email transport or audit can fail after the reservation committed. The
+    // order still exists. Returning an order failure here invites a second payment.
+    if (savedReceipt) return success(savedReceipt);
+    if (retryIdentity) {
+      try {
+        const previous = await readReceipt(supabase, retryIdentity.requestId, retryIdentity.inputHash);
+        if (previous) return success(previous);
+      } catch (receiptError) {
+        if (receiptError instanceof CheckoutValidationError) error = receiptError;
+      }
+    }
     if (error instanceof CheckoutValidationError || error instanceof PublicRequestError) {
       return { statusCode: error.statusCode, headers, body: JSON.stringify({ success: false, error: error.message }) };
     }
-    return { statusCode: 500, headers, body: JSON.stringify({ success: false, error: 'Unable to process the ticket order.' }) };
+    return { statusCode: 503, headers, body: JSON.stringify({ success: false, error: 'Unable to verify this order. Retry the same checkout or contact ticketing.' }) };
   }
 };

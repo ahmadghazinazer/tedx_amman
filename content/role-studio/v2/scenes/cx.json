@@ -1,0 +1,420 @@
+[
+  {
+    "id": "cx.scan",
+    "kind": "reply",
+    "section": "cx",
+    "title": {
+      "en": "Demo paper exhibition activity 1",
+      "ar": "نموذج تدريبي 1"
+    },
+    "message": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "options": [
+      {
+        "id": "desk",
+        "label": {
+          "en": "Check the inventory sheet",
+          "ar": "تحقّق من ورقة الجرد"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "retry",
+        "label": {
+          "en": "Ask the display team for confirmation",
+          "ar": "اطلب تأكيد فريق العرض"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "lead",
+        "label": {
+          "en": "Schedule a check at the next break",
+          "ar": "حدّد موعد المراجعة عند الاستراحة"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ],
+    "freeReply": true
+  },
+  {
+    "id": "cx.date",
+    "kind": "reply",
+    "section": "cx",
+    "title": {
+      "en": "Demo paper exhibition activity 2",
+      "ar": "نموذج تدريبي 2"
+    },
+    "message": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    },
+    "options": [
+      {
+        "id": "check",
+        "label": {
+          "en": "Check the inventory sheet",
+          "ar": "تحقّق من ورقة الجرد"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "schedule",
+        "label": {
+          "en": "Ask the display team for confirmation",
+          "ar": "اطلب تأكيد فريق العرض"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "supervisor",
+        "label": {
+          "en": "Schedule a check at the next break",
+          "ar": "حدّد موعد المراجعة عند الاستراحة"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ],
+    "freeReply": true
+  },
+  {
+    "id": "cx.journalist",
+    "kind": "reply",
+    "section": "cx",
+    "title": {
+      "en": "Demo paper exhibition activity 3",
+      "ar": "نموذج تدريبي 3"
+    },
+    "message": {
+      "en": "Two pencil sketches are ready, but only one fits the frame.",
+      "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+    },
+    "options": [
+      {
+        "id": "refer",
+        "label": {
+          "en": "Check the inventory sheet",
+          "ar": "تحقّق من ورقة الجرد"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "schedule",
+        "label": {
+          "en": "Ask the display team for confirmation",
+          "ar": "اطلب تأكيد فريق العرض"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "later",
+        "label": {
+          "en": "Schedule a check at the next break",
+          "ar": "حدّد موعد المراجعة عند الاستراحة"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ],
+    "speaker": {
+      "en": "Exhibit desk",
+      "ar": "مكتب المعرض"
+    },
+    "transcript": {
+      "en": "Paper exhibition dispatch 3 from cx: check the sample label.",
+      "ar": "نداء المعرض التجريبي 3 من قسم الضيوف: تحقّق من الملصق."
+    },
+    "freeReply": true
+  },
+  {
+    "id": "cx.notify",
+    "kind": "reply",
+    "section": "cx",
+    "title": {
+      "en": "Demo paper exhibition activity 4",
+      "ar": "نموذج تدريبي 4"
+    },
+    "message": {
+      "en": "Record who will return the empty supply box.",
+      "ar": "سجّل اسم الشخص الذي سيعيد صندوق اللوازم الفارغ."
+    },
+    "options": [
+      {
+        "id": "press",
+        "label": {
+          "en": "Check the inventory sheet",
+          "ar": "تحقّق من ورقة الجرد"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "curator",
+        "label": {
+          "en": "Ask the display team for confirmation",
+          "ar": "اطلب تأكيد فريق العرض"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "desk",
+        "label": {
+          "en": "Schedule a check at the next break",
+          "ar": "حدّد موعد المراجعة عند الاستراحة"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ]
+  },
+  {
+    "id": "cx.friend",
+    "kind": "reply",
+    "section": "cx",
+    "title": {
+      "en": "Demo paper exhibition activity 5",
+      "ar": "نموذج تدريبي 5"
+    },
+    "message": {
+      "en": "Check which sample label is attached to the display.",
+      "ar": "تأكد من الملصق التجريبي على لوحة العرض."
+    },
+    "options": [
+      {
+        "id": "point",
+        "label": {
+          "en": "Check the inventory sheet",
+          "ar": "تحقّق من ورقة الجرد"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "charge",
+        "label": {
+          "en": "Ask the display team for confirmation",
+          "ar": "اطلب تأكيد فريق العرض"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "host",
+        "label": {
+          "en": "Schedule a check at the next break",
+          "ar": "حدّد موعد المراجعة عند الاستراحة"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ],
+    "freeReply": true
+  },
+  {
+    "id": "cx.access",
+    "kind": "reply",
+    "section": "cx",
+    "title": {
+      "en": "Demo paper exhibition activity 6",
+      "ar": "نموذج تدريبي 6"
+    },
+    "message": {
+      "en": "A tabletop exhibit has moved to another room.",
+      "ar": "نُقل المعرض المصغّر إلى غرفة أخرى."
+    },
+    "options": [
+      {
+        "id": "walk",
+        "label": {
+          "en": "Check the inventory sheet",
+          "ar": "تحقّق من ورقة الجرد"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "map",
+        "label": {
+          "en": "Ask the display team for confirmation",
+          "ar": "اطلب تأكيد فريق العرض"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      },
+      {
+        "id": "usher",
+        "label": {
+          "en": "Schedule a check at the next break",
+          "ar": "حدّد موعد المراجعة عند الاستراحة"
+        },
+        "outcome": {
+          "en": "The demo team received option 3.",
+          "ar": "استلم الفريق التجريبي الخيار 3."
+        },
+        "evidence": {
+          "CLR": 1
+        },
+        "queue": 1
+      }
+    ],
+    "freeReply": true
+  },
+  {
+    "id": "cx.work",
+    "kind": "work",
+    "section": "cx",
+    "title": {
+      "en": "Demo paper exhibition activity 7",
+      "ar": "نموذج تدريبي 7"
+    },
+    "message": {
+      "en": "Two pencil sketches are ready, but only one fits the frame.",
+      "ar": "رسمان جاهزان، لكن يتّسع الإطار لرسم واحد فقط."
+    },
+    "options": [
+      {
+        "id": "break",
+        "label": {
+          "en": "Check the inventory sheet",
+          "ar": "تحقّق من ورقة الجرد"
+        },
+        "outcome": {
+          "en": "The demo team received option 1.",
+          "ar": "استلم الفريق التجريبي الخيار 1."
+        },
+        "evidence": {
+          "CLR": -1
+        },
+        "queue": 0
+      },
+      {
+        "id": "complaint",
+        "label": {
+          "en": "Ask the display team for confirmation",
+          "ar": "اطلب تأكيد فريق العرض"
+        },
+        "outcome": {
+          "en": "The demo team received option 2.",
+          "ar": "استلم الفريق التجريبي الخيار 2."
+        },
+        "evidence": {
+          "CLR": 0
+        },
+        "queue": -1
+      }
+    ]
+  }
+]

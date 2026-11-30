@@ -1,0 +1,194 @@
+[
+  {
+    "id": "ideas",
+    "text": {
+      "en": "Prepare paper exhibition item 1.",
+      "ar": "جهّز القطعة الورقية رقم 1 للمعرض."
+    },
+    "team": "curation",
+    "subrole": "scout"
+  },
+  {
+    "id": "opening",
+    "text": {
+      "en": "Prepare paper exhibition item 2.",
+      "ar": "جهّز القطعة الورقية رقم 2 للمعرض."
+    },
+    "team": "curation",
+    "subrole": "coach"
+  },
+  {
+    "id": "host",
+    "text": {
+      "en": "Prepare paper exhibition item 3.",
+      "ar": "جهّز القطعة الورقية رقم 3 للمعرض."
+    },
+    "team": "curation",
+    "subrole": "host"
+  },
+  {
+    "id": "pitch",
+    "text": {
+      "en": "Prepare paper exhibition item 4.",
+      "ar": "جهّز القطعة الورقية رقم 4 للمعرض."
+    },
+    "team": "partnerships",
+    "subrole": "outreach"
+  },
+  {
+    "id": "booth",
+    "text": {
+      "en": "Prepare paper exhibition item 5.",
+      "ar": "جهّز القطعة الورقية رقم 5 للمعرض."
+    },
+    "team": "partnerships",
+    "subrole": "success"
+  },
+  {
+    "id": "supplier",
+    "text": {
+      "en": "Prepare paper exhibition item 6.",
+      "ar": "جهّز القطعة الورقية رقم 6 للمعرض."
+    },
+    "team": "partnerships",
+    "subrole": "inkind"
+  },
+  {
+    "id": "campus",
+    "text": {
+      "en": "Prepare paper exhibition item 7.",
+      "ar": "جهّز القطعة الورقية رقم 7 للمعرض."
+    },
+    "team": "swat",
+    "subrole": "activations"
+  },
+  {
+    "id": "setup",
+    "text": {
+      "en": "Prepare paper exhibition item 8.",
+      "ar": "جهّز القطعة الورقية رقم 8 للمعرض."
+    },
+    "team": "swat",
+    "subrole": "setup",
+    "fallbackFor": "strategy"
+  },
+  {
+    "id": "gate",
+    "text": {
+      "en": "Prepare paper exhibition item 9.",
+      "ar": "جهّز القطعة الورقية رقم 9 للمعرض."
+    },
+    "team": "swat",
+    "subrole": "crowd"
+  },
+  {
+    "id": "relief",
+    "text": {
+      "en": "Prepare paper exhibition item 10.",
+      "ar": "جهّز القطعة الورقية رقم 10 للمعرض."
+    },
+    "team": "swat",
+    "subrole": "volunteers"
+  },
+  {
+    "id": "caption",
+    "text": {
+      "en": "Prepare paper exhibition item 11.",
+      "ar": "جهّز القطعة الورقية رقم 11 للمعرض."
+    },
+    "team": "social",
+    "subrole": "copy"
+  },
+  {
+    "id": "poster",
+    "text": {
+      "en": "Prepare paper exhibition item 12.",
+      "ar": "جهّز القطعة الورقية رقم 12 للمعرض."
+    },
+    "team": "social",
+    "subrole": "design"
+  },
+  {
+    "id": "clip",
+    "text": {
+      "en": "Prepare paper exhibition item 13.",
+      "ar": "جهّز القطعة الورقية رقم 13 للمعرض."
+    },
+    "team": "social",
+    "subrole": "video"
+  },
+  {
+    "id": "break",
+    "text": {
+      "en": "Prepare paper exhibition item 14.",
+      "ar": "جهّز القطعة الورقية رقم 14 للمعرض."
+    },
+    "team": "cx",
+    "subrole": "experience"
+  },
+  {
+    "id": "welcome",
+    "text": {
+      "en": "Prepare paper exhibition item 15.",
+      "ar": "جهّز القطعة الورقية رقم 15 للمعرض."
+    },
+    "team": "cx",
+    "subrole": "guest-care"
+  },
+  {
+    "id": "press",
+    "text": {
+      "en": "Prepare paper exhibition item 16.",
+      "ar": "جهّز القطعة الورقية رقم 16 للمعرض."
+    },
+    "team": "cx",
+    "subrole": "press"
+  },
+  {
+    "id": "scanners",
+    "text": {
+      "en": "Prepare paper exhibition item 17.",
+      "ar": "جهّز القطعة الورقية رقم 17 للمعرض."
+    },
+    "team": "tech",
+    "subrole": "systems"
+  },
+  {
+    "id": "delegation",
+    "text": {
+      "en": "Prepare paper exhibition item 18.",
+      "ar": "جهّز القطعة الورقية رقم 18 للمعرض."
+    },
+    "team": "international",
+    "subrole": "delegations"
+  },
+  {
+    "id": "inbox",
+    "text": {
+      "en": "Prepare paper exhibition item 19.",
+      "ar": "جهّز القطعة الورقية رقم 19 للمعرض."
+    },
+    "team": "social",
+    "subrole": "community",
+    "fallbackFor": "tech"
+  },
+  {
+    "id": "run-sheet",
+    "text": {
+      "en": "Prepare paper exhibition item 20.",
+      "ar": "جهّز القطعة الورقية رقم 20 للمعرض."
+    },
+    "team": "swat",
+    "subrole": "setup",
+    "fallbackFor": "international"
+  },
+  {
+    "id": "milestones",
+    "team": "strategy",
+    "subrole": "planning",
+    "text": {
+      "en": "Prepare paper exhibition item 21.",
+      "ar": "جهّز القطعة الورقية رقم 21 للمعرض."
+    }
+  }
+]

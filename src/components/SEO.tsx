@@ -29,13 +29,15 @@ export const SEO = ({ title, description, path, image, type = 'website', noIndex
   return (
     <Helmet>
       <title>{fullTitle}</title>
+      <meta name="title" content={fullTitle} />
       <meta name="robots" content={noIndex || privatePage ? 'noindex, nofollow' : 'index, follow'} />
       <meta name="description" content={description} />
-      <link rel="canonical" href={fullUrl} />
+      {!noIndex && !privatePage && <link rel="canonical" href={fullUrl} />}
+      {!noIndex && !privatePage && <link rel="alternate" hrefLang="en" href={fullUrl} />}
 
       {/* OpenGraph */}
       <meta property="og:type" content={type} />
-      <meta property="og:url" content={fullUrl} />
+      {!noIndex && !privatePage && <meta property="og:url" content={fullUrl} />}
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={ogImage} />
@@ -47,7 +49,7 @@ export const SEO = ({ title, description, path, image, type = 'website', noIndex
       {/* Twitter / X Cards */}
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:site" content="@tedx_amman" />
-      <meta name="twitter:url" content={fullUrl} />
+      {!noIndex && !privatePage && <meta name="twitter:url" content={fullUrl} />}
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={ogImage} />

@@ -8,6 +8,7 @@ import { getCorsHeaders } from '../shared/admin-security';
 import { TEAM_MEMBER_CC } from '../shared/email-presentation';
 import { ORGANIZER_REGISTRATION_SUBJECT, renderOrganizerRegistrationReceipt, renderOrganizerRegistrationAdminNotice } from '../shared/organizer-registration-email';
 import { EVENT_2027 } from '../../src/content/event2027';
+import { ORGANIZER_CV_MAX_BYTES, ORGANIZER_DOCUMENT_MAX_BYTES, ORGANIZER_REQUEST_MAX_BYTES, ORGANIZER_TOTAL_MAX_BYTES, ORGANIZER_TOTAL_MAX_MB } from '../../src/lib/organizer-upload-limits';
 
 import PDFDocument from 'pdfkit';
 import ExcelJS from 'exceljs';
@@ -50,7 +51,7 @@ interface RegistrationData {
   invitationReference?: string;
   // Base64 encoded files
   formalPhoto?: { data: string; name: string; type: string };
-  cvResume?: { data: string; name: string; type: string };
+  cvResume: { data: string; name: string; type: string };
   signedNdaEnglish?: { data: string; name: string; type: string };
   signedNdaArabic?: { data: string; name: string; type: string };
   ndaAccepted?: boolean;
@@ -86,7 +87,6 @@ const safeFilename = (value: unknown, fallback: string) => {
   const result = clean(value, 160).replace(/[^A-Za-z0-9._-]/g, '_').replace(/\.{2,}/g, '.');
   return result || fallback;
 };
-const MAX_TOTAL_UPLOAD_BYTES = 4 * 1024 * 1024;
 const ORGANIZER_BUCKET = 'organizer-documents';
 
 function decodeUpload(file: UploadedFile, label: string, allowedTypes: Set<string>, maxBytes: number): Buffer {
@@ -433,7 +433,7 @@ export const handler: Handler = async (event) => {
 
   try {
     const rawBody = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : event.body || '';
-    if (Buffer.byteLength(rawBody) > 5_900_000) {
+    if (Buffer.byteLength(rawBody) > ORGANIZER_REQUEST_MAX_BYTES) {
       return { statusCode: 413, headers, body: JSON.stringify({ success: false, message: 'The registration upload is too large.' }) };
     }
     let parsed: unknown;
@@ -532,29 +532,30 @@ export const handler: Handler = async (event) => {
     ]);
     const pdfTypes = new Set(['application/pdf']);
     if (!data.formalPhoto?.data) return rejectRegistration(400, 'formal_photo_required', 'Upload your formal profile photo.');
+    if (!data.cvResume?.data) return rejectRegistration(400, 'cv_resume_required', 'Upload your CV or resume before submitting.');
     if (!data.signedNdaEnglish?.data || !data.signedNdaArabic?.data || data.ndaAccepted !== true) {
       return rejectRegistration(400, 'signed_ndas_required', 'Download, complete, sign, and upload both the English and Arabic NDA files.');
     }
 
     let photoBuffer: Buffer;
-    let cvBuffer: Buffer | undefined;
+    let cvBuffer: Buffer;
     let ndaEnglishBuffer: Buffer;
     let ndaArabicBuffer: Buffer;
     try {
-      photoBuffer = decodeUpload(data.formalPhoto, 'Formal photo', photoTypes, 2 * 1024 * 1024);
-      cvBuffer = data.cvResume?.data ? decodeUpload(data.cvResume, 'CV', cvTypes, 2 * 1024 * 1024) : undefined;
-      ndaEnglishBuffer = decodeUpload(data.signedNdaEnglish, 'Signed English NDA', pdfTypes, 2 * 1024 * 1024);
-      ndaArabicBuffer = decodeUpload(data.signedNdaArabic, 'Signed Arabic NDA', pdfTypes, 2 * 1024 * 1024);
+      photoBuffer = decodeUpload(data.formalPhoto, 'Formal photo', photoTypes, ORGANIZER_DOCUMENT_MAX_BYTES);
+      cvBuffer = decodeUpload(data.cvResume, 'CV', cvTypes, ORGANIZER_CV_MAX_BYTES);
+      ndaEnglishBuffer = decodeUpload(data.signedNdaEnglish, 'Signed English NDA', pdfTypes, ORGANIZER_DOCUMENT_MAX_BYTES);
+      ndaArabicBuffer = decodeUpload(data.signedNdaArabic, 'Signed Arabic NDA', pdfTypes, ORGANIZER_DOCUMENT_MAX_BYTES);
       assertFileSignature(photoBuffer, data.formalPhoto.type, 'Formal photo');
-      if (cvBuffer && data.cvResume) assertFileSignature(cvBuffer, data.cvResume.type, 'CV');
+      assertFileSignature(cvBuffer, data.cvResume.type, 'CV');
       assertPdf(ndaEnglishBuffer, 'Signed English NDA');
       assertPdf(ndaArabicBuffer, 'Signed Arabic NDA');
     } catch (error) {
       return rejectRegistration(400, 'invalid_document', error instanceof Error ? error.message : 'One of the uploaded documents is invalid.');
     }
-    const totalUploadBytes = photoBuffer.length + (cvBuffer?.length || 0) + ndaEnglishBuffer.length + ndaArabicBuffer.length;
-    if (totalUploadBytes > MAX_TOTAL_UPLOAD_BYTES) {
-      return rejectRegistration(413, 'combined_upload_too_large', 'Your uploads exceed 4 MB combined. Compress the photo or documents and try again.');
+    const totalUploadBytes = photoBuffer.length + cvBuffer.length + ndaEnglishBuffer.length + ndaArabicBuffer.length;
+    if (totalUploadBytes > ORGANIZER_TOTAL_MAX_BYTES) {
+      return rejectRegistration(413, 'combined_upload_too_large', `Your uploads exceed ${ORGANIZER_TOTAL_MAX_MB} MB combined. Compress the photo or documents and try again.`);
     }
 
     const pdfBuffer = await generatePDF(data);
@@ -583,7 +584,7 @@ export const handler: Handler = async (event) => {
       await uploadDocument('summaryPdf', pdfBuffer, 'application/pdf', `TEDxAmman_Registration_${data.firstName}_${data.lastName}.pdf`);
       await uploadDocument('summaryXlsx', excelBuffer, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `TEDxAmman_Registration_${data.firstName}_${data.lastName}.xlsx`);
       await uploadDocument('formalPhoto', photoBuffer, data.formalPhoto.type, data.formalPhoto.name);
-      if (cvBuffer && data.cvResume) await uploadDocument('cvResume', cvBuffer, data.cvResume.type, data.cvResume.name);
+      await uploadDocument('cvResume', cvBuffer, data.cvResume.type, data.cvResume.name);
       await uploadDocument('signedNdaEnglish', ndaEnglishBuffer, 'application/pdf', data.signedNdaEnglish.name);
       await uploadDocument('signedNdaArabic', ndaArabicBuffer, 'application/pdf', data.signedNdaArabic.name);
 

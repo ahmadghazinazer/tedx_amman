@@ -1,0 +1,148 @@
+.shift-stations {
+  display: grid;
+  gap: 1rem;
+}
+.shift-stations p {
+  margin: 0;
+}
+.shift-itinerary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.shift-stop,
+.shift-team-list button {
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.shift-stop {
+  border: 1px dashed #756659;
+  border-radius: 0.7rem;
+  padding: 0.8rem;
+  background: #282421;
+  min-height: 5rem;
+}
+.shift-stop strong,
+.shift-stop small,
+.shift-team-list strong,
+.shift-team-list small,
+.shift-team-list em {
+  display: block;
+}
+.shift-stop small {
+  color: #e7c9a7;
+  margin-bottom: 0.45rem;
+}
+.shift-stop[aria-pressed='true'] {
+  border: 2px solid #ef9c67;
+  padding: calc(0.8rem - 1px);
+}
+.shift-stop[data-dragging='true'] {
+  border-style: dashed;
+}
+.shift-team-list {
+  display: grid;
+  gap: 0.5rem;
+}
+.shift-team-list button {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.86rem;
+  border-radius: 0.65rem;
+  background: #232120;
+  border: 1px solid #5f5752;
+}
+.shift-team-list button svg {
+  flex: none;
+  color: #f2b18c;
+}
+.shift-team-list button span {
+  flex: 1;
+}
+.shift-team-list button[aria-pressed='true'] {
+  border-color: #f2b18c;
+  background: #3a2c25;
+}
+.shift-team-list button small,
+.shift-team-list button em {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  margin-top: 0.25rem;
+  color: #e0d4c8;
+}
+.shift-team-list button em {
+  color: #efb995;
+  font-style: normal;
+}
+.shift-team-list button:disabled {
+  opacity: 0.55;
+}
+.shift-avoid label,
+.shift-work-label {
+  display: block;
+  margin-block: 0.55rem;
+}
+.shift-avoid input {
+  margin-inline-end: 0.5rem;
+}
+.shift-work-label textarea {
+  background: #1e1c1b;
+  color: inherit;
+  font: inherit;
+  border: 1px solid #7e7268;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+}
+.shift-team-progress {
+  color: #ead0ad;
+  margin: 0.35rem 0 0.7rem;
+  font-size: 0.9rem;
+}
+.shift-stations button:focus-visible,
+.shift-team-list button:focus-visible {
+  outline: 3px solid #a4ddf3;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shift-stop,
+  .shift-team-list button {
+    transition:
+      background-color 0.18s,
+      border-color 0.18s;
+  }
+}
+.shift-desk-sources {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.shift-desk-sources > div {
+  border-top: 2px solid #b77a59;
+  border-radius: 0.25rem;
+  background: #302923;
+  padding: 0.78rem;
+}
+.shift-desk-sources dt {
+  color: #f1c199;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.shift-desk-sources dd {
+  margin: 0.45rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 350px) {
+  .shift-desk-sources {
+    grid-template-columns: 1fr;
+  }
+}

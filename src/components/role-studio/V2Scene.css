@@ -1,0 +1,15 @@
+.v2-scene .ambient-video,.v2-scene-still,.v2-scene-still img { position: absolute; inset: 0; height: 100%; width: 100%; }
+.v2-scene-still img { object-fit: cover; object-position: 52% center; }
+.v2-scene[data-writing="true"] .ambient-video video { opacity: 0; transition: none; }
+.v2-scene-control {
+  position: absolute; z-index: 3; inset-block-start: 1rem; inset-inline-end: 1rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px;
+  border: 1px solid #b5ada9; border-radius: 2rem; padding: .45rem .85rem;
+  color: white; background: rgb(16 14 13 / 86%); font-size: .84rem; font-weight: 620;
+}
+.v2-scene-control:hover { background: #211b19; }
+@media (max-width: 800px) {
+  .v2-scene .ambient-video img,.v2-scene .ambient-video video { object-position: center 52%; }
+  .v2-scene-control { inset-block-start: .4rem; inset-inline-end: .6rem; min-height: 38px; padding: .34rem .68rem; }
+  .v2-scene .rs-scene-caption strong { font-size: clamp(1.15rem,4.5vw,1.7rem); }
+}

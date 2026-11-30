@@ -30,8 +30,38 @@ before(async () => {
     INSERT INTO admin_users VALUES ('${adminId}');
     INSERT INTO event_schedule VALUES ('${idA}',0,now()),('${idB}',1,now());`);
   await database.exec(await readFile('setup_db_phase27_admin_reliability.sql','utf8'));
+  await database.exec(`CREATE TABLE promo_codes(id uuid PRIMARY KEY,code text);
+    ALTER TABLE orders ADD net_amount numeric, ADD promo_code_id uuid;
+    ALTER TABLE tickets ADD email text, ADD phone_number text, ADD ticket_type text, ADD created_at timestamptz, ADD issue_type text;`);
+  await database.exec(await readFile('setup_db_phase64_unpaid_access.sql','utf8'));
+  await database.exec('CREATE TABLE ticket_inventory(ticket_type text PRIMARY KEY,total_capacity integer,reserved integer DEFAULT 0)');
+  await database.exec(await readFile('setup_db_phase66_ticket_reactivation_capacity.sql','utf8'));
 });
 after(async () => database.close());
+
+test('unpaid workspace lists outstanding paid-price tickets and closes an order exactly once', async () => {
+  const scoped = ['/admin/unpaid'];
+  assert.equal(canAccessAdminApi('Ticketing Manager','GET','unpaid-registrations',scoped),true);
+  assert.equal(canAccessAdminApi('Ticketing Manager','GET','ticket-detail',scoped),false);
+  await database.exec(`INSERT INTO orders(id,payment_status,net_amount) VALUES
+    ('AUDIT-UNPAID','PENDING',40),('AUDIT-PAID','PAID',40),('AUDIT-FREE','UNPAID',0),('AUDIT-GIFT','PENDING',40);
+    INSERT INTO tickets(id,order_id,issue_type)
+      SELECT gen_random_uuid(),id,CASE WHEN id='AUDIT-GIFT' THEN 'GIFTED' ELSE 'purchased' END FROM orders WHERE id LIKE 'AUDIT-%';`);
+  try {
+    const items = await database.query<{order_id:string}>("SELECT order_id FROM admin_unpaid_registrations WHERE order_id LIKE 'AUDIT-%'");
+    assert.deepEqual(items.rows.map(item=>item.order_id),['AUDIT-UNPAID']);
+    const update = (order:string) => database.query('SELECT admin_set_unpaid_order_payment($1,$2,$3,$4) AS change',[order,'PAID',adminId,'Payment was reconciled']);
+    const result = await update('AUDIT-UNPAID');
+    assert.deepEqual(result.rows[0],{change:{order:{id:'AUDIT-UNPAID',payment_status:'PAID'},previousStatus:'PENDING'}});
+    await assert.rejects(update('AUDIT-UNPAID'),/Order not found/);
+    await assert.rejects(update('AUDIT-GIFT'),/Order not found/);
+    const privileges = await database.query(`SELECT has_table_privilege('anon','public.admin_unpaid_registrations','select') AS public_read,
+      has_function_privilege('authenticated','public.admin_set_unpaid_order_payment(text,text,uuid,text)','execute') AS client_write`);
+    assert.deepEqual(privileges.rows,[{public_read:false,client_write:false}]);
+  } finally {
+    await database.exec("DELETE FROM tickets WHERE order_id LIKE 'AUDIT-%'; DELETE FROM orders WHERE id LIKE 'AUDIT-%';");
+  }
+});
 
 test('schedule reorders commit together and reject duplicate, missing or stale IDs', async () => {
   const invoke = (items: unknown) => database.query('SELECT reorder_event_schedule($1::jsonb)',[JSON.stringify(items)]);
@@ -53,6 +83,27 @@ test('payment changes synchronize all tickets and roll back when required audit 
   finally { await database.exec('DROP TRIGGER reject_audit ON audit_logs; DROP FUNCTION reject_audit();'); }
   assert.equal((await database.query<{payment_status:string}>('SELECT payment_status FROM orders')).rows[0].payment_status,'PAID');
   assert.ok((await database.query<{payment_status:string}>('SELECT payment_status FROM tickets')).rows.every(row=>row.payment_status==='PAID'));
+});
+
+test('restoring a released group requires room for everyone and preserves the order, tickets and audit on failure',async()=>{
+  const update=()=>database.query("SELECT admin_set_order_payment('GROUP-RESTORE','PAID',$1,'Local payment reconciliation')",[adminId]);
+  await database.exec(`INSERT INTO ticket_inventory VALUES('Group fixture',2,0);
+    INSERT INTO orders(id,payment_status) VALUES('GROUP-RESTORE','REFUNDED');
+    INSERT INTO tickets(id,order_id,ticket_type,status,payment_status,issue_type)
+      SELECT gen_random_uuid(),'GROUP-RESTORE','Group fixture','VALID','REFUNDED','purchased' FROM generate_series(1,2);
+    INSERT INTO tickets(id,ticket_type,status,payment_status,issue_type)
+      VALUES(gen_random_uuid(),'Group fixture','VALID','PAID','purchased');`);
+  try {
+    await assert.rejects(update(),{code:'PT409'});
+    assert.deepEqual((await database.query("SELECT payment_status FROM orders WHERE id='GROUP-RESTORE'")).rows,[{payment_status:'REFUNDED'}]);
+    assert.deepEqual((await database.query("SELECT payment_status,count(*)::int AS held FROM tickets WHERE order_id='GROUP-RESTORE' GROUP BY payment_status")).rows,[{payment_status:'REFUNDED',held:2}]);
+    assert.deepEqual((await database.query("SELECT count(*)::int AS count FROM audit_logs WHERE entity_id='GROUP-RESTORE'")).rows,[{count:0}]);
+    await database.exec("UPDATE ticket_inventory SET total_capacity=3 WHERE ticket_type='Group fixture'");
+    await update();
+    assert.deepEqual((await database.query("SELECT count(*)::int AS paid FROM tickets WHERE ticket_type='Group fixture' AND payment_status='PAID'")).rows,[{paid:3}]);
+  } finally {
+    await database.exec("DELETE FROM tickets WHERE ticket_type='Group fixture'; DELETE FROM orders WHERE id='GROUP-RESTORE'; DELETE FROM ticket_inventory WHERE ticket_type='Group fixture'");
+  }
 });
 
 test('scanner denies unpaid/cancelled tickets and admits a paid ticket exactly once', async () => {

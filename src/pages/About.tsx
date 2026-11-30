@@ -15,7 +15,7 @@ export default function About() {
   const reducedMotion = useReducedMotion();
   return <>
     <SEO title="About & Connect | TEDxAmman" description="Discover the story behind TEDxAmman, explore answers about Beyond Why, and connect with our team. All your questions, in one place." path="/about" />
-    <main className="connect-page">
+    <div className="connect-page">
       <section className="connect-hero">
         <div className="connect-hero-backdrop" aria-hidden="true"><div className="connect-hero-glow connect-hero-glow--left" /><div className="connect-hero-glow connect-hero-glow--right" /><div className="connect-hero-horizon" /></div>
         <motion.div className="connect-shell connect-hero-content" initial={reducedMotion ? false : {opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{duration:.7}}>
@@ -34,6 +34,6 @@ export default function About() {
       <section className="connect-pathways"><div className="connect-shell"><p className="connect-eyebrow">Be part of the conversation</p><div className="connect-pathway-grid">{[{number:'01',name:'Share an idea',description:'Nominate a voice or an idea worth hearing.',to:'/nominate'},{number:'02',name:'Build with us',description:'Explore opportunities to join the organizing team.',to:'/join-team'},{number:'03',name:'Become a partner',description:'Bring your organization into the conversation.',to:'/sponsors'}].map(item => <Link key={item.to} to={item.to}><span>{item.number}</span><h3>{item.name}</h3><p>{item.description}</p></Link>)}</div></div></section>
       <section id="ai-section" className="connect-section connect-agent"><div className="connect-shell connect-agent-layout"><div className="connect-agent-intro"><p className="connect-eyebrow">Your TEDxAmman companion</p><h2>A little curiosity.<br /><span>A conversation away.</span></h2><p className="connect-prose">Meet Nashmi. Ask about Beyond Why, planning your visit or getting involved — right here.</p><a href="#contact" className="connect-text-link">Prefer to ask our team?</a><p className="connect-agent-note">AI answers can make mistakes. Our team can confirm the details.</p></div><Suspense fallback={<div className="connect-agent-loading" role="status">Getting Nashmi ready…</div>}><AIAgent embedded /></Suspense></div></section>
       <ContactSection />
-    </main>
+    </div>
   </>;
 }

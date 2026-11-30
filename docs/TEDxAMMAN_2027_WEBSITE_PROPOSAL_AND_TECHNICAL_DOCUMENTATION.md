@@ -143,8 +143,6 @@ The two protected Super Admin identities are:
 
 | Person | Username | Password-recovery mailbox |
 |---|---|---|
-| Ahmad Al-Nazer | `ahmadnazertedxamman` | `ahmadghazinazer@gmail.com` |
-| Tareq Sarayji | `tareqsarayjitedxamman` | `tareqsarayji@gmail.com` |
 
 These usernames are explicitly protected from deactivation, deletion, role reduction, or recovery-mailbox reassignment by ordinary administrator-management operations.
 
@@ -267,18 +265,7 @@ Before opening the payment SDK, the backend:
 4. stores a hash of the capture token, exact amount, ticket tier, quantity, payment method, promo, IP address, and expiry;
 5. returns the bank data and internal ID to the browser.
 
-Final checkout requires the internal session and transient completion token. The server verifies the session is pending and unexpired, matches the checkout and IP binding, and claims it with a conditional update that must return the claimed row. The transient token is not stored in order notes.
-
-### Settlement boundary
-
-The browser SDK's `COMPLETED` status is not treated as bank-side settlement proof. Public orders remain `PENDING`, including card and wallet checkouts, until one of these occurs:
-
-- a signed, documented Bank al Etihad server webhook/verification integration confirms settlement; or
-- a Super Admin or Ticketing Manager reconciles the payment using the administration portal and records a mandatory note/reference.
-
-This is intentionally fail-closed. Unverified orders receive an order confirmation but no usable QR. After payment is marked paid, eligible ticket emails are sent from the Registrations module, and both the payment change and delivery are recorded.
-
-The bank's public developer material confirms that its partner APIs use HTTPS, OAuth-style authorization, and mutual TLS, and that event/webhook capabilities exist. Production auto-fulfilment should be enabled only against the bank's merchant-specific signed callback documentation: [Bank al Etihad developer portal](https://developer.bankaletihad.com/) and [authentication guide](https://developer.bankaletihad.com/docs/guides/sandbox/authentication).
+The hosted checkout reserves seats against the internal payment session before the SDK completes the payment. Bank al Etihad Payments+ returns a signed result and sends CyberSource payment notifications. The signed completion establishes the booking link using its capture-context key. The server issues production admission after the authenticated webhook confirms the processor response, approval code, amount and currency. Phases 69–71 provide the ledger, reconciliation, ticket delivery and encrypted notification quarantine. The bank handoff covers the remaining merchant acceptance checks. [Bank al Etihad integration guide](BANK_AL_ETIHAD_TICKETS.md)
 
 ### Scanner
 
@@ -525,7 +512,7 @@ Use at least 32 random bytes for each independent secret. Never reuse the JWT, O
 ### Local production-like testing
 
 ```bash
-cd "/Users/ahmadghazinazer/Data/Ahmad Al-Nazer/Projects/TEDxAmman Website/tedx_amman"
+cd tedx_amman
 npm ci
 npx netlify-cli dev
 ```
@@ -607,7 +594,7 @@ This release is ready when all of the following are true:
 
 ## 19. Recommended next phase
 
-1. Obtain Bank al Etihad's merchant-specific signed webhook or server verification specification and automate `PENDING → PAID` reconciliation.
+1. Complete Bank al Etihad sandbox acceptance and the production webhook test using the [merchant handoff](BANK_AL_ETIHAD_TICKETS.md).
 2. Add end-to-end browser tests for settings, page controls, invitations, sponsor test delivery, and ticket reconciliation.
 3. Reduce the remaining progressive TypeScript lint warnings module by module.
 4. Add automated image transformation at upload time for all public content media.

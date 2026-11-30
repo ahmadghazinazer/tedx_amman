@@ -1,397 +1,135 @@
-import { trustedClientIp, enforcePublicRateLimit, PublicRequestError } from '../shared/public-request';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
-import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
-import {
-  generateTotpSecret,
-  generateTotpUri,
-  generateQrCodeDataUrl,
-  verifyTotpCode,
-  generateBackupCodes,
-} from '../shared/totp-utils';
-import {
-  AdminAuthorizationError,
-  verifyAdminRequest,
-  normalizeAdminUsername,
-  isApprovedSuperAdmin,
-} from '../shared/admin-security';
+import jwt, { type JwtPayload } from 'jsonwebtoken';
+import { base32Encode, generateTotpUri, generateQrCodeDataUrl, matchedTotpStep, verifyTotpCode } from '../shared/totp-utils';
+import { AdminAuthorizationError, getCorsHeaders, LOGIN_ADMIN_ROLES, normalizeAdminUsername, verifyAdminRequest } from '../shared/admin-security';
+import { enforcePublicRateLimit, PublicRequestError, trustedClientIp } from '../shared/public-request';
 
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const JWT_SECRET = process.env.JWT_SECRET || '';
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://TEDxAmman.org';
+const db = createClient(process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '', process.env.SUPABASE_SERVICE_ROLE_KEY || '');
+const hashBackupCode = (code: string) => crypto.createHash('sha256').update(code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')).digest('hex');
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+// The same short-lived setup session can safely be refreshed in multiple tabs.
+// Derive its recovery codes separately so knowing its authenticator secret never reveals them.
+function enrollment(sessionId: string) {
+  const derive = (purpose: string) => crypto.createHmac('sha256', JWT_SECRET).update(`admin-mfa-enrollment-v1:${purpose}:${sessionId}`).digest();
+  const secret = base32Encode(derive('authenticator').subarray(0, 20));
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const backupCodes = Array.from({length: 8}, (_, index) => {
+    const bytes = derive(`recovery-${index}`).subarray(0, 8);
+    const raw = Array.from(bytes, byte => alphabet[byte % alphabet.length]).join('');
+    return raw.slice(0, 4) + '-' + raw.slice(4);
+  });
+  return { secret, backupCodes };
+}
 
-const HEADERS = {
-  'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Content-Type': 'application/json',
-  'Cache-Control': 'no-store',
-};
+interface Account { id: string; username: string; role: string; page_access: string[] | null }
 
-const getClientIp = trustedClientIp;
+function sessionResult(user: Account, sessionVersion: number) {
+  const username = normalizeAdminUsername(user.username);
+  const token = jwt.sign({ id:user.id, username, role:user.role, sessionVersion, twoFactorAuthenticated:true }, JWT_SECRET, {
+    algorithm:'HS256', expiresIn:'4h', issuer:'TEDxAmman-admin', audience:'TEDxAmman-admin-panel',
+    subject:user.id, jwtid:crypto.randomUUID(),
+  });
+  return { token, user:{ id:user.id, username, role:user.role, totpEnabled:true, pageAccess:user.page_access ?? null } };
+}
 
-const hashBackupCode = (code: string) => {
-  return crypto.createHash('sha256').update(code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')).digest('hex');
-};
-
-export const handler: Handler = async (event) => {
-  if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200, headers: HEADERS, body: '' };
-  }
-
-  const ip = getClientIp(event);
-  const userAgent = event.headers['user-agent'] || 'unknown';
-
+export const handler: Handler = async event => {
+  const headers = getCorsHeaders(event, 'GET, POST, OPTIONS');
+  const reply = (statusCode: number, value: unknown) => ({statusCode, headers, body:JSON.stringify(value)});
+  if (event.httpMethod === 'OPTIONS') return {statusCode:204, headers, body:''};
+  if (!['GET','POST'].includes(event.httpMethod)) return reply(405,{error:'Method not allowed.'});
+  let body: Record<string,unknown>;
   try {
-    const body = JSON.parse(event.body || '{}') as Record<string, unknown>;
-    const action = String(body.action || event.queryStringParameters?.action || 'status');
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // ACTION: verify-login (Step 2 of Login Flow)
-    // ─────────────────────────────────────────────────────────────────────────
+    const parsed: unknown = JSON.parse(event.body || '{}');
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return reply(400,{error:'Invalid request.'});
+    body = parsed as Record<string,unknown>;
+  } catch { return reply(400,{error:'Invalid request.'}); }
+  const action = String(body.action || event.queryStringParameters?.action || 'status');
+  if (event.httpMethod !== 'POST' && action !== 'status') return reply(405,{error:'This action requires POST.'});
+  const client = {p_ip:trustedClientIp(event), p_agent:(event.headers['user-agent'] || '').slice(0,512)};
+  try {
     if (action === 'verify-login') {
-      const tempToken = String(body.tempToken || '');
       const code = String(body.code || '').trim();
-
-      if (!tempToken || !code) {
-        return {
-          statusCode: 400,
-          headers: HEADERS,
-          body: JSON.stringify({ error: 'Temporary token and 6-digit code or recovery code are required.' }),
-        };
-      }
-
-      let payload: any;
+      if (!code || code.length > 32 || typeof body.tempToken !== 'string') return reply(400,{error:'Enter your authentication code.'});
+      let claims: JwtPayload;
       try {
-        payload = jwt.verify(tempToken, JWT_SECRET, {
-          algorithms: ['HS256'],
-          issuer: 'TEDxAmman-admin-2fa-temp',
-          audience: 'TEDxAmman-admin-2fa-pending',
-        });
-      } catch (err) {
-        return {
-          statusCode: 401,
-          headers: HEADERS,
-          body: JSON.stringify({ error: 'Login session expired or invalid. Please log in again.' }),
-        };
+        const decoded = jwt.verify(body.tempToken, JWT_SECRET, {algorithms:['HS256'], issuer:'TEDxAmman-admin-2fa-temp', audience:'TEDxAmman-admin-2fa-pending'});
+        if (typeof decoded === 'string' || decoded.scope !== '2FA_PENDING' || !decoded.id || !decoded.jti || !decoded.exp) throw new Error();
+        claims = decoded;
+      } catch { return reply(401,{error:'Login session expired. Please sign in again.'}); }
+      await enforcePublicRateLimit(db,event,'admin-totp',claims.id,{ip:40,global:500,identity:8});
+      const {data:user,error} = await db.from('admin_users')
+        .select('id,username,role,status,page_access,session_version,totp_enabled,totp_secret,totp_backup_codes')
+        .eq('id',claims.id).maybeSingle();
+      if (error) throw error;
+      if (!user || user.status!=='active' || user.session_version!==claims.sessionVersion || !user.totp_enabled || !user.totp_secret)
+        return reply(401,{error:'Login session expired. Please sign in again.'});
+      const step = matchedTotpStep(user.totp_secret,code);
+      const backupHash = hashBackupCode(code);
+      const usedBackup = step===null && Array.isArray(user.totp_backup_codes) && user.totp_backup_codes.includes(backupHash);
+      if (step===null && !usedBackup) {
+        const drift = /^\d{6}$/.test(code) && verifyTotpCode(user.totp_secret,code,6);
+        const audit = await db.from('audit_logs').insert({admin_id:user.id,action:'FAILED_2FA_VERIFICATION',entity_type:'AUTHENTICATION',
+          reason:drift?'Authenticator clock out of sync':'Authentication code rejected',ip_address:client.p_ip,user_agent:client.p_agent});
+        if (audit.error) throw audit.error;
+        return reply(401,{error:drift?'Your authenticator clock is out of sync. Enable automatic date and time, then try a new code.':'Invalid authenticator or recovery code.',
+          code:drift?'AUTHENTICATOR_CLOCK_OUT_OF_SYNC':'INVALID_AUTHENTICATION_CODE'});
       }
-
-      if (payload.scope !== '2FA_PENDING' || typeof payload.id !== 'string') {
-        return { statusCode: 401, headers: HEADERS, body: JSON.stringify({ error: 'Invalid login session.' }) };
-      }
-      // Rate limit by IP only (do not pass id to avoid harsh 3-attempt lockouts during 2FA entry)
-      await enforcePublicRateLimit(supabase, event, 'admin-totp').catch(() => {});
-
-      const { data: user, error: userError } = await supabase
-        .from('admin_users')
-        .select('*')
-        .eq('id', payload.id)
-        .maybeSingle();
-
-      if (userError || !user || user.status !== 'active' || Number(user.session_version || 1) !== payload.sessionVersion) {
-        return {
-          statusCode: 401,
-          headers: HEADERS,
-          body: JSON.stringify({ error: 'User account not found or deactivated.' }),
-        };
-      }
-
-      const secret = user.totp_secret;
-      if (!secret && !user.totp_enabled) {
-        return {
-          statusCode: 400,
-          headers: HEADERS,
-          body: JSON.stringify({ error: '2FA is not enabled for this account.' }),
-        };
-      }
-
-      let verified = false;
-      let usedBackup = false;
-      const updatedBackupCodes = user.totp_backup_codes || [];
-
-      // 1. Authenticate only within the standard adjacent-step tolerance (±30s).
-      if (/^\d{6}$/.test(code) && secret) {
-        verified = verifyTotpCode(secret, code);
-      }
-
-      // 2. Try emergency backup recovery code
-      if (!verified && Array.isArray(updatedBackupCodes) && updatedBackupCodes.length > 0) {
-        const hashedInput = hashBackupCode(code);
-        const matchIdx = updatedBackupCodes.indexOf(hashedInput);
-        if (matchIdx !== -1) {
-          const { data: consumed, error: consumeError } = await supabase.rpc('consume_admin_backup_code', {
-            p_admin_id: user.id, p_code_hash: hashedInput,
-          });
-          verified = !consumeError && consumed === true;
-          usedBackup = verified;
-        }
-      }
-
-      if (!verified) {
-        const clockDriftDetected = /^\d{6}$/.test(code) && secret
-          ? verifyTotpCode(secret, code, 6)
-          : false;
-        await supabase.from('audit_logs').insert({
-          admin_id: user.id,
-          action: 'FAILED_2FA_VERIFICATION',
-          entity_type: 'AUTHENTICATION',
-          reason: clockDriftDetected
-            ? 'Valid TOTP detected outside the secure login window; device clock needs synchronization'
-            : 'Invalid 6-digit TOTP code or backup code supplied during login',
-          ip_address: ip,
-          user_agent: userAgent,
-        });
-
-        return {
-          statusCode: 401,
-          headers: HEADERS,
-          body: JSON.stringify({
-            error: clockDriftDetected
-              ? 'Your authenticator clock is out of sync. Enable automatic date and time on your device, then try a new code.'
-              : 'Invalid 6-digit authenticator code or recovery code.',
-            code: clockDriftDetected ? 'AUTHENTICATOR_CLOCK_OUT_OF_SYNC' : 'INVALID_AUTHENTICATION_CODE',
-          }),
-        };
-      }
-
-      // Issue full 4-hour Admin JWT Token
-      const sessionVersion = Number(user.session_version || 1);
-      const token = jwt.sign(
-        {
-          id: user.id,
-          username: normalizeAdminUsername(user.username),
-          role: user.role,
-          sessionVersion,
-          twoFactorAuthenticated: true,
-        },
-        JWT_SECRET,
-        {
-          algorithm: 'HS256',
-          expiresIn: '4h',
-          issuer: 'TEDxAmman-admin',
-          audience: 'TEDxAmman-admin-panel',
-          subject: user.id,
-          jwtid: crypto.randomUUID(),
-        },
-      );
-
-      const now = new Date().toISOString();
-      await supabase.from('admin_users').update({ last_login_at: now }).eq('id', user.id);
-
-      await supabase.from('audit_logs').insert({
-        admin_id: user.id,
-        action: usedBackup ? 'LOGIN_WITH_BACKUP_CODE' : 'LOGIN_2FA_SUCCESS',
-        entity_type: 'AUTHENTICATION',
-        reason: usedBackup
-          ? `Logged in using emergency backup code. ${updatedBackupCodes.length} remaining.`
-          : 'Successfully logged in with 6-digit Authenticator app verification',
-        ip_address: ip,
-        user_agent: userAgent,
-      });
-
-      return {
-        statusCode: 200,
-        headers: HEADERS,
-        body: JSON.stringify({
-          token,
-          user: {
-            id: user.id,
-            username: normalizeAdminUsername(user.username),
-            role: user.role,
-            totpEnabled: true, pageAccess: user.page_access ?? null,
-          },
-          usedBackup,
-          remainingBackupCodes: updatedBackupCodes.length,
-        }),
-      };
+      const result = await db.rpc('admin_finish_mfa_login',{p_admin:user.id,p_version:user.session_version,p_step:step,
+        p_backup_hash:usedBackup?backupHash:null,p_challenge:claims.jti,p_expires:claims.exp,...client});
+      if (result.error) throw result.error;
+      if (!Number.isInteger(result.data)) return reply(401,{error:'This code or login request is no longer valid. Sign in with a fresh code.'});
+      return reply(200,{...sessionResult(user,user.session_version),usedBackup,remainingBackupCodes:result.data});
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Authenticated Actions (Requires active Admin JWT)
-    // ─────────────────────────────────────────────────────────────────────────
-    const admin = await verifyAdminRequest(
-      event.headers.authorization || event.headers.Authorization,
-      supabase,
-      ['Super Admin', 'Check-in Scanner', 'Read-only Viewer', 'Ticketing Manager', 'Content Manager', 'Communications Lead'],
-      { allowTotpSetup: true },
-    );
-
-    const { data: user } = await supabase
-      .from('admin_users')
-      .select('*')
-      .eq('id', admin.id)
-      .single();
-
-    if (!user) {
-      return { statusCode: 404, headers: HEADERS, body: JSON.stringify({ error: 'Admin account not found.' }) };
+    if (!['setup','activate','disable','status','logout'].includes(action)) return reply(400,{error:'Unknown authentication action.'});
+    const admin = await verifyAdminRequest(event.headers.authorization || event.headers.Authorization, db,
+      ['Super Admin',...LOGIN_ADMIN_ROLES],{allowTotpSetup:action!=='disable'});
+    if (action!=='status' && (!admin.sessionId || !admin.expiresAt)) return reply(401,{error:'Please sign in again.'});
+    if (action === 'logout') {
+      const result = await db.rpc('admin_end_session',{p_admin:admin.id,p_version:admin.sessionVersion,p_jti:admin.sessionId,p_expires:admin.expiresAt,...client});
+      if (result.error) throw result.error;
+      return reply(200,{success:true});
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // ACTION: setup (Generate new TOTP Secret & QR Code)
-    // ─────────────────────────────────────────────────────────────────────────
-    if (action === 'setup') {
-      const secret = generateTotpSecret(20);
-      const uri = generateTotpUri(user.username, secret, 'TEDxAmman');
-      const qrCode = await generateQrCodeDataUrl(uri);
-      const backupCodes = generateBackupCodes(8);
-
-      return {
-        statusCode: 200,
-        headers: HEADERS,
-        body: JSON.stringify({
-          secret,
-          uri,
-          qrCode,
-          backupCodes,
-          username: user.username,
-        }),
-      };
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // ACTION: activate (Confirm test code and lock in 2FA)
-    // ─────────────────────────────────────────────────────────────────────────
-    if (action === 'activate') {
-      const secret = String(body.secret || '').trim();
-      const testCode = String(body.code || '').trim();
-      const backupCodes = Array.isArray(body.backupCodes) ? body.backupCodes : [];
-
-      if (!secret || !testCode) {
-        return {
-          statusCode: 400,
-          headers: HEADERS,
-          body: JSON.stringify({ error: 'Secret and test 6-digit verification code are required.' }),
-        };
-      }
-
-      const isValid = verifyTotpCode(secret, testCode);
-      if (!isValid) {
-        const clockDriftDetected = /^\d{6}$/.test(testCode) && verifyTotpCode(secret, testCode, 6);
-        return {
-          statusCode: 400,
-          headers: HEADERS,
-          body: JSON.stringify({
-            error: clockDriftDetected
-              ? 'Your authenticator clock is out of sync. Enable automatic date and time on your device, then scan the QR code again.'
-              : 'Invalid 6-digit code. Check your authenticator app time and try again.',
-            code: clockDriftDetected ? 'AUTHENTICATOR_CLOCK_OUT_OF_SYNC' : 'INVALID_AUTHENTICATION_CODE',
-          }),
-        };
-      }
-
-      const hashedBackupCodes = backupCodes.map((c: string) => hashBackupCode(c));
-      const now = new Date().toISOString();
-
-      const { error: updateError } = await supabase
-        .from('admin_users')
-        .update({
-          totp_secret: secret,
-          totp_enabled: true,
-          totp_backup_codes: hashedBackupCodes,
-          totp_verified_at: now,
-        })
-        .eq('id', user.id);
-
-      if (updateError) {
-        console.error('Failed to save TOTP activation:', updateError);
-        return { statusCode: 500, headers: HEADERS, body: JSON.stringify({ error: 'Unable to save 2FA configuration.' }) };
-      }
-
-      await supabase.from('audit_logs').insert({
-        admin_id: user.id,
-        action: 'ENABLE_2FA_TOTP',
-        entity_type: 'ADMIN_SECURITY',
-        reason: 'Super Admin activated Authenticator App (TOTP) Two-Factor Authentication',
-        ip_address: ip,
-        user_agent: userAgent,
-      });
-
-      const sessionToken = jwt.sign(
-        { id: user.id, username: normalizeAdminUsername(user.username), role: user.role, sessionVersion: Number(user.session_version || 1) },
-        JWT_SECRET,
-        {
-          algorithm: 'HS256', expiresIn: '4h', issuer: 'TEDxAmman-admin',
-          audience: 'TEDxAmman-admin-panel', subject: user.id, jwtid: crypto.randomUUID(),
-        },
-      );
-
-      return {
-        statusCode: 200,
-        headers: HEADERS,
-        body: JSON.stringify({
-          success: true,
-          message: 'Authenticator App (TOTP) Two-Factor Authentication is now actively protecting your account.',
-          token: sessionToken,
-          user: { id: user.id, username: normalizeAdminUsername(user.username), role: user.role, totpEnabled: true, pageAccess: user.page_access ?? null },
-        }),
-      };
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // ACTION: disable (Disable 2FA with password confirmation)
-    // ─────────────────────────────────────────────────────────────────────────
+    const {data:user,error} = await db.from('admin_users').select('id,username,role,page_access,session_version,totp_enabled,totp_verified_at,totp_backup_codes')
+      .eq('id',admin.id).maybeSingle();
+    if (error) throw error;
+    if (!user || user.session_version!==admin.sessionVersion) return reply(401,{error:'Session expired. Sign in again.'});
+    if (action === 'status') return reply(200,{totpEnabled:Boolean(user.totp_enabled),pageAccess:user.page_access ?? null,
+      totpVerifiedAt:user.totp_verified_at || null,remainingBackupCodes:Array.isArray(user.totp_backup_codes)?user.totp_backup_codes.length:0});
     if (action === 'disable') {
-      const password = String(body.password || '');
-      if (!password) {
-        return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: 'Current password is required to disable 2FA.' }) };
-      }
-
-      const passwordMatches = await bcrypt.compare(password, user.password_hash).catch(() => false);
-      if (!passwordMatches) {
-        return { statusCode: 401, headers: HEADERS, body: JSON.stringify({ error: 'Incorrect password.' }) };
-      }
-
-      await supabase
-        .from('admin_users')
-        .update({
-          totp_secret: null,
-          totp_enabled: false,
-          totp_backup_codes: [],
-          totp_verified_at: null,
-        })
-        .eq('id', user.id);
-
-      await supabase.from('audit_logs').insert({
-        admin_id: user.id,
-        action: 'DISABLE_2FA_TOTP',
-        entity_type: 'ADMIN_SECURITY',
-        reason: 'Super Admin disabled Two-Factor Authentication with password confirmation',
-        ip_address: ip,
-        user_agent: userAgent,
-      });
-
-      return {
-        statusCode: 200,
-        headers: HEADERS,
-        body: JSON.stringify({
-          success: true,
-          message: 'Two-Factor Authentication has been disabled.',
-        }),
-      };
+      const password = body.password;
+      if (typeof password!=='string' || !password || password.length>256) return reply(400,{error:'Enter your current password.'});
+      await enforcePublicRateLimit(db,event,'admin-disable-mfa');
+      const passwordCheck = await db.rpc('admin_match_password',{p_admin:admin.id,p_password:password});
+      if (passwordCheck.error) throw passwordCheck.error;
+      if (passwordCheck.data!==true) return reply(403,{error:'Incorrect password.'});
+      const result = await db.rpc('admin_update_mfa',{p_admin:admin.id,p_version:admin.sessionVersion,p_jti:admin.sessionId,
+        p_enable:false,p_secret:null,p_codes:null,...client});
+      if (result.error) throw result.error;
+      if (!Number.isInteger(result.data)) return reply(409,{error:'Account security changed. Please sign in again.'});
+      return reply(200,{success:true,message:'Authenticator removed. Sign in to enroll a new authenticator.'});
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // ACTION: status (Return current 2FA status)
-    // ─────────────────────────────────────────────────────────────────────────
-    return {
-      statusCode: 200,
-      headers: HEADERS,
-      body: JSON.stringify({
-        totpEnabled: Boolean(user.totp_enabled), pageAccess: user.page_access ?? null,
-        totpVerifiedAt: user.totp_verified_at || null,
-        remainingBackupCodes: Array.isArray(user.totp_backup_codes) ? user.totp_backup_codes.length : 0,
-      }),
-    };
+    if (!admin.setupOnly || user.totp_enabled) return reply(403,{error:'First-time enrollment is closed for this account.'});
+    const {secret,backupCodes} = enrollment(admin.sessionId!);
+    if (action === 'setup') {
+      const uri = generateTotpUri(user.username,secret,'TEDxAmman');
+      return reply(200,{secret,uri,qrCode:await generateQrCodeDataUrl(uri),backupCodes,username:user.username});
+    }
+    if (body.secret!==secret) return reply(409,{error:'Refresh the setup page, scan the current QR code and save the new recovery codes.'});
+    if (!verifyTotpCode(secret,String(body.code || ''))) return reply(400,{error:'Check the time on your authenticator and enter its current six-digit code.'});
+    const result = await db.rpc('admin_update_mfa',{p_admin:admin.id,p_version:admin.sessionVersion,p_jti:admin.sessionId,
+      p_enable:true,p_secret:secret,p_codes:backupCodes.map(hashBackupCode),...client});
+    if (result.error) throw result.error;
+    if (!Number.isInteger(result.data)) return reply(409,{error:'Enrollment has already changed. Please sign in again.'});
+    return reply(200,{success:true,...sessionResult(user,result.data)});
   } catch (error) {
-    if (error instanceof PublicRequestError) return { statusCode: error.statusCode, headers: { ...HEADERS, 'Retry-After': '900' }, body: JSON.stringify({ error: error.message }) };
-    const statusCode = error instanceof AdminAuthorizationError ? error.statusCode : 500;
-    const message = error instanceof AdminAuthorizationError ? error.message : 'TOTP service error.';
-    console.error('admin-totp failed:', error instanceof Error ? error.message : 'unknown error');
-    return { statusCode, headers: HEADERS, body: JSON.stringify({ error: message }) };
+    if (error instanceof PublicRequestError) return {...reply(error.statusCode,{error:error.message}),
+      headers:error.statusCode===429?{...headers,'Retry-After':'900'}:headers};
+    if (error instanceof AdminAuthorizationError) return reply(error.statusCode,{error:error.message});
+    console.error('Admin authenticator operation unavailable.');
+    return reply(503,{error:'Authenticator service unavailable. Please try again.'});
   }
 };

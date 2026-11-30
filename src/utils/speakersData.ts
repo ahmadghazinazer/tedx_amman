@@ -168,6 +168,7 @@ export interface GlobalIdeaSearchSpeaker {
   videoUrl?: string;
   description: string;
   website?: string;
+  showWebsiteInArchive?: boolean;
   talk: TalkInfo;
 }
 
@@ -261,11 +262,12 @@ export const globalIdeaSearchSpeakers: GlobalIdeaSearchSpeaker[] = [
     id: 103,
     name: "Paris Norriss",
     badge: "TV Host",
-    title: "TV Host",
+    title: "Keynote speaker, adventurer and TV presenter",
     image: parisNorrissImage,
     videoUrl: "https://youtu.be/wdF9Nvov4VU?si=EjRhXoQQ2NNMWJqI",
-    description: "Paris Norriss redefines the limits of human potential through extraordinary feats of exploration and endurance. As creator of 'The Grit Code,' he transforms high-stakes adventure experiences into powerful lessons for organizations seeking to thrive under pressure.",
-    website: "https://www.parisnorriss.com",
+    description: "Paris Norriss is a keynote speaker, adventurer and TV presenter. At the TED Global Idea Search at TEDxAmman 2025, he drew on his 39-day row across the Pacific Ocean to share The Grit Code, his approach to staying steady under pressure and recovering from setbacks.",
+    website: "https://www.parisnorriss.com/keynote-speaker-jordan.html",
+    showWebsiteInArchive: true,
     talk: {
       title: "The Grit Code",
       description: "Adventurer and TV host Paris Norriss recounts his 39-day row across the Pacific Ocean and the moment a cargo ship nearly ended everything. From that experience, he shares the \"Grit Code\" as a practical mindset framework to stay steady under pressure, recover fast from setbacks, and keep moving toward meaningful goals.",
